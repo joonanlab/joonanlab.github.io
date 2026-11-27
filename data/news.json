@@ -5,6 +5,11 @@
     "headline_ko": "고인경과 신동민이 공동 제1저자로 참여한 발달 중인 인간 뇌의 유전자 용량(gene dosage) 연구 프리프린트가 bioRxiv에 공개되었습니다. 21개 발달 계통에서 유전자 14,044개의 knockout과 overexpression을 시뮬레이션해, 유전자가 발현되는 발달 시기가 어느 방향의 용량 변화가 우세한지를 예측하고 이 우세성이 신경세포와 교세포의 운명을 따라간다는 것을 보였습니다 <a href='https://www.biorxiv.org/content/10.64898/2026.11.22.768478v1.full'>(링크)</a>."
   },
   {
+    "date": "Nov 12th 2026",
+    "headline": "Our collaborative study with Jong-Eun Park's lab at KAIST is now published in Nature Methods, with In Gyeong Koh and Chanwoong Hwa from our lab as co-authors. PANGEA is a single-cell atlas of 46.5 million human cells from 160 diseases across 48 organs; it provides a hierarchical classification of 32 major cell types and 165 subtypes and reveals disease archetypes shared across organs <a href='https://www.nature.com/articles/s41592-026-03295-4'>(link)</a>.",
+    "headline_ko": "KAIST 박종은 교수 연구팀과 함께한 공동 연구가 Nature Methods에 게재되었습니다. 우리 연구실에서는 고인경과 화찬웅이 공저자로 참여했습니다. PANGEA는 48개 장기, 160개 질환의 인간 세포 4,650만 개를 담은 단일세포 아틀라스로, 주요 세포 유형 32개와 하위 유형 165개의 계층 분류를 제시하고 여러 장기에서 반복되는 질환의 공통 유형을 밝혔습니다 <a href='https://www.nature.com/articles/s41592-026-03295-4'>(링크)</a>."
+  },
+  {
     "date": "Sep 17th 2026",
     "headline": "Our review of AI virtual cells for the liver is published in Clinical and Molecular Hepatology, with Youngseok Choi and In Gyeong Koh as co-first authors. It compares generative, dynamics, and pretrained single-cell models and explains why predictions of unseen perturbations need independent validation <a href='https://e-cmh.org/journal/view.php?doi=10.3350/cmh.2026.0820'>(link)</a>.",
     "headline_ko": "최영석과 고인경이 공동 제1저자로 참여한 간 AI 가상세포 리뷰가 Clinical and Molecular Hepatology에 게재되었습니다. 생성 모델, 동역학 모델, 사전학습 단일세포 모델을 비교하고, 새로운 섭동 반응 예측에는 독립적인 검증이 필요함을 짚었습니다 <a href='https://e-cmh.org/journal/view.php?doi=10.3350/cmh.2026.0820'>(링크)</a>."
