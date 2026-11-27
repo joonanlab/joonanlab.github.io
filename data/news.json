@@ -1,5 +1,10 @@
 [
   {
+    "date": "Nov 24th 2026",
+    "headline": "Our preprint on gene dosage in the developing human brain is now available on bioRxiv, with In Gyeong Koh and Dong-Min Shin as co-first authors! By simulating knockout and overexpression of 14,044 genes across 21 developmental lineages, the study shows that the developmental timing of a gene's expression predicts which dosage direction dominates, and that this dominance tracks neuronal–glial fate <a href='https://www.biorxiv.org/content/10.64898/2026.11.22.768478v1.full'>(link)</a>.",
+    "headline_ko": "고인경과 신동민이 공동 제1저자로 참여한 발달 중인 인간 뇌의 유전자 용량(gene dosage) 연구 프리프린트가 bioRxiv에 공개되었습니다. 21개 발달 계통에서 유전자 14,044개의 knockout과 overexpression을 시뮬레이션해, 유전자가 발현되는 발달 시기가 어느 방향의 용량 변화가 우세한지를 예측하고 이 우세성이 신경세포와 교세포의 운명을 따라간다는 것을 보였습니다 <a href='https://www.biorxiv.org/content/10.64898/2026.11.22.768478v1.full'>(링크)</a>."
+  },
+  {
     "date": "Sep 17th 2026",
     "headline": "Our review of AI virtual cells for the liver is published in Clinical and Molecular Hepatology, with Youngseok Choi and In Gyeong Koh as co-first authors. It compares generative, dynamics, and pretrained single-cell models and explains why predictions of unseen perturbations need independent validation <a href='https://e-cmh.org/journal/view.php?doi=10.3350/cmh.2026.0820'>(link)</a>.",
     "headline_ko": "최영석과 고인경이 공동 제1저자로 참여한 간 AI 가상세포 리뷰가 Clinical and Molecular Hepatology에 게재되었습니다. 생성 모델, 동역학 모델, 사전학습 단일세포 모델을 비교하고, 새로운 섭동 반응 예측에는 독립적인 검증이 필요함을 짚었습니다 <a href='https://e-cmh.org/journal/view.php?doi=10.3350/cmh.2026.0820'>(링크)</a>."
