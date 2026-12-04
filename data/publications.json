@@ -64,6 +64,29 @@
     ]
   },
   {
+    "title": "OpenCurateGPT: A Hybrid Literature-Augmented Large Language Model Application for Extracting Structured Oncology Evidence",
+    "authors": "Alam MN∗, Kim KR∗, Choi JH∗, Junaid M, Prazanowska KH, Jeong HE, Ryu Y, Hong J, An JY, Lim SB†",
+    "authors_full": "Mohammad Naushad Alam, Kyung Rim Kim, Jung Heon Choi, Muhammad Junaid, Karolina Hanna Prazanowska, Ha-Eun Jeong, Yebin Ryu, Jiwon Hong, Joon-Yong An, Su Bin Lim",
+    "journal": "Computational and Structural Biotechnology Journal",
+    "year": 2026,
+    "date": "2026 Nov 29",
+    "vol": null,
+    "issue": null,
+    "page": "0312",
+    "doi": "10.34133/csbj.0312",
+    "link": {
+      "url": "https://doi.org/10.34133/csbj.0312",
+      "display": "Alam et al., (2026), Computational and Structural Biotechnology Journal",
+      "display_full": "Alam MN∗, Kim KR∗, Choi JH∗, Junaid M, Prazanowska KH, Jeong HE, Ryu Y, Hong J, An JY, Lim SB†, (2026), OpenCurateGPT: A Hybrid Literature-Augmented Large Language Model Application for Extracting Structured Oncology Evidence, Computational and Structural Biotechnology Journal, 0312"
+    },
+    "highlight": 0,
+    "type": "article",
+    "corresponding": 0,
+    "tags": [
+      "Cancer"
+    ]
+  },
+  {
     "title": "Developmental timing of gene expression predicts dosage dominance, which tracks neuronal–glial fate in the developing human brain",
     "authors": "Koh IG, Shin DM, Kim B, Chung S, Kim SW, Lee H, Son JH, Lee J, Bong G, Han J, Chung C, Yoo HJ, An JY",
     "authors_full": "Koh In Gyeong, Shin Dong-Min, Kim Beomsu, Chung Seojin, Kim Soo-Whee, Lee Hyeji, Son Ji Hyun, Lee Jeewon, Bong Guiyoung, Han Jinju, Chung Changuk, Yoo Hee Jeong, An Joon-Yong",
