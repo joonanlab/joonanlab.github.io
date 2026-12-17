@@ -64,6 +64,29 @@
     ]
   },
   {
+    "title": "Integrated assembly- and alignment-based long-read sequencing improves de novo variant detection in autism spectrum disorder",
+    "authors": "Lee H∗, Kim S∗, Kwon N, Park T, Kim Y, Kim SW, Kim W, Bong G, Lee S, Han JH, Valdmanis PN, Kim J†, Kim IB†, Yoo HJ†, An JY†",
+    "authors_full": "Hyeji Lee, Seoyeon Kim, Nahyeon Kwon, Taejun Park, Yujin Kim, Soo-Whee Kim, Wooheon Kim, Guiyoung Bong, Sooyeon Lee, Jae Hyun Han, Paul N. Valdmanis, Jun Kim, Il Bin Kim, Hee Jeong Yoo, Joon-Yong An",
+    "journal": "Genome Medicine",
+    "year": 2026,
+    "date": "2026 Dec 16",
+    "vol": null,
+    "issue": null,
+    "page": "",
+    "doi": "10.1186/s13073-026-01856-y",
+    "link": {
+      "url": "https://doi.org/10.1186/s13073-026-01856-y",
+      "display": "Lee et al., (2026), Genome Medicine",
+      "display_full": "Lee H∗, Kim S∗, Kwon N, Park T, Kim Y, Kim SW, Kim W, Bong G, Lee S, Han JH, Valdmanis PN, Kim J†, Kim IB†, Yoo HJ†, An JY†, (2026), Integrated assembly- and alignment-based long-read sequencing improves de novo variant detection in autism spectrum disorder, Genome Medicine"
+    },
+    "highlight": 0,
+    "type": "article",
+    "corresponding": 1,
+    "tags": [
+      "Autism"
+    ]
+  },
+  {
     "title": "OpenCurateGPT: A Hybrid Literature-Augmented Large Language Model Application for Extracting Structured Oncology Evidence",
     "authors": "Alam MN∗, Kim KR∗, Choi JH∗, Junaid M, Prazanowska KH, Jeong HE, Ryu Y, Hong J, An JY, Lim SB†",
     "authors_full": "Mohammad Naushad Alam, Kyung Rim Kim, Jung Heon Choi, Muhammad Junaid, Karolina Hanna Prazanowska, Ha-Eun Jeong, Yebin Ryu, Jiwon Hong, Joon-Yong An, Su Bin Lim",
