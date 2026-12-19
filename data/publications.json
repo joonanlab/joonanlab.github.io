@@ -79,7 +79,7 @@
       "display": "Lee et al., (2026), Genome Medicine",
       "display_full": "Lee H∗, Kim S∗, Kwon N, Park T, Kim Y, Kim SW, Kim W, Bong G, Lee S, Han JH, Valdmanis PN, Kim J†, Kim IB†, Yoo HJ†, An JY†, (2026), Integrated assembly- and alignment-based long-read sequencing improves de novo variant detection in autism spectrum disorder, Genome Medicine"
     },
-    "highlight": 0,
+    "highlight": 1,
     "type": "article",
     "corresponding": 1,
     "tags": [
@@ -377,7 +377,7 @@
       "display": "Lee et al., (2026), Briefings in Bioinformatics",
       "display_full": "Lee D, Byeon G, Chung S, Shin D, Park J, Koh I, An JY, (2026), AnnQ: reference-based quantification of cellular abnormality at single-cell resolution, Briefings in Bioinformatics"
     },
-    "highlight": 1,
+    "highlight": 0,
     "type": "article",
     "corresponding": 1,
     "tags": [
