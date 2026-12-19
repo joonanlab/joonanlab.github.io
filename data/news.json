@@ -1,5 +1,10 @@
 [
   {
+    "date": "Dec 16th 2026",
+    "headline": "Our long-read sequencing study of autism was published in Genome Medicine, with Hyeji Lee and Seoyeon Kim (Chungnam National University) as co-first authors. We developed A2Denovo, which combines genome assembly and read alignment to detect de novo variants in repetitive regions of the genome <a href='https://doi.org/10.1186/s13073-026-01856-y'>(link)</a>.",
+    "headline_ko": "이혜지 박사와 충남대학교 김서연 학생이 공동 제1저자로 참여한 자폐 유전체 연구가 Genome Medicine에 게재되었습니다. 연구팀이 개발한 A2Denovo는 롱리드 유전체 조립과 서열 정렬 결과를 종합해 반복서열에서 신생변이를 찾습니다 <a href='https://doi.org/10.1186/s13073-026-01856-y'>(링크)</a>."
+  },
+  {
     "date": "Nov 24th 2026",
     "headline": "Our preprint on gene dosage in the developing human brain is now available on bioRxiv, with In Gyeong Koh and Dong-Min Shin as co-first authors! By simulating knockout and overexpression of 14,044 genes across 21 developmental lineages, the study shows that the developmental timing of a gene's expression predicts which dosage direction dominates, and that this dominance tracks neuronal–glial fate <a href='https://www.biorxiv.org/content/10.64898/2026.11.22.768478v1.full'>(link)</a>.",
     "headline_ko": "고인경과 신동민이 공동 제1저자로 참여한 발달 중인 인간 뇌의 유전자 용량(gene dosage) 연구 프리프린트가 bioRxiv에 공개되었습니다. 21개 발달 계통에서 유전자 14,044개의 knockout과 overexpression을 시뮬레이션해, 유전자가 발현되는 발달 시기가 어느 방향의 용량 변화가 우세한지를 예측하고 이 우세성이 신경세포와 교세포의 운명을 따라간다는 것을 보였습니다 <a href='https://www.biorxiv.org/content/10.64898/2026.11.22.768478v1.full'>(링크)</a>."
