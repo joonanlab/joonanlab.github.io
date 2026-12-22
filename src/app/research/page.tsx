@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { getPublications, getResearchAreas } from '@/lib/data'
-import { getAreaFigure, getAreaPapers } from '@/lib/research-figures'
+import { getAreaPapers, getAreaSource } from '@/lib/research-figures'
+import { createScene } from '@/lib/simulations'
+import { SimulationFigure } from '@/components/research/SimulationFigure'
 import { firstAuthorSurname } from '@/lib/format'
 import { L } from '@/components/site/L'
 import { PageHeader } from '@/components/site/PageHeader'
@@ -10,6 +12,9 @@ export const metadata: Metadata = {
   description:
     'Research at AN Lab — deep learning for noncoding genomes, AI-driven virtual cells, autism genetics in East Asian cohorts, and integrative multi-omics.',
 }
+
+/** Seed of the finished picture that the page shows before a simulation starts. */
+const STILL_SEED = 7
 
 export default function ResearchPage() {
   const areas = getResearchAreas()
@@ -36,7 +41,8 @@ export default function ResearchPage() {
       </PageHeader>
 
       {areas.map((a) => {
-        const fig = getAreaFigure(a.id, publications)
+        const source = getAreaSource(a.id, publications)
+        const still = createScene(a.id, STILL_SEED)
         const papers = getAreaPapers(a.id, publications)
         return (
           <section key={a.id} className="section" aria-labelledby={`${a.id}-title`}>
@@ -70,26 +76,17 @@ export default function ResearchPage() {
                   )}
                 </div>
 
-                <figure>
-                  <div className="figure-frame">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={fig.src} alt={fig.pub ? `Figure from: ${fig.pub.title}` : ''} loading="lazy" />
-                  </div>
-                  {fig.pub && (
-                    <figcaption className="figure-caption">
-                      <L en="Figure: " ko="그림: " />
-                      {fig.pub.link.url ? (
-                        <a href={fig.pub.link.url} target="_blank" rel="noopener noreferrer" className="text-link">
-                          {firstAuthorSurname(fig.pub.authors)} et al., <i>{fig.pub.journal}</i> ({fig.pub.year})
-                        </a>
-                      ) : (
-                        <>
-                          {firstAuthorSurname(fig.pub.authors)} et al., <i>{fig.pub.journal}</i> ({fig.pub.year})
-                        </>
-                      )}
-                    </figcaption>
-                  )}
-                </figure>
+                <SimulationFigure
+                  id={a.id}
+                  still={still.draw(Infinity)}
+                  stillCaption={still.caption(Infinity)}
+                  alt={`Animated simulation: ${still.caption(Infinity).en}`}
+                >
+                  <L en="Simulation with synthetic data, after " ko="모의 데이터 시뮬레이션. 참고: " />
+                  <a href={source.link.url} target="_blank" rel="noopener noreferrer" className="text-link">
+                    {firstAuthorSurname(source.authors)} et al., <i>{source.journal}</i> ({source.year})
+                  </a>
+                </SimulationFigure>
               </article>
             </div>
           </section>

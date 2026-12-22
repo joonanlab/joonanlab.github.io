@@ -818,16 +818,56 @@ html[lang="ko"] .area-name {
   }
 }
 
-.research-area .figure-frame {
-  aspect-ratio: 16 / 10;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+/* Simulations (components/research/SimulationFigure). The text grows on small screens,
+   where the whole drawing shrinks. */
+.sim-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.research-area .figure-frame img {
-  height: 100%;
+.sim-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+@media (max-width: 599px) {
+  .sim-label {
+    font-size: 14px;
+  }
+}
+
+.sim-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.sim-caption-text {
+  min-height: 3em; /* two lines, so that a longer caption does not move the page */
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.sim-pause {
+  min-height: 24px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sim-pause:hover {
+  color: var(--ink);
+}
+
+.sim-source {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 
 /* ===== Publications page ===== */
