@@ -19,19 +19,19 @@ What he calls manifesting is closer to structuring intent so that a desired outc
 
 This shift already looks quite real in software. Karpathy talks about delegating work to multiple agents by feature, by research task, and by planning unit, instead of writing code line by line. One agent writes code, another does research, another drafts the implementation plan. The human moves between them, setting direction, checking quality, resolving conflicts. He goes further, aiming to remove himself from the loop entirely with a structure that, once configured, runs autonomously for extended periods. This looked like a fundamental change in the interface of research and production.
 
-## Biology's Loops Do Not Close Easily
+## Biology's Hard-to-Close Loops
 
 What about biology research? The problem I have long felt in biology is that not every topic fits inside such a loop. And topics that cannot enter the loop are hard to scale, because they never gain throughput. When the loop of hypothesis, experiment, measurement, judgment, and next hypothesis does not close cleanly, the research stays bound to human intuition, tacit knowledge, the ambiguity of waiting and interpretation. It becomes something a person endures and pushes through.
 
 Biology is especially this way. Measurements are slow and expensive, judgment functions are blurry, sample preparation carries heavy tacit knowledge, and failures rarely leave behind structured data. So the "agentic loop" that works in software does not close easily in biology. I think this gap will become increasingly important. The research that scales going forward will be research on important topics that can be looped. Translating an idea into a repeatable experiment-judgment loop is the hard part.
 
-## When Confirmation Bias Gets Automated
+## The Automation of Confirmation Bias
 
-Talking about this reminds me of something I experienced years ago. I was helping someone with RNA-seq analysis, and the gene their hypothesis predicted did not appear in the results. They asked me to keep running different analyses until it did: change the normalization, change the comparison group, change the cutoff, change the interpretive frame. What I felt was straightforward: this person is using high-throughput technology, but their epistemology is not yet high-throughput. They cannot let the data revise the hypothesis; instead, the hypothesis endlessly pressures the data. RNA-seq reads how the system actually responded. They were treating it as a machine that validates their hypothesis.
+Talking about this reminds me of something I experienced years ago. I was helping someone with RNA-seq analysis, and the gene their hypothesis predicted did not appear in the results. They asked me to keep running different analyses until it did: change the normalization, change the comparison group, change the cutoff, change the interpretive frame. I felt then that this person was using high-throughput technology but that their epistemology was not yet high-throughput. They could not let the data revise the hypothesis, and the hypothesis endlessly pressured the data. RNA-seq reads how the system actually responded. They were treating it as a machine that validates their hypothesis.
 
 Even then, the approach felt wrong. Looking back, it was a preview of a much larger problem to come.
 
-Back then, a biased researcher could only try a handful of alternative analysis paths. Now it is different. With agents, that bias becomes the objective function. Give the system the goal "make gene X appear," and it can change cohorts, swap covariates, adjust batch correction, slice subgroups, reroute through pathway-level analysis, and overlay literature narratives, searching indefinitely. The confirmation bias of the past is now automated and parallelized. You can push a wrong question far more efficiently than ever before.
+Back then, a biased researcher could only try a handful of alternative analysis paths. With agents, that bias becomes the objective function. Give the system the goal "make gene X appear," and it can change cohorts, swap covariates, adjust batch correction, slice subgroups, reroute through pathway-level analysis, and overlay literature narratives, searching indefinitely. The confirmation bias of the past is now automated and parallelized. You can push a wrong question far more efficiently than ever before.
 
 ## Evidentiary Discipline
 
@@ -41,8 +41,8 @@ So the biggest takeaway from this talk, for me, was the discipline of handling e
 
 I believe biology's paradigm can shift here, toward continuously running experiment-judgment loops as the fundamental unit of research. Stronger labs will be the ones that design the hypothesis-experiment-measurement-judgment loop to run faster and more rigorously. And this change will not arrive uniformly across all of biology. Fields with standardizable perturbations, measurable phenotypes, automatable assays, and designable surrogate metrics will absorb it first. Fields where judgment is ambiguous and physical preparation carries heavy tacit knowledge will move far more slowly.
 
-What I felt listening to Karpathy was that the questions have become sharper. People keep asking whether AI will replace humans. What matters now is which tasks enter the loop, and which remain forever outside it. And in biology, many of the truly important problems sit right on that boundary.
+Listening to Karpathy sharpened one question for me. People keep asking whether AI will replace humans. What matters now is which tasks enter the loop, and which remain forever outside it. And in biology, many of the truly important problems sit right on that boundary.
 
-In the end, researchers going forward will need to do two things at once. One is holding onto the questions that genuinely matter in their field. The other is translating those questions into loops that machines can run. The former remains a human domain. The latter will become an increasingly decisive competitive advantage.
+Researchers going forward will need to do two things at once. One is holding onto the questions that genuinely matter in their field. The other is translating those questions into loops that machines can run. The former remains a human domain. The latter will become an increasingly decisive competitive advantage.
 
 Strong research in the future will come from the ability to turn good ideas into loops where emergence is possible.

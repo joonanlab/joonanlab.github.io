@@ -9,17 +9,17 @@ category: "Genomics + AI"
 
 This year's omics foundation research is dominated by diffusion models and synthetic enhancers. This was expected, but results are emerging faster than anticipated. Omics foundation models are being developed to predict the molecular layers of the central dogma: DNA, RNA, and Protein.
 
-**DNA** pursues the question: "What effect do all these variants have?" Google's AlphaGenome and other gLMs (genomic language models) are representative. **RNA** focuses on "How does gene expression influence phenotype?" The premise is that gene expression is cell-type-specific and that expression defines cellular identity. Single-cell foundation models are already established, and concepts like virtual cells and digital cells have emerged. Currently, diffusion models that predict and generate how such cells emerge under specific conditions are the dominant trend. **Protein** structure prediction, exemplified by AlphaFold, is already well-established.
+The DNA layer pursues the question: "What effect do all these variants have?" Google's AlphaGenome and other gLMs (genomic language models) are representative. The RNA layer focuses on "How does gene expression influence phenotype?" The premise is that gene expression is cell-type-specific and that expression defines cellular identity. Single-cell foundation models are already established, and concepts like virtual cells and digital cells have emerged. Currently, diffusion models that predict and generate how such cells emerge under specific conditions are the dominant trend. Protein structure prediction, exemplified by AlphaFold, is already well-established.
 
 ## From Prediction to Design
 
 A clear axis is forming in the gLM field: the shift from "prediction" to "design." The topic is synthetic enhancer design: using deep learning models to create entirely new enhancer DNA sequences that function only in desired cell types.
 
-## Why Is This Approach Needed?
+## The Need for This Approach
 
-We need to understand the nature of genetic variants. The human body carries 3 to 4 million variants, and most of them contribute to traits cumulatively. If a variant had a large effect on an organism, it would not have survived through long evolutionary history. This means that to study associations between variants and traits or diseases, one must remove population-level differences accumulated through evolution and precisely measure only the biological contribution. This is no easy task.
+The human body carries 3 to 4 million variants, and most of them contribute to traits cumulatively. If a variant had a large effect on an organism, it would not have survived through long evolutionary history. This means that to study associations between variants and traits or diseases, one must remove population-level differences accumulated through evolution and precisely measure only the biological contribution. This is no easy task.
 
-gLM models like Google DeepMind's AlphaGenome ([Cheng et al. 2025, Nature](https://doi.org/10.1038/s41586-025-10014-0)) measure how much gene expression changes in a specific cell due to a given variant in a DNA sequence. Gene expression is equated with phenotype, and the cumulative effect of variants can be simulated. But there are limitations. To understand the causal role of a variant in a trait, one must know the functional characteristics of the region where that variant occurs. The millions of variants in humans arise in noncoding regions, which do not encode proteins. Noncoding regions contain functional sequences such as enhancers and promoters that help regulate genes. These functional sequences vary in length, location, and mode of action across cell types and developmental stages, making them extremely difficult to measure.
+Google DeepMind's AlphaGenome ([Cheng et al. 2025, Nature](https://doi.org/10.1038/s41586-025-10014-0)) and similar gLMs measure how much gene expression changes in a specific cell due to a given variant in a DNA sequence. Gene expression is equated with phenotype, and the cumulative effect of variants can be simulated. But there are limitations. To understand the causal role of a variant in a trait, one must know the functional characteristics of the region where that variant occurs. The millions of variants in humans arise in noncoding regions, which do not encode proteins. Noncoding regions contain functional sequences such as enhancers and promoters that help regulate genes. These functional sequences vary in length, location, and mode of action across cell types and developmental stages, making them extremely difficult to measure.
 
 This is why a rapidly emerging research direction uses gLMs to synthesize enhancers. The approach generates enhancers predicted to have specific rules and functions, then measures them directly. Moreover, if such synthetic enhancers can modulate gene expression levels, they themselves could serve as therapeutics.
 
@@ -43,7 +43,7 @@ The emerging Generation 4 bundles all of this into a single pipeline while closi
 
 ## Unanswered Questions
 
-An interesting point remains. No study has directly compared whether Generation 3 language model approaches actually outperform Generation 1 ISE approaches in living organisms. In theory, distribution-based learning should avoid adversarial problems, but whether this makes a real difference in vivo is unknown. So far, the only in vivo validated successes have come from the simplest Generation 1 ISE approach. This head-to-head comparison is probably the most important next experiment in this field.
+No study has directly compared whether Generation 3 language model approaches actually outperform Generation 1 ISE approaches in living organisms. In theory, distribution-based learning should avoid adversarial problems, but whether this makes a real difference in vivo is unknown. So far, the only in vivo validated successes have come from the simplest Generation 1 ISE approach. This head-to-head comparison is probably the most important next experiment in this field.
 
 ## Task-Specific Training
 
@@ -51,7 +51,7 @@ Looking at CREsted, a small task-specific model matched or outperformed fine-tun
 
 ## Closing the Loop
 
-This is now establishing itself as a research field. How quickly we can close the loop, verifying whether that "writing" actually works in living organisms, will be the key to the next stage. This kind of research is also well-suited for model organisms. From the evolutionary conservation of enhancers to the fundamental principles of cell-type-specific transcriptional regulation, a large number of hypotheses can be generated. Basic science asks longstanding questions again through a faster design-and-validation loop.
+This is now establishing itself as a research field. How quickly we can close the loop, verifying whether the designed sequences actually work in living organisms, will be the key to the next stage. This kind of research is also well-suited for model organisms. From the evolutionary conservation of enhancers to the fundamental principles of cell-type-specific transcriptional regulation, a large number of hypotheses can be generated. Basic science asks longstanding questions again through a faster design-and-validation loop.
 
 CREsted is a good example. They trained a model on a zebrafish developmental scATAC-seq atlas (20 developmental stages, 639 cell-type-by-timepoint combinations), then computationally designed enhancer sequences active only in cardiac and somatic muscle, and validated them in live zebrafish embryos. Both cardiac and somatic muscle succeeded 3/3. Even more interesting, they attempted dual-specificity designs that target both cell types while modulating expression ratios. It was not perfect, but dual activity was observed in most cases.
 

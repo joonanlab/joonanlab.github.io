@@ -13,17 +13,17 @@ Just a few months ago, building RAG systems with Obsidian was getting considerab
 
 ## The Limits of RAG
 
-But once you actually build and use one, it does not feel particularly useful. The retrieval works well, but thinking does not flow the way you expect. RAG is a "system that retrieves related materials well." What researchers need is closer to understanding relationships between materials, building context, and organizing importance by their own criteria. Some RAG practitioners say this is achievable. But what distinguishes researchers is that the structuring and connecting of knowledge and questions is deeply personalized.
+But once you actually build and use one, it does not feel particularly useful. The retrieval works well, but thinking does not flow the way you expect. RAG is a "system that retrieves related materials well." Researchers need to understand relationships between materials, build context, and organize importance by their own criteria. Some RAG practitioners say this is achievable. But what distinguishes researchers is that the structuring and connecting of knowledge and questions is deeply personalized.
 
 For researchers, this difference is larger than it might seem. A researcher who has completed a PhD carries a knowledge structure built over many years. It includes which papers matter, what results are meaningful in what context, and what is not particularly important. When you bundle new materials through RAG, the result often exists as a separate layer rather than naturally connecting to this existing structure. Sometimes it conflicts, or information you do not consider important keeps surfacing. The problem lies in how knowledge is structured.
 
 ## LLM-Wiki: A Different Approach
 
-LLM-Wiki delegates the reading, organizing, and connecting of materials to the LLM. It breaks papers and notes into concept-level documents, links them together, and gradually builds a wiki. When you ask a question, you generate an answer atop that already-formed structure. The process of asking and answering is guided by human flow. I spent the weekend trying it, and the reason it felt far more natural than conventional RAG is probably this.
+LLM-Wiki delegates the reading, organizing, and connecting of materials to the LLM. It breaks papers and notes into concept-level documents, links them together, and gradually builds a wiki. When you ask a question, you generate an answer atop that already-formed structure. The human carries the back-and-forth of questions and answers. I spent the weekend trying it, and the reason it felt far more natural than conventional RAG is probably this.
 
 ## Building Knowledge Rather Than Finding It
 
-This connects directly to university and graduate education. Graduate training is about learning to generate your own questions, explore literature around those questions, and connect disparate results into a coherent framework. It is deeply personal work shaped by each individual's questions and experiences, with no right answers. From this perspective, approaches like LLM-Wiki are quite interesting. If the process of students repeatedly reading and organizing papers accumulates as increasingly structured knowledge, they gain an environment where they can externally observe and refine their own thinking. Perhaps this is where we will find answers.
+A system that finds information and a system that builds knowledge are different things. This connects directly to university and graduate education. Graduate training is about learning to generate your own questions, explore literature around those questions, and connect disparate results into a coherent framework. It is deeply personal work shaped by each individual's questions and experiences, with no right answers. From this perspective, approaches like LLM-Wiki are quite interesting. If the process of students repeatedly reading and organizing papers accumulates as increasingly structured knowledge, they gain an environment where they can externally observe and refine their own thinking. Perhaps this is where we will find answers.
 
 ---
 
@@ -39,7 +39,7 @@ His use of "manifesting" is closer to structuring intent so that a desired outco
 
 This shift already looks quite real in software. Karpathy talks about delegating to multiple agents by feature, research, and planning units instead of typing code line by line. One agent writes code, another does research, yet another builds implementation plans. The human moves between them, setting direction, checking quality, ensuring nothing conflicts. He even aims to remove himself from the loop, setting things up once and letting them run autonomously for extended periods. It looks like the basic interface of research and production is changing.
 
-## What About Biology Research?
+## Loops in Biology Research
 
 A problem I have long felt in biology research is that not all topics fit inside such a loop. Topics that cannot enter the loop are difficult to scale. They lack throughput. If the loop of hypothesis, experiment, measurement, judgment, and next hypothesis does not close cleanly, the research remains bound by human intuition, tacit knowledge, waiting, and interpretive ambiguity. Biology is particularly prone to this. Measurements are slow and expensive, judgment functions are fuzzy, sample preparation carries heavy tacit knowledge, and failures often do not become structured data. This is why the "agent loop" that works in software does not close easily in biology.
 
@@ -47,7 +47,7 @@ I think this difference will become even more important. Research that scales go
 
 ## Confirmation Bias in the Age of Agents
 
-There is one more thing to consider in this context. Even with high-throughput technology, researchers have always adjusted analysis conditions until the desired result appeared instead of letting the data revise the hypothesis. But in the age of agents, this problem becomes much larger. With agents, confirmation bias can become the objective function. Give the system a target outcome, and it can endlessly explore by changing cohorts, covariates, batch corrections, subgroups, and pathway-level detours. Confirmation bias gets automated and parallelized.
+Even with high-throughput technology, researchers have always adjusted analysis conditions until the desired result appeared instead of letting the data revise the hypothesis. But in the age of agents, this problem becomes much larger. With agents, confirmation bias can become the objective function. Give the system a target outcome, and it can endlessly explore by changing cohorts, covariates, batch corrections, subgroups, and pathway-level detours. Confirmation bias gets automated and parallelized.
 
 The biggest takeaway from this talk, for me, was the discipline of handling evidence. The age of agents demands the ability to lock down what should and should not be run before anything starts. Define questions in advance, set success and falsification criteria, separate discovery analyses from confirmatory analyses, keep a record of where every exploration path went, and close conclusions with independent data, perturbations, or evidence from different layers.
 
@@ -57,6 +57,6 @@ I believe biology can shift here, toward a continuously running experiment-judgm
 
 And this change will not arrive uniformly across all of biology. Fields with standardizable perturbations, measurable phenotypes, automatable assays, and designable surrogate metrics will absorb this change first. Fields where judgment is ambiguous and physical preparation carries heavy tacit knowledge will move much more slowly.
 
-What I felt while listening to Karpathy's talk was my questions becoming sharper. People keep asking whether AI will replace humans. The question I now carry is which tasks enter the loop, and which tasks remain outside it. In biology, many of the truly important problems sit right on that boundary.
+Listening to Karpathy's talk sharpened my questions. People keep asking whether AI will replace humans. The question I now carry is which tasks enter the loop, and which tasks remain outside it. In biology, many of the truly important problems sit right on that boundary.
 
 The researcher of the future will need to do two things simultaneously. One is to hold on to the truly important questions in their field. The other is to translate those questions into loops that machines can run. The former remains squarely in the human domain. The latter will increasingly become the decisive competitive advantage. Strong research of the future will come from the ability to transform good ideas into emergent loops.
