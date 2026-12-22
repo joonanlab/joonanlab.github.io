@@ -17,7 +17,7 @@ This approach is particularly critical for interpreting noncoding variants. Beca
 
 ## The Importance of ISM in AlphaGenome and DNA Foundation Models
 
-The DNA of one person is very similar to another's, but some parts differ. Even though we call it "some," the number of differences amounts to 3 to 5 million. African populations have somewhat more; non-African populations who migrated out of Africa and settled elsewhere have around 3 million (varying by genetic pool). In a genome of 3 billion bases, even a fraction of a percent difference adds up to an enormous number of variants.
+The DNA of one person is very similar to another's, but some parts differ. Even though we call it "some," the number of differences amounts to 4 to 5 million. African populations have somewhat more; non-African populations who migrated out of Africa and settled elsewhere have a little over 4 million (varying by genetic pool). In a genome of 3 billion bases, even a fraction of a percent difference adds up to an enormous number of variants.
 
 In molecular biology, which developed from Mendelian genetics, researchers studied one variant and one gene at a time. Disease mechanisms and biological principles were uncovered that way. But in humans most traits are quantitative, shaped by the cumulative contributions of numerous variants rather than by a single gene. So when studying a single disease, a vast number of variants and genes emerge.
 

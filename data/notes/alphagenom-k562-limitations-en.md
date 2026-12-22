@@ -35,7 +35,7 @@ In drug discovery, what we truly want to know is whether a variant causes diseas
 
 ## The Importance of Data Investment
 
-Pharmaceutical companies looking to use AlphaGenome must generate patient-derived sample data. Publicly available data alone will not provide the answers. Enformer uses the Basenji dataset ([Kelley et al. 2018, Genome Res](https://doi.org/10.1101/gr.227819.117)) created by David Kelley at Calico, built from ENCODE, FANTOM, and Roadmap Epigenome data. With roughly 20,000 tracks, this dataset has been used by multiple companies and research groups to develop models. But this level of data only demonstrates proof of concept, and real drug development demands purpose-built data.
+Pharmaceutical companies looking to use AlphaGenome must generate patient-derived sample data. Publicly available data alone will not provide the answers. Enformer uses the Basenji2 dataset ([Kelley 2020, PLoS Comput Biol](https://doi.org/10.1371/journal.pcbi.1008050)) created by David Kelley at Calico, built from ENCODE and FANTOM data. With 5,313 human and 1,643 mouse tracks, this dataset has been used by multiple companies and research groups to develop models. But this level of data only demonstrates proof of concept, and real drug development demands purpose-built data.
 
 Major international pharmaceutical companies generate their own data. While they also use public resources like UK Biobank, these companies invested directly in creating those datasets and secured early access. In Korea, public data initiatives like the National Integrated Bio Big Data project are being discussed, but active corporate data investment must proceed in parallel.
 
@@ -45,9 +45,9 @@ The noncoding genome is governed by loose, combinatorial, context-dependent rule
 
 Why did Google bother developing AlphaGenome? AlphaFold predicts protein structures. It can also assess how variants alter protein activity and develop drugs targeting those proteins. But there is a domain AlphaFold cannot reach. Humans are diverse. We have quantitative traits. Even among people diagnosed with the same disease, there are diverse subtypes and clinical distributions. Many genes and many variants are involved at once.
 
-With whole-genome sequencing, tens of thousands of variants can be found in a single individual. In a traditional experiment, one researcher studies one variant at a time. When will we get through tens of thousands? And that is just one patient.
+With whole-genome sequencing, more than 4 million variants can be found in a single individual. In a traditional experiment, one researcher studies one variant at a time. When will we get through 4 million? And that is just one patient.
 
-AlphaGenome predicts this in under ten seconds. From those predictions, the truly important one or two variants can be identified and experimentally validated.
+AlphaGenome predicts the effect of one variant in under a second on a single GPU. From those predictions, the truly important one or two variants can be identified and experimentally validated.
 
 ## Reasons to Watch AlphaGenome's Progress
 
