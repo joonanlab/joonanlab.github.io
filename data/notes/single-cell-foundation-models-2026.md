@@ -15,11 +15,11 @@ category: "Genomics + AI"
 
 ## 기본값이 된 스케일
 
-올해 초부터 지금까지 많은 싱글셀 파운데이션 모델(FM) 기법이 나왔다. 가장 먼저 눈에 들어오는 건 스케일이다. CellFM은 1억 셀로 800M 파라미터를 학습했고 TEDDY는 CELLXGENE에서 1억 1600만 셀을 끌어왔고 scPRINT-2는 16개 종에서 3억 5000만 셀을 모았다. C2S-Scale은 270억 파라미터까지 올리면서 싱글셀 분야 최초로 scaling law를 체계적으로 보고했다. Tahoe-x1은 30억 파라미터에 50개 암세포주 × 1,100개 약물의 perturbation 데이터를 직접 학습에 넣었고 MaxToki는 1억 7500만 셀에서 약 1조 토큰을 뽑아 시간축까지 학습했다. 3년 전 Geneformer의 3000만 셀이 많다고 했던 시절보다 10배 넘게 커졌다. 데이터를 모으고 모델을 키우는 일 자체가 이제 기본값이 됐다.
+지난해부터 지금까지 많은 싱글셀 파운데이션 모델(FM) 기법이 나왔다. 가장 먼저 눈에 들어오는 건 스케일이다. CellFM은 1억 셀로 800M 파라미터를 학습했고 TEDDY는 CELLXGENE에서 1억 1600만 셀을 끌어왔고 scPRINT-2는 16개 종에서 3억 5000만 셀을 모았다. C2S-Scale은 270억 파라미터까지 올리면서 싱글셀 분야 최초로 scaling law를 체계적으로 보고했다. Tahoe-x1은 30억 파라미터에 50개 암세포주 × 1,100개 약물의 perturbation 데이터를 직접 학습에 넣었고 MaxToki는 1억 7500만 셀에서 약 1조 토큰을 뽑아 시간축까지 학습했다. 3년 전 Geneformer의 3000만 셀이 많다고 했던 시절보다 10배 넘게 커졌다. 데이터를 모으고 모델을 키우는 일 자체가 이제 기본값이 됐다.
 
 ## 스케일에 대한 회의적 검증
 
-그런데 스케일이 올라가는 것과 동시에, 그 스케일이 실제로 가치를 만들어내는지를 정면으로 묻는 논문들이 나왔다. Geneformer와 scGPT를 zero-shot으로 평가했더니 highly variable gene을 그냥 뽑는 것보다 못한 경우가 있었다(Kedzierska et al.). 수천만 셀을 학습한 모델이 HVG 선택이라는 가장 단순한 baseline에 졌다. Perturb-seq 데이터에서 scGPT와 scFoundation을 평가했을 때는 training set의 평균값을 그대로 예측치로 쓰는 train-mean predictor가 이겼다(Csendes et al.). 27개 방법을 29개 데이터셋에서 돌려본 비교에서는 FM이 baseline을 넘으려면 대량의 fine-tuning 데이터가 반드시 필요하다는 결론이 나왔다(Wei et al.). 세 논문이 각각 다른 각도에서 같은 지점을 건드린다. "크게 학습하면 알아서 잘한다"는 가설은 적어도 지금까지의 증거로는 지지되지 않는다. 모델을 키우는 논문과 그 스케일이 실제로 가치를 만드는지 되묻는 논문이 같은 해에 나란히 나오는 것이 올해 이 분야의 실제 모습이다. 우리도 자체적인 평가를 해보면, 비슷한 결론에 도달한다.
+그런데 스케일이 올라가는 것과 동시에, 그 스케일이 실제로 가치를 만들어내는지를 정면으로 묻는 논문들이 나왔다. Geneformer와 scGPT를 zero-shot으로 평가했더니 highly variable gene을 그냥 뽑는 것보다 못한 경우가 있었다(Kedzierska et al.). 수천만 셀을 학습한 모델이 HVG 선택이라는 가장 단순한 baseline에 졌다. Perturb-seq 데이터에서 scGPT와 scFoundation을 평가했을 때는 training set의 평균값을 그대로 예측치로 쓰는 train-mean predictor가 이겼다(Csendes et al.). 27개 방법을 29개 데이터셋에서 돌려본 비교에서는 FM이 baseline을 넘으려면 대량의 fine-tuning 데이터가 반드시 필요하다는 결론이 나왔다(Wei et al.). 세 논문이 각각 다른 각도에서 같은 지점을 건드린다. "크게 학습하면 알아서 잘한다"는 가설은 적어도 지금까지의 증거로는 지지되지 않는다. 모델을 키우는 논문과 그 스케일이 실제로 가치를 만드는지 되묻는 논문이 나란히 나오는 것이 지금 이 분야의 실제 모습이다. 우리도 자체적인 평가를 해보면, 비슷한 결론에 도달한다.
 
 ## FM의 시험대가 된 perturbation 예측
 
@@ -27,7 +27,7 @@ FM의 가치는 cell type annotation에서는 증명되기 어렵다. Cell type 
 
 ## 생물학을 구조에 녹이는 아키텍처의 전환
 
-아키텍처 쪽에서도 전환이 보인다. 단순히 Transformer에 발현량을 넣는 것을 넘어서 생물학 지식을 구조적 제약으로 번역하려는 시도들이 올해 본격적으로 나왔다. HEIMDALL은 싱글셀 FM의 토크나이저를 유전자 정체성, 발현량 인코딩, 세포 구성 방식 세 축으로 분해하고 5개 주요 모델을 이 프레임워크로 재구현했다. 결론은, 학습 데이터와 비슷한 분포에서는 토크나이저가 뭐든 차이가 없고 distribution shift가 있을 때만 차이가 났다. FM의 가치가 발휘되어야 할 바로 그 순간에 토크나이저가 병목이 될 수 있다는 뜻이다. GREmLN은 scRNA 데이터에 유전자 순서가 없다는 근본적 문제를, gene regulatory network의 토폴로지를 spectral graph signal processing으로 attention에 직접 심는 방식으로 다뤘다. Tripso는 유전자 개별이 아니라 gene program 단위로 먼저 묶고 gene → gene program → cell이라는 3단계 계층을 만들었다. HEIMDALL, GREmLN, Tripso가 각각 토크나이저, attention, 계층 구조를 손댔지만 모두 생물학의 구조를 아키텍처 안에 녹이는 일이다.
+아키텍처 쪽에서도 전환이 보인다. 단순히 Transformer에 발현량을 넣는 것을 넘어서 생물학 지식을 구조적 제약으로 번역하려는 시도들이 최근 본격적으로 나왔다. HEIMDALL은 싱글셀 FM의 토크나이저를 유전자 정체성, 발현량 인코딩, 세포 구성 방식 세 축으로 분해하고 5개 주요 모델을 이 프레임워크로 재구현했다. 결론은, 학습 데이터와 비슷한 분포에서는 토크나이저가 뭐든 차이가 없고 distribution shift가 있을 때만 차이가 났다. FM의 가치가 발휘되어야 할 바로 그 순간에 토크나이저가 병목이 될 수 있다는 뜻이다. GREmLN은 scRNA 데이터에 유전자 순서가 없다는 근본적 문제를, gene regulatory network의 토폴로지를 spectral graph signal processing으로 attention에 직접 심는 방식으로 다뤘다. Tripso는 유전자 개별이 아니라 gene program 단위로 먼저 묶고 gene → gene program → cell이라는 3단계 계층을 만들었다. HEIMDALL, GREmLN, Tripso가 각각 토크나이저, attention, 계층 구조를 손댔지만 모두 생물학의 구조를 아키텍처 안에 녹이는 일이다.
 
 ## 모델의 속도를 따라가지 못하는 데이터 생산 방식
 

@@ -7,7 +7,7 @@ lang: "en"
 category: "Essay"
 ---
 
-Karpathy's talk just dropped on YouTube. Many of you reading this are probably spending sleepless nights with his autoresearch tool. I am too. Between agentic kits and Claude, these have been absurdly exciting days. Here are some thoughts on his talk.
+Karpathy's talk just dropped on YouTube. Many of you reading this are probably spending sleepless nights with his autoresearch tool. I am too. Between agentic kits and Claw, these have been absurdly exciting days. Here are some thoughts on his talk.
 
 ## Manifesting Instead of Coding
 
