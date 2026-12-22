@@ -26,3 +26,6 @@ feedback/autism-blog-reader-panel/
 *.tsbuildinfo
 next-env.d.ts
 /design-drafts/
+
+# legacy jekyll cache
+.sass-cache/
