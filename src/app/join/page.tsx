@@ -1,7 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { getNotes } from '@/lib/data'
-import { formatDateEn, formatDateKo } from '@/lib/format'
 import { L } from '@/components/site/L'
 import { PageHeader } from '@/components/site/PageHeader'
 
@@ -53,7 +50,7 @@ const POSITIONS = [
 const QUESTIONS = [
   {
     en: "What if 98% of the genome has a grammar we haven't learned to read?",
-    ko: '유전체의 98%에 우리가 아직 읽지 못한 문법이 있다면?',
+    ko: '인간 DNA의 98%에 우리가 아직 읽지 못한 문법이 있다면?',
   },
   {
     en: 'Can we predict how cells respond to genes, drugs and their combinations that no screen has measured?',
@@ -61,7 +58,7 @@ const QUESTIONS = [
   },
   {
     en: "What does autism genetics look like when the cohort isn't European?",
-    ko: '코호트가 유럽이 아닐 때 자폐 유전학은 어떻게 보일까?',
+    ko: '유럽계가 아닌 집단에서는 어떤 유전변이가 자폐와 연관되어 있을까?',
   },
 ]
 
@@ -79,22 +76,6 @@ const POSTINGS = [
 ]
 
 export default function JoinPage() {
-  const notes = getNotes()
-  const recent = (lang: 'en' | 'ko') => notes.filter((n) => n.lang === lang || n.lang === 'both').slice(0, 3)
-
-  const noteList = (lang: 'en' | 'ko') => (
-    <ul className="rule-list">
-      {recent(lang).map((n) => (
-        <li key={n.slug}>
-          <Link href={`/notes/${n.slug}`} className="row-link news-row">
-            <time className="t-meta">{lang === 'ko' ? formatDateKo(n.date) : formatDateEn(n.date)}</time>
-            <span className="t-h3 row-title">{n.title}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
-
   return (
     <>
       <PageHeader
@@ -190,23 +171,6 @@ export default function JoinPage() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="team-section" aria-labelledby="read-first">
-        <div className="container split">
-          <h2 id="read-first" className="t-h3">
-            <L en="Recent notes" ko="최근 노트" />
-          </h2>
-          <div>
-            <div className="en-only">{noteList('en')}</div>
-            <div className="ko-only">{noteList('ko')}</div>
-            <div style={{ marginTop: 20 }}>
-              <Link href="/notes" className="link-arrow">
-                <L en="All notes" ko="노트 전체" />
-              </Link>
-            </div>
-          </div>
         </div>
       </section>
     </>
