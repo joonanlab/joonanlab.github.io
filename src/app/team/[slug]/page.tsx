@@ -34,6 +34,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
   const isCurrentMember = team.some((m) => m.url === slug)
   const alumniEntry = alumni.find((a) => a.url === slug)
+  const nameKo = team.find((m) => m.url === slug)?.name_ko || alumniEntry?.name_ko || profile.name_ko
 
   const isPI = slug === 'joonan'
   const funding = isPI ? getFunding() : null
@@ -56,6 +57,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
           <ProfileContent
             profile={profile}
+            nameKo={nameKo}
             publications={getMemberPublications(slug, profile)}
             alumniEntry={alumniEntry || null}
             funding={funding}

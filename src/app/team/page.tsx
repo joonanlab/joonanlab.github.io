@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { getMemberProfile, getTeam, type TeamMember } from '@/lib/data'
 import { L } from '@/components/site/L'
+import { MemberInitials } from '@/components/site/MemberInitials'
 import { ROLE_KO, hasRealPhoto } from '@/lib/people'
 import { PageHeader } from '@/components/site/PageHeader'
 
@@ -41,15 +42,6 @@ const ROLE_GROUPS: RoleGroup[] = [
   },
 ]
 
-function initials(name: string) {
-  return name
-    .split(/[\s-]+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-}
-
 function MemberCard({ m }: { m: TeamMember }) {
   const fellow = m.info.match(/^(.+?)\s*\(([^)]+)\)\s*$/)
   const role = fellow ? fellow[1] : m.info
@@ -61,9 +53,7 @@ function MemberCard({ m }: { m: TeamMember }) {
         {hasPhoto ? (
           <Image src={`/images/teampic/${m.photo}`} alt="" width={320} height={320} />
         ) : (
-          <span className="member-initials" aria-hidden="true">
-            <L en={initials(m.name)} ko={(m.name_ko || m.name).slice(0, 1)} />
-          </span>
+          <MemberInitials name={m.name} nameKo={m.name_ko} />
         )}
       </div>
       <div>

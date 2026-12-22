@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ROLE_KO } from '@/lib/people'
+import { L } from '@/components/site/L'
+import { MemberInitials } from '@/components/site/MemberInitials'
+import { ROLE_KO, hasRealPhoto } from '@/lib/people'
 import type { MemberProfile, MemberPublication, AlumniMember, FundingItem, ActivitiesData, OutreachData } from '@/lib/data'
 
 function SocialLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
@@ -23,6 +25,7 @@ function SocialLink({ href, label, children }: { href: string; label: string; ch
 
 export function ProfileContent({
   profile,
+  nameKo,
   publications,
   alumniEntry,
   funding,
@@ -30,6 +33,7 @@ export function ProfileContent({
   outreach,
 }: {
   profile: MemberProfile
+  nameKo?: string
   publications: MemberPublication[]
   alumniEntry: AlumniMember | null
   funding: FundingItem[] | null
@@ -40,24 +44,21 @@ export function ProfileContent({
     <div>
       {/* Profile Header */}
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
-        <div
-          className="w-36 h-36 overflow-hidden shrink-0"
-          style={{ background: 'var(--bg-tertiary)', borderRadius: 10 }}
-        >
-          <Image
-            src={`/images/teampic/${profile.photo}`}
-            alt={profile.name}
-            width={144}
-            height={144}
-            className="w-full h-full object-cover"
-          />
+        <div className="w-36 shrink-0">
+          <div className="member-photo">
+            {hasRealPhoto(profile.photo) ? (
+              <Image src={`/images/teampic/${profile.photo}`} alt={profile.name} width={144} height={144} />
+            ) : (
+              <MemberInitials name={profile.name} nameKo={nameKo} />
+            )}
+          </div>
         </div>
         <div>
           <h1 className="t-h1" style={{ fontSize: 'clamp(2rem, 1.5rem + 1.8vw, 2.75rem)' }}>
-            {profile.name}
-            {profile.name_ko && (
+            <L en={profile.name} ko={nameKo || profile.name} />
+            {nameKo && (
               <span className="ml-2 text-xl font-normal" style={{ color: 'var(--text-muted)' }}>
-                {profile.name_ko}
+                <L en={nameKo} ko={profile.name} />
               </span>
             )}
           </h1>

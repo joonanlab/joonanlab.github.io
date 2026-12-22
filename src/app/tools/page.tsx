@@ -25,7 +25,9 @@ export default function ToolsPage() {
               </div>
               <div className="tool-card-body">
                 <h2 className="t-h3">{tool.name}</h2>
-                <p className="t-small">{tool.description}</p>
+                <p className="t-small">
+                  <L en={tool.description} ko={tool.descriptionKo} />
+                </p>
                 <div className="link-row">
                   {tool.links.map((link) => (
                     <a
