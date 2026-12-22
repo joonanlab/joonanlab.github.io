@@ -7,7 +7,7 @@ lang: "ko"
 category: "Genomics + AI"
 ---
 
-알파지놈([Cheng et al. 2025, Nature](https://doi.org/10.1038/s41586-025-10014-0)), DNA 파운데이션 모델, 그리고 ISM(in silico mutagenesis)을 알아야 한다.
+알파지놈([Avsec et al. 2026, Nature](https://doi.org/10.1038/s41586-025-10014-0)), DNA 파운데이션 모델, 그리고 ISM(in silico mutagenesis)을 알아야 한다.
 
 ## ISM의 정의
 

@@ -7,7 +7,7 @@ lang: "en"
 category: "Genomics + AI"
 ---
 
-You need to understand AlphaGenome ([Cheng et al. 2025, Nature](https://doi.org/10.1038/s41586-025-10014-0)), DNA foundation models, and ISM (in silico mutagenesis).
+You need to understand AlphaGenome ([Avsec et al. 2026, Nature](https://doi.org/10.1038/s41586-025-10014-0)), DNA foundation models, and ISM (in silico mutagenesis).
 
 ## Definition of ISM
 

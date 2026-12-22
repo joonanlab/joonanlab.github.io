@@ -77,9 +77,9 @@ MPRA와 STARR-seq은 논코딩 조절 요소를 대량으로 읽는 실험이다
 
 ## 참고한 논문과 자료
 
-- AlphaGenome: Cheng et al., "Advancing regulatory variant effect prediction with AlphaGenome", [Nature](https://www.nature.com/articles/s41586-025-10014-0)
+- AlphaGenome: Avsec et al., "Advancing regulatory variant effect prediction with AlphaGenome", [Nature](https://www.nature.com/articles/s41586-025-10014-0)
 - Jacob and Monod, "Genetic Regulatory Mechanisms in the Synthesis of Proteins", [Journal of Molecular Biology](https://doi.org/10.1016/S0022-2836(61)80072-7)
-- Dixit et al., "Perturb-seq: Dissecting molecular circuits with scalable single-cell RNA profiling of pooled genetic screens", [Broad Institute](https://www.broadinstitute.org/publications/broad14056), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/5181115/)
+- Dixit et al., "Perturb-seq: Dissecting molecular circuits with scalable single-cell RNA profiling of pooled genetic screens", [Broad Institute](https://www.broadinstitute.org/publications/broad14056), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5181115/)
 - Adamson et al., "A Multiplexed Single-Cell CRISPR Screening Platform Enables Systematic Dissection of the Unfolded Protein Response", [PubMed](https://pubmed.ncbi.nlm.nih.gov/27984733/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5315571/)
 - Replogle et al., "Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq", [PubMed](https://pubmed.ncbi.nlm.nih.gov/35688146/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9380471/)
 - Patwardhan et al., "Massively parallel functional dissection of mammalian enhancers in vivo", [Nature Biotechnology](https://www.nature.com/articles/nbt.2136), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC3402344/)
