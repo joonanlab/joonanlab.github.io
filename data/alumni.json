@@ -26,6 +26,19 @@
     "current_ko": "영국 옥스포드 대학교 박사후연구원"
   },
   {
+    "name": "Hyeji Lee",
+    "name_ko": "이혜지",
+    "photo": "hyejilee.jpg",
+    "info": "Ph.D. Graduate",
+    "info_ko": "박사 졸업",
+    "url": "hyeji",
+    "group": 1,
+    "year": 2026,
+    "thesis": null,
+    "current": "Postdoc at Sungkyunkwan University, Korea (Prof. Hong-Hee Won's lab)",
+    "current_ko": "성균관대학교 박사후연구원 (원홍희 교수 연구실)"
+  },
+  {
     "name": "Yebin Ryu",
     "name_ko": "유예빈",
     "photo": "yebin.png",
