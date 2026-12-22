@@ -515,6 +515,19 @@ html[lang="ko"] .t-body { line-height: 1.75; letter-spacing: -0.006em; }
   }
 }
 
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
 .site-footer h2 {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -875,6 +888,32 @@ html[lang="ko"] .area-name {
 .pub-row {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+}
+
+.pub-venue {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.pub-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.pub-authors {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+.pub-authors .me {
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 @media (min-width: 720px) {
@@ -1252,6 +1291,18 @@ a.member:hover .member-name {
 
 .pub-card:hover p:first-child {
   color: var(--accent);
+}
+
+/* Contact page: map beside the address list. */
+.updates-grid {
+  display: grid;
+  gap: 32px 48px;
+}
+
+@media (min-width: 900px) {
+  .updates-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
 }
 
 .map-container {
