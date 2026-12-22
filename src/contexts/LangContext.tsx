@@ -7,11 +7,14 @@ const LANG_STORAGE_KEY = 'lang'
 
 interface LangContextValue {
   lang: Lang
+  /** How often the reader has used the language switch since the site was opened. */
+  switchCount: number
   toggleLang: () => void
 }
 
 const LangContext = createContext<LangContextValue>({
   lang: 'en',
+  switchCount: 0,
   toggleLang: () => {},
 })
 
@@ -45,6 +48,7 @@ function applyDocumentLang(next: Lang) {
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>('en')
+  const [switchCount, setSwitchCount] = useState(0)
 
   useEffect(() => {
     const next = getStoredLang() ?? getBrowserLang()
@@ -56,6 +60,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggleLang = useCallback(() => {
+    setSwitchCount((count) => count + 1)
     setLang((prev) => {
       const next = prev === 'en' ? 'ko' : 'en'
       try {
@@ -68,7 +73,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  return <LangContext.Provider value={{ lang, toggleLang }}>{children}</LangContext.Provider>
+  return <LangContext.Provider value={{ lang, switchCount, toggleLang }}>{children}</LangContext.Provider>
 }
 
 export function useLang() {

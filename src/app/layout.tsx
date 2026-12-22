@@ -3,6 +3,7 @@ import { ThemeProvider } from '@/contexts/ThemeProvider'
 import { LangProvider } from '@/contexts/LangContext'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { SITE_URL } from '@/lib/site'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import '@/styles/globals.css'
 
@@ -43,7 +44,9 @@ const initialPreferencesScript = `
 `
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://joonanlab.github.io'),
+  metadataBase: new URL(SITE_URL),
+  // Resolved against each page's own path.
+  alternates: { canonical: './' },
   title: {
     default: 'AN Lab - Genomics & AI for Understanding Human Disease',
     template: '%s - AN Lab',

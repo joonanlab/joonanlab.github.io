@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getAllNoteSlugs, getNoteBySlug } from '@/lib/data'
+import { getCounterpartSlug, getNoteLanguages } from '@/lib/notes'
 import { NoteLangRedirect } from '@/components/notes/NoteLangRedirect'
 import { L } from '@/components/site/L'
 import { formatDateEn, formatDateKo } from '@/lib/format'
@@ -10,12 +11,6 @@ const CATEGORY_KO: Record<string, string> = {
   'Genomics + AI': '유전체와 AI',
   Essay: '에세이',
   'Lab Notes': '연구실 노트',
-}
-
-function getCounterpartSlug(slug: string): string | null {
-  const all = new Set(getAllNoteSlugs())
-  const candidate = slug.endsWith('-en') ? slug.slice(0, -3) : `${slug}-en`
-  return all.has(candidate) ? candidate : null
 }
 
 export function generateStaticParams() {
@@ -29,6 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: note.title,
     description: note.summary,
+    alternates: {
+      canonical: `/notes/${slug}`,
+      languages: getNoteLanguages(slug) ?? undefined,
+    },
   }
 }
 
@@ -44,7 +43,7 @@ export default async function NotePostPage({ params }: { params: Promise<{ slug:
       <NoteLangRedirect noteLang={note.lang} counterpartSlug={counterpartSlug} />
       <div className="container-text">
 
-        <article>
+        <article lang={note.lang === 'both' ? undefined : note.lang}>
           <header style={{ display: 'grid', gap: 16, marginBottom: 40 }}>
             <p className="t-meta" style={{ display: 'flex', gap: 12 }}>
               <Link href="/notes" className="text-link" style={{ textDecoration: 'none' }}>
@@ -61,6 +60,11 @@ export default async function NotePostPage({ params }: { params: Promise<{ slug:
               <time className="t-meta" dateTime={note.date}>
                 <L en={formatDateEn(note.date)} ko={formatDateKo(note.date)} />
               </time>
+              {counterpartSlug && (
+                <Link href={`/notes/${counterpartSlug}`} className="text-link t-meta" hrefLang={note.lang === 'en' ? 'ko' : 'en'}>
+                  {note.lang === 'en' ? '한국어' : 'English'}
+                </Link>
+              )}
             </div>
           </header>
 
