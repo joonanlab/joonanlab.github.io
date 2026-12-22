@@ -1,5 +1,10 @@
 [
   {
+    "date": "Dec 18th 2026",
+    "headline": "Our collaborative study on InGEL was published in Materials Today Bio, with In Gyeong Koh and Joon-Yong An as co-authors. InGEL lets researchers grow neural organoids in separate pores of a hydrogel and study how they form connections with one another <a href='https://www.sciencedirect.com/science/article/pii/S2590006426011890'>(link)</a>.",
+    "headline_ko": "고인경 학생과 안준용 교수가 공저자로 참여한 InGEL 연구가 Materials Today Bio에 게재되었습니다. InGEL은 다공성 하이드로젤의 각 구멍에서 신경 오가노이드를 키우면서 오가노이드 사이에 신경망이 형성되는 과정을 관찰할 수 있는 배양 플랫폼입니다 <a href='https://www.sciencedirect.com/science/article/pii/S2590006426011890'>(링크)</a>."
+  },
+  {
     "date": "Dec 16th 2026",
     "headline": "Our long-read sequencing study of autism was published in Genome Medicine, with Hyeji Lee and Seoyeon Kim (Chungnam National University) as co-first authors. We developed A2Denovo, which combines genome assembly and read alignment to detect de novo variants in repetitive regions of the genome <a href='https://doi.org/10.1186/s13073-026-01856-y'>(link)</a>.",
     "headline_ko": "이혜지 박사와 충남대학교 김서연 학생이 공동 제1저자로 참여한 자폐 유전체 연구가 Genome Medicine에 게재되었습니다. 연구팀이 개발한 A2Denovo는 롱리드 유전체 조립과 서열 정렬 결과를 종합해 반복서열에서 신생변이를 찾습니다 <a href='https://doi.org/10.1186/s13073-026-01856-y'>(링크)</a>."
