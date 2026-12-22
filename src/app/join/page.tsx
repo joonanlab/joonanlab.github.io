@@ -30,20 +30,12 @@ const POSITIONS = [
     whoKo: '전산, 통계, 생물, 생물정보학 배경. 코딩 숙련도와 대용량 데이터 경험 필요.',
   },
   {
-    titleEn: 'M.S. Student',
-    titleKo: '석사과정',
-    countEn: '2–3 admitted per year',
-    countKo: '매년 2–3명 선발',
-    whoEn: 'Strong interest in computational genomics and willingness to go deep on one question for 2 years.',
-    whoKo: '계산유전체학에 강한 관심, 한 질문에 2년을 투자할 의지.',
-  },
-  {
     titleEn: 'Undergraduate Researcher',
     titleKo: '학부연구생',
     countEn: 'Rolling',
     countKo: '상시 모집',
-    whoEn: 'KU undergraduates in computer science, statistics, artificial intelligence or biology. Prior coding experience preferred.',
-    whoKo: '고려대 CS/통계/인공지능/생물 계열 학부생. 코딩 경험 선호.',
+    whoEn: 'Undergraduates in computer science, statistics, artificial intelligence or biology. Prior coding experience preferred.',
+    whoKo: 'CS/통계/인공지능/생물 계열 학부생. 코딩 경험 선호.',
   },
 ]
 
