@@ -13,7 +13,19 @@ export const metadata: Metadata = {
 export default function PublicationsPage() {
   const publications = getPublications()
   // Newest first; preserve input order within a year as the json source defines it.
-  const sorted = [...publications].sort((a, b) => b.year - a.year)
+  const sorted = [...publications]
+    .sort((a, b) => b.year - a.year)
+    .map(({ title, authors, journal, year, status, type, tags, highlight, link }) => ({
+      title,
+      authors,
+      journal,
+      year,
+      status,
+      type,
+      tags,
+      highlight,
+      link: { url: link.url },
+    }))
 
   return (
     <>

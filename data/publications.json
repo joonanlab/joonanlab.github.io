@@ -1,7 +1,7 @@
 [
   {
     "title": "Stabilized insulin-like growth factor 2 mRNA-binding protein 3 drives F-box/WD repeat-containing protein 7-mutant cancer aggressiveness",
-    "authors": "Lee SJ, Hwa C, Ryu Y, Jeong HE, Oh J, Jang D, Shin S, Kim J, Lee SE, Yang Y, Kim D, Yang E, Park S, Hwang S, Choi AJ, Jung HR, Oh Y, Bae JM, Kim K, An JY, Cho SY",
+    "authors": "Lee SJ, Hwa C, Ryu Y, Jeong HE, Oh J, Jang D, Shin S, Kim J, Lee SE, Yang Y, Kim D, Yang E, Park S, Hwang S, Choi AJ, Jung HR, Oh Y, Bae JM, Kim K†, An JY†, Cho SY†",
     "authors_full": "Soo-Jin Lee, Chanwoong Hwa, Yebin Ryu, Ha-Eun Jeong, Jaeik Oh, Dongjun Jang, Seungjae Shin, Jiwon Kim, Sang Eun Lee, Yoojin Yang, Dohee Kim, Eunjeong Yang, Seohyeon Park, Sabeen Hwang, Ae Jin Choi, Hae Rim Jung, Yumi Oh, Jeong Mo Bae, Kyunggon Kim, Joon-Yong An, Sung-Yup Cho",
     "journal": "Signal Transduction and Targeted Therapy",
     "year": 2026,
@@ -17,13 +17,19 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "chanwoong": 2,
+      "yebin": 3,
+      "haeun": 4,
+      "joonan": 20
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "Novel genetic risk factors identified for amyotrophic lateral sclerosis using exome sequencing in East Asian population",
-    "authors": "Kwon N, Lee H, Kim YS, Kim C, Kim H, Oh KW, Kim SH, An JY, Kim YE",
+    "authors": "Kwon N∗, Lee H∗, Kim YS∗, Kim C, Kim H, Oh KW, Kim SH, An JY†, Kim YE†",
     "authors_full": "Nahyeon Kwon, Hyeji Lee, Yong Sung Kim, Chanhee Kim, Hyunkee Kim, Ki-Wook Oh, Seung Hyun Kim, Joon-Yong An, Young-Eun Kim",
     "journal": "Genome Medicine",
     "year": 2026,
@@ -39,11 +45,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
-    "tags": []
+    "members": {
+      "nakwon": 1,
+      "hyeji": 2,
+      "chanhee": 4,
+      "joonan": 8
+    }
   },
   {
     "title": "Genomic Language Models: Architecture, Variant Interpretation, and the Context Distribution Problem",
-    "authors": "Sim H, Kim Y, Park W, Park S, Nam JW, An JY",
+    "authors": "Sim H∗, Kim Y∗, Park W, Park S, Nam JW†, An JY†",
     "authors_full": "Hwanseok Sim, Yujin Kim, Wooyeong Park, Seokju Park, Jin-Wu Nam, Joon-Yong An",
     "journal": "Experimental & Molecular Medicine",
     "year": 2026,
@@ -59,6 +70,11 @@
     "highlight": 0,
     "type": "review",
     "corresponding": 1,
+    "members": {
+      "hwanseoksim": 1,
+      "yujinkim": 2,
+      "joonan": 6
+    },
     "tags": [
       "Noncoding"
     ]
@@ -82,6 +98,10 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "ingyeongkoh": 7,
+      "joonan": 8
+    },
     "tags": [
       "NeuralCircuit"
     ]
@@ -105,6 +125,14 @@
     "highlight": 1,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "hyeji": 1,
+      "nakwon": 3,
+      "yujinkim": 5,
+      "soowhee": 6,
+      "alexkim": 7,
+      "joonan": 15
+    },
     "tags": [
       "Autism"
     ]
@@ -128,13 +156,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "haeun": 6,
+      "yebin": 7,
+      "joonan": 9
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "Developmental timing of gene expression predicts dosage dominance, which tracks neuronal–glial fate in the developing human brain",
-    "authors": "Koh IG, Shin DM, Kim B, Chung S, Kim SW, Lee H, Son JH, Lee J, Bong G, Han J, Chung C, Yoo HJ, An JY",
+    "authors": "Koh IG∗, Shin DM∗, Kim B, Chung S, Kim SW, Lee H, Son JH, Lee J, Bong G, Han J, Chung C, Yoo HJ†, An JY†",
     "authors_full": "Koh In Gyeong, Shin Dong-Min, Kim Beomsu, Chung Seojin, Kim Soo-Whee, Lee Hyeji, Son Ji Hyun, Lee Jeewon, Bong Guiyoung, Han Jinju, Chung Changuk, Yoo Hee Jeong, An Joon-Yong",
     "journal": "bioRxiv",
     "year": 2026,
@@ -151,13 +184,22 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 1,
+    "members": {
+      "ingyeongkoh": 1,
+      "dongmin": 2,
+      "beomsukim": 3,
+      "seojinjeong": 4,
+      "soowhee": 5,
+      "hyeji": 6,
+      "joonan": 13
+    },
     "tags": [
       "VirtualCell"
     ]
   },
   {
     "title": "PANGEA: an integrated cell atlas across diverse biological contexts enables systematic profiling of multicellular responses in human diseases",
-    "authors": "Kim S, Cheong S, Lee S, Kim Y, Xie R, Koh IG, La J, Hwa C, An H, Park J, An JY, Wang B, Park JE",
+    "authors": "Kim S∗, Cheong S, Lee S, Kim Y, Xie R, Koh IG, La J, Hwa C, An H, Park J, An JY, Wang B, Park JE†",
     "authors_full": "Seongryong Kim, Sungmin Cheong, Suho Lee, Yeju Kim, Ronald Xie, In Gyeong Koh, Jeongwoo La, Chanwoong Hwa, Hyunsu An, Jihwan Park, Joon-Yong An, Bo Wang, Jong-Eun Park",
     "journal": "Nature Methods",
     "year": 2026,
@@ -174,11 +216,15 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
-    "tags": []
+    "members": {
+      "ingyeongkoh": 6,
+      "chanwoong": 8,
+      "joonan": 11
+    }
   },
   {
     "title": "Toward AI Virtual Cells for Hepatology: Representation, Generation, Dynamics, and Intervention in Single-Cell Models",
-    "authors": "Choi YS, Koh IG, Choi M, An JY, VITAL Consortium",
+    "authors": "Choi YS∗, Koh IG∗, Choi M, An JY†, VITAL Consortium",
     "authors_full": "Choi Youngseok, Koh In Gyeong, Choi Murim, An Joon-Yong, on behalf of the VITAL Consortium",
     "journal": "Clinical and Molecular Hepatology",
     "year": 2026,
@@ -195,13 +241,18 @@
     "highlight": 0,
     "type": "review",
     "corresponding": 1,
+    "members": {
+      "youngseok": 1,
+      "ingyeongkoh": 2,
+      "joonan": 4
+    },
     "tags": [
       "VirtualCell"
     ]
   },
   {
     "title": "AnnFlux: object-conditioned neural stochastic differential equations for single-cell perturbation dynamics",
-    "authors": "Choi H, Byeon G, Park H, Park J, Lim S, An JY",
+    "authors": "Choi H∗, Byeon G, Park H, Park J, Lim S, An JY†",
     "authors_full": "Choi Heesun, Byeon Gaeun, Park Hayoon, Park Jongseo, Lim Sungbin, An Joon-Yong",
     "journal": "bioRxiv",
     "year": 2026,
@@ -218,13 +269,20 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 1,
+    "members": {
+      "heesun": 1,
+      "gaeunb": 2,
+      "hayoonpark": 3,
+      "jongseopark": 4,
+      "joonan": 6
+    },
     "tags": [
       "VirtualCell"
     ]
   },
   {
     "title": "AI-driven framework modeling perturbation in brain organoids reveals candidate genes for autism",
-    "authors": "Koh IG, Chang E, Choi YS, Kim SW, Kim Y, Lee H, Byeon G, Ryu Y, Kim S, Lee J, Park H, Sim H, Ryu Y, Shim W, Lee J, Salazar NB, Mendes de Aquino M, Engchuan W, Zhou X, Son JH, Lee J, Bong G, Kim IB, Han JH, Werling DM, Kim SH, Oh M, Kim MS, Lee D, Kim J, Lee YS, Sun W, Kim E, Scherer SW, Jeon M, Yoo HJ, An JY",
+    "authors": "Koh IG∗, Chang E, Choi YS, Kim SW, Kim Y, Lee H, Byeon G, Ryu Y, Kim S, Lee J, Park H, Sim H, Ryu Y, Shim W, Lee J, Salazar NB, Mendes de Aquino M, Engchuan W, Zhou X, Son JH, Lee J, Bong G, Kim IB, Han JH, Werling DM, Kim SH, Oh M, Kim MS, Lee D, Kim J, Lee YS, Sun W, Kim E, Scherer SW, Jeon M, Yoo HJ, An JY†",
     "authors_full": "Koh In Gyeong, Chang Eunhyong, Choi Youngseok, Kim Soo-Whee, Kim Yujin, Lee Hyeji, Byeon Gaeun, Ryu Yebin, Kim Seoyeon, Lee Jihae, Park Hayoon, Sim Hwanseok, Ryu Yeojin, Shim Woojong, Lee Jiho, Salazar Nelson B., Mendes de Aquino Marla, Engchuan Worrawat, Zhou Xiaopu, Son Ji Hyun, Lee Jeewon, Bong Guiyoung, Kim Il Bin, Han Jae Hyun, Werling Donna M., Kim So Hyun, Oh Miae, Kim Min-Sik, Lee Daekee, Kim Jaesang, Lee Yong-Seok, Sun Woong, Kim Eunjoon, Scherer Stephen W., Jeon Minji, Yoo Hee Jeong, An Joon-Yong",
     "journal": "bioRxiv",
     "year": 2026,
@@ -241,6 +299,22 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 1,
+    "members": {
+      "ingyeongkoh": 1,
+      "eunhyong": 2,
+      "youngseok": 3,
+      "soowhee": 4,
+      "yujinkim": 5,
+      "hyeji": 6,
+      "gaeunb": 7,
+      "yebin": 8,
+      "seoyeon": 9,
+      "jihae": 10,
+      "hayoonpark": 11,
+      "hwanseoksim": 12,
+      "yeojin": 13,
+      "joonan": 37
+    },
     "tags": [
       "Autism",
       "VirtualCell"
@@ -265,13 +339,18 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 0,
+    "members": {
+      "haeun": 3,
+      "yebin": 4,
+      "joonan": 6
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "USP15 mutation associated with autism spectrum disorder alters progenitor fate and neuronal maturation in human brain organoids",
-    "authors": "Park TH, Koh IG, Sung S, Park H, Kim J, Lee S, Lee YJ, Ko H, Han JH, Bong G, Yoo HJ, Kim J, An JY, Lee JY",
+    "authors": "Park TH, Koh IG, Sung S, Park H, Kim J, Lee S, Lee YJ, Ko H, Han JH, Bong G, Yoo HJ, Kim J, An JY†, Lee JY",
     "authors_full": "Park Tae-Hwan, Koh In Gyeong, Sung Seoyoung, Park Hayoon, Kim Jieun, Lee Sebin, Lee Yun Jin, Ko Hyunsoo, Han Jae Hyun, Bong Guiyoung, Yoo Hee Jeong, Kim Jaesang, An Joon-Yong, Lee Ji Yeoun",
     "journal": "Molecules and Cells",
     "year": 2026,
@@ -288,13 +367,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "ingyeongkoh": 2,
+      "hayoonpark": 4,
+      "joonan": 13
+    },
     "tags": [
       "Autism"
     ]
   },
   {
     "title": "Cancer therapy resistance converges on immune evasion: a unified framework from immunotherapy to targeted, endocrine, and DNA repair pathways",
-    "authors": "Jeong HE, Choi H, Lim WT, Lim SB, An JY",
+    "authors": "Jeong HE∗, Choi H, Lim WT, Lim SB, An JY†",
     "authors_full": "Jeong Ha-Eun, Choi Heesun, Lim Wan-Teck, Lim Su Bin, An Joon-Yong",
     "journal": "Journal of Experimental & Clinical Cancer Research",
     "year": 2026,
@@ -311,13 +395,18 @@
     "highlight": 0,
     "type": "review",
     "corresponding": 1,
+    "members": {
+      "haeun": 1,
+      "heesun": 2,
+      "joonan": 5
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "annDNA: Learning Annotation-Aware Genomic Representations via Knowledge Distillation",
-    "authors": "Sim H, Kim Y, Kim SW, Ryu Y, An JY",
+    "authors": "Sim H∗, Kim Y, Kim SW, Ryu Y, An JY†",
     "authors_full": "Sim Hwanseok, Kim Yujin, Kim Soo-Whee, Ryu Yeojin, An Joon-Yong",
     "journal": "ICML 2026 GenBio Workshop (Spotlight)",
     "year": 2026,
@@ -334,13 +423,20 @@
     "highlight": 0,
     "type": "conference",
     "corresponding": 1,
+    "members": {
+      "hwanseoksim": 1,
+      "yujinkim": 2,
+      "soowhee": 3,
+      "yeojin": 4,
+      "joonan": 5
+    },
     "tags": [
       "Noncoding"
     ]
   },
   {
     "title": "Hepa-RAFT: Retrieval-Augmented Virtual Hepatocyte Responses for Hepatotoxicity Prediction",
-    "authors": "Choi YS, An JY",
+    "authors": "Choi YS∗, An JY†",
     "authors_full": "Choi Youngseok, An Joon-Yong",
     "journal": "ICML 2026 GenBio Workshop",
     "year": 2026,
@@ -357,13 +453,17 @@
     "highlight": 0,
     "type": "conference",
     "corresponding": 1,
+    "members": {
+      "youngseok": 1,
+      "joonan": 2
+    },
     "tags": [
       "VirtualCell"
     ]
   },
   {
     "title": "Mode-Aware Phenotype Profiling from Korean Clinical Reports: An LLM-Derived Two-Layer Fingerprint for Autism Characterization",
-    "authors": "Ryu Y, Oh M, An JY",
+    "authors": "Ryu Y∗, Oh M†, An JY†",
     "authors_full": "Ryu Yeojin, Oh Miae, An Joon-Yong",
     "journal": "ICML 2026 FM4LS Workshop",
     "year": 2026,
@@ -380,13 +480,17 @@
     "highlight": 0,
     "type": "conference",
     "corresponding": 1,
+    "members": {
+      "yeojin": 1,
+      "joonan": 3
+    },
     "tags": [
       "Autism"
     ]
   },
   {
     "title": "AnnQ: reference-based quantification of cellular abnormality at single-cell resolution",
-    "authors": "Lee D, Byeon G, Chung S, Shin D, Park J, Koh I, An JY",
+    "authors": "Lee D∗, Byeon G∗, Chung S, Shin D, Park J, Koh I, An JY†",
     "authors_full": "Lee Davin, Byeon Gaeun, Chung Seojin, Shin Dongmin, Park Jongseo, Koh Ingyeon, An Joon-Yong",
     "journal": "Briefings in Bioinformatics",
     "year": 2026,
@@ -403,6 +507,15 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "dvlee": 1,
+      "gaeunb": 2,
+      "seojinjeong": 3,
+      "dongmin": 4,
+      "jongseopark": 5,
+      "ingyeongkoh": 6,
+      "joonan": 7
+    },
     "tags": [
       "NeuralCircuit",
       "Cancer",
@@ -411,8 +524,8 @@
   },
   {
     "title": "IDAP: An integrated literature- and knowledge-graph-driven evidence prioritization pipeline for precision oncology",
-    "authors": "Ryu Y, Jung H, An JY",
-    "authors_full": "Ryu Yebin, Jung Haeun, An Joon-Yong",
+    "authors": "Ryu Y∗, Jeong HE, An JY†",
+    "authors_full": "Yebin Ryu, Ha-Eun Jeong, Joon-Yong An",
     "journal": "Bioinformatics",
     "year": 2026,
     "date": "2026 May 9",
@@ -428,13 +541,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "yebin": 1,
+      "haeun": 2,
+      "joonan": 3
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "Region- and cell type-specific changes in gene expression in the cerebellum after classical fear conditioning",
-    "authors": "Ji J, Baek J, Hwang KD, Choi S, Kasuya J, Roh SE, Kim SJ, Abel T, An JY, Lee YS",
+    "authors": "Ji J∗, Baek J∗, Hwang KD∗, Choi S, Kasuya J, Roh SE, Kim SJ, Abel T†, An JY†, Lee YS†",
     "authors_full": "Ji Jungeun, Baek Jinhee, Hwang Kyoung-Doo, Choi Seunghwan, Kasuya Junko, Roh Seung-Eon, Kim Sang Jeong, Abel Ted, An Joon-Yong, Lee Yong-Seok",
     "journal": "Communications Biology",
     "year": 2026,
@@ -451,13 +569,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "jungeunji": 1,
+      "seunghwan": 4,
+      "joonan": 9
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
     "title": "Tandem repeats in human brain evolution and disease susceptibility",
-    "authors": "Lee H, An JY",
+    "authors": "Lee H∗, An JY†",
     "authors_full": "Lee Hyeji, An Joon-Yong",
     "journal": "Molecules and Cells",
     "year": 2026,
@@ -473,11 +596,15 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "hyeji": 1,
+      "joonan": 2
+    }
   },
   {
     "title": "Genetic risk modeling approaches to resolve phenotypic and molecular heterogeneity in psychiatric disorders",
-    "authors": "Kim SW, Kim Y, Kim IB, An JY",
+    "authors": "Kim SW∗, Kim Y∗, Kim IB†, An JY†",
     "authors_full": "Kim Soo-Whee, Kim Yujin, Kim Il Bin, An Joon-Yong",
     "journal": "Current Opinion in Genetics and Development",
     "year": 2026,
@@ -493,11 +620,19 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "soowhee": 1,
+      "yujinkim": 2,
+      "joonan": 4
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Co-occurrence of rare variants implicates gene pairs in cytoskeletal pathways and is associated with increased severity in autism spectrum disorder",
-    "authors": "Lee H, Ko K, Kim S, Lee GH, Kim SW, Lee J, Song DY, Bong G, Han JH, Lee J, Kim YR, Lee Y, Kim E, Børglum AD, Grove J, Kim SH, Sun W, Yoo HJ, An JY",
+    "authors": "Lee H∗, Ko K, Kim S, Lee GH, Kim SW, Lee J, Song DY, Bong G, Han JH, Lee J, Kim YR, Lee Y, Kim E, Børglum AD, Grove J, Kim SH, Sun W, Yoo HJ†, An JY†",
     "authors_full": "Lee Hyeji, Ko Kahee, Kim Seoyeon, Lee Ganghee, Kim Soo-Whee, Lee Jihae, Song Da-Yea, Bong Guiyoung, Han Jae Hyun, Lee Jeewon, Kim Ye Rim, Lee Yoojeong, Kim Eunjoon, Børglum Anders D., Grove Jakob, Kim So Hyun, Sun Woong, Yoo Hee Jeong, An Joon-Yong",
     "journal": "Genome Biology",
     "year": 2026,
@@ -513,7 +648,18 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "hyeji": 1,
+      "seoyeon": 3,
+      "ganghee": 4,
+      "soowhee": 5,
+      "jihae": 6,
+      "joonan": 19
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Angiopoietin-2 aggravates Alzheimer's disease by promoting blood-brain barrier dysfunction and neuroinflammation",
@@ -533,13 +679,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "seoyeon": 2,
+      "joonan": 13
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Alzheimer"
     ]
   },
   {
     "title": "Genetic architecture of plasma pTau217 and related biomarkers in Alzheimer's disease via genome-wide association studies",
-    "authors": "Kim JP, Song M, Cho M, Lee H, Jung SH, Lim S, Kim C, Jang B, Shin D, Kang H, Yim S, Jang H, Kim BH, Kim HJ, Na DL, An JY, Zetterberg H, Blennow K, Gonzalez Ortiz F, Ashton NJ, Day TA, Seo SW, Won HH",
+    "authors": "Kim JP, Song M, Cho M, Lee H, Jung SH, Lim S, Kim C, Jang B, Shin D, Kang H, Yim S, Jang H, Kim BH, Kim HJ, Na DL, An JY, Zetterberg H, Blennow K, Gonzalez Ortiz F, Ashton NJ, Day TA, Seo SW†, Won HH†",
     "authors_full": "Kim Jun Pyo, Song Minku, Cho Minyoung, Lee Hyunwoo, Jung Sang-Hyuk, Lim Soohyun, Kim Chanhee, Jang Beomjin, Shin Daeun, Kang Heekyung, Yim Sohyun, Jang Hyemin, Kim Bo-Hyun, Kim Hee Jin, Na Duk L., An Joon-Yong, Zetterberg Henrik, Blennow Kaj, Gonzalez Ortiz Fernando, Ashton Nicholas J., Day Theresa A., Seo Sang Won, Won Hong-Hee",
     "journal": "Alzheimer's & Dementia",
     "year": 2026,
@@ -554,11 +705,18 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "chanhee": 7,
+      "joonan": 16
+    },
+    "tags": [
+      "Alzheimer"
+    ]
   },
   {
     "title": "Bazedoxifene reverses sexually dimorphic autistic-like abnormalities in biallelic MDGA1-mutant mice",
-    "authors": "Kim S, Kim H, Pelayo J, Alvarez S, Jang G, Kim J, Kim B, Hoelscher V, Calleja-Pérez B, Jung H, Yang Y, Lee HJ, Lee J, Kim S, Jiménez de la Peña M, Lee Y, Kim S, Han A, Lee DS, Ji S, Yu W, Kim HM, An JY, Oh WC, Kwon S-K, Kim JY, Um JW, Fernández-Jaén A, Ko J",
+    "authors": "Kim S, Kim H, Pelayo J, Alvarez S, Jang G, Kim J, Kim B, Hoelscher V, Calleja-Pérez B, Jung H, Yang Y, Lee HJ, Lee J, Kim S, Jiménez de la Peña M, Lee Y, Kim S, Han A, Lee DS, Ji S, Yu W, Kim HM, An JY, Oh WC, Kwon S-K, Kim JY, Um JW, Fernández-Jaén A†, Ko J†",
     "authors_full": "Kim Seungjoon, Kim Hyeonho, Porta Pelayo Javier, Alvarez Sara, Jang Gyubin, Kim Jinhu, Kim Byeongchan, Hoelscher Victoria M, Calleja-Pérez Beatriz, Jung Hyunsu, Yang Yeji, Lee Hea Ji, Lee Jihae, Kim Seoyeon, Jiménez de la Peña Mar, Lee Yelin, Kim Sohye, Han Ah-reum, Lee Dong Sun, Ji Sangho, Yu Wookyung, Kim Ho Min, An Joon-Yong, Oh Won Chan, Kwon Seok-Kyu, Kim Jin Young, Um Ji Won, Fernández-Jaén Alberto, Ko Jaewon",
     "journal": "EMBO Molecular Medicine",
     "year": 2026,
@@ -574,6 +732,11 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "jihae": 13,
+      "seoyeon": 14,
+      "joonan": 23
+    },
     "tags": [
       "NeuralCircuit"
     ]
@@ -581,7 +744,7 @@
   {
     "title": "Evaluation of familial phenotype deviation to measure the impact of de novo mutations in autism",
     "image": "Kim2025_WFSD.png",
-    "authors": "Kim SW, Lee H, Song DY, Lee GH, Han JH, Lee JW, Byun HJ, Son JH, Kim YR, Lee Y, Kim E, Werling DM, Kim SH, Sanders SJ, Yoo HJ, An JY",
+    "authors": "Kim SW∗, Lee H, Song DY, Lee GH, Han JH, Lee JW, Byun HJ, Son JH, Kim YR, Lee Y, Kim E, Werling DM, Kim SH, Sanders SJ, Yoo HJ†, An JY†",
     "authors_full": "Kim Soo-Whee, Lee Hyeji, Song Da Yea, Lee Gang-Hee, Han Jae Hyun, Lee Jee Won, Byun Hee Jung, Son Ji Hyun, Kim Ye Rim, Lee Yoojeong, Kim Eunjoon, Werling Donna M., Kim So Hyun, Sanders Stephan J., Yoo Hee Jeong, An Joon-Yong",
     "journal": "Genome Medicine",
     "year": 2025,
@@ -597,13 +760,22 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "soowhee": 1,
+      "hyeji": 2,
+      "ganghee": 4,
+      "joonan": 16
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Whole-genome sequencing analyses suggest novel genetic factors associated with Alzheimer's disease and a cumulative effects model for risk liability",
     "image": "Kim2025_AD_WGS.png",
-    "authors": "Kim JP, Cho M, Kim C, Lee H, Jang B, Jung SH, Kim Y, Koh IG, Kim S, Shin D, Lee EH, Lee JY, Park Y, Jang H, Kim BH, Ham H, Kim B, Cho A, Raj T, Kim HJ, Na DL, Seo SW, An JY, Won HH",
-    "authors_full": "Kim Jun Pyo, Cho Minyoung, Kim Chanhee, Lee Hyunwoo, Jang Beomjin, Jung Sang-Hyuk, Kim Yujin, Koh In Gyeong, Kim Seoyeon, Shin Daeun, Lee Eun Hye, Lee Jong-Young, Park YoungChan, Jang Hyemin, Kim Bo-Hyun, Ham Hongki, Kim Beomsu, Cho A, Raj Towfique, Kim Hee Jin, Na Duk L, Seo Sang Won, An Joon-Yong, Won Hong-Hee",
+    "authors": "Kim JP∗, Cho M∗, Kim C∗, Lee H, Jang B, Jung SH, Kim Y, Koh IG, Kim S, Shin D, Lee EH, Lee JY, Park Y, Jang H, Kim BH, Ham H, Kim B, Kim Y, Cho AH, Raj T, Kim HJ, Na DL, Seo SW†, An JY†, Won HH†",
+    "authors_full": "Jun Pyo Kim, Minyoung Cho, Chanhee Kim, Hyunwoo Lee, Beomjin Jang, Sang-Hyuk Jung, Yujin Kim, In Gyeong Koh, Seoyeon Kim, Daeun Shin, Eun Hye Lee, Jong-Young Lee, YoungChan Park, Hyemin Jang, Bo-Hyun Kim, Hongki Ham, Beomsu Kim, Yujin Kim, A-Hyun Cho, Towfique Raj, Hee Jin Kim, Duk L. Na, Sang Won Seo, Joon-Yong An, Hong-Hee Won",
     "journal": "Nature Communications",
     "year": 2025,
     "date": "2025 May",
@@ -618,11 +790,21 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "chanhee": 3,
+      "yujinkim": 7,
+      "ingyeongkoh": 8,
+      "seoyeon": 9,
+      "joonan": 24
+    },
+    "tags": [
+      "Alzheimer"
+    ]
   },
   {
     "title": "AGO1 in neural progenitor cells orchestrates brain development and sociability via LIN28A-REELIN axis",
-    "authors": "Do H, Kim D, Jappelli R, Yang H, Jeon Y, Son G, Ju M, Son JH, Ahn I, Lim CK, Ji J, Lee J, Kim YK, An JY, Lee SH, Lee D, Gage FH, Han J",
+    "authors": "Do H, Kim D, Jappelli R, Yang H, Jeon Y, Son G, Ju M, Son JH, Ahn I, Lim CK, Ji J, Lee J, Kim YK, An JY, Lee SH, Lee D, Gage FH, Han J†",
     "authors_full": "Do H, Kim D, Jappelli R, Yang H, Jeon Y, Son G, Ju M, Son JH, Ahn I, Lim CK, Ji J, Lee J, Kim YK, An JY, Lee SH, Lee D, Gage FH, Han J",
     "journal": "bioRxiv",
     "year": 2025,
@@ -638,13 +820,18 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 0,
+    "members": {
+      "jungeunji": 11,
+      "jihae": 12,
+      "joonan": 14
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
     "title": "Characterization of Human Anterior Neural Organoids as a Model for Investigating Cohen Syndrome",
-    "authors": "Prasad R, Lee JH, Lee DY, Lee YH, Lee J, Park SH, Ryu JR, Lee B, Choi S, Choi J, Cho IJ, An JY, Vacca F, Ansar M, Kim HJ, Kim M, Sun W",
+    "authors": "Prasad R, Lee JH, Lee DY, Lee YH, Lee J, Park SH, Ryu JR, Lee B, Choi S, Choi J, Cho IJ, An JY, Vacca F, Ansar M, Kim HJ, Kim M†, Sun W†",
     "authors_full": "Prasad Renuka, Lee Ju-Hyun, Lee Da-Yeon, Lee Yeon-hee, Lee Jihae, Park Si-Hyung, Ryu Jae Ryun, Lee Boram, Choi Seungji, Choi Jungmin, Cho Il-Joo, An Joon-Yong, Vacca Fabrizio, Ansar Muhammad, Kim Hyun Jung, Kim Myungjin, Sun Woong",
     "journal": "bioRxiv",
     "year": 2025,
@@ -660,13 +847,17 @@
     "highlight": 0,
     "type": "preprint",
     "corresponding": 0,
+    "members": {
+      "jihae": 5,
+      "joonan": 12
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
     "title": "Assessing Long-Term Stored Tissues for Multi-Omics Data Quality and Proteogenomics Suitability",
-    "authors": "Song KJ, Kim M, Heo YJ, Cho KC, Oh JW, Kim DH, Hwa C, Do Y, Choi S, Hwang HS, Kim K, Kim KG, Na S, Paek E, An JY, Jang SJ, Kim MS, Kim KP",
+    "authors": "Song KJ∗, Kim M, Heo YJ, Cho KC, Oh JW, Kim DH, Hwa C, Do Y, Choi S, Hwang HS, Kim K, Kim KG, Na S, Paek E, An JY, Jang SJ, Kim MS†, Kim KP†",
     "authors_full": "Song KJ, Kim M, Heo YJ, Cho KC, Oh JW, Kim DH, Hwa C, Do Y, Choi S, Hwang HS, Kim K, Kim KG, Na S, Paek E, An JY, Jang SJ, Kim MS, Kim KP",
     "journal": "Journal of Proteome Research",
     "year": 2025,
@@ -682,13 +873,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "yongjin": 3,
+      "chanwoong": 7,
+      "joonan": 15
+    },
     "tags": [
       "Cancer"
     ]
   },
   {
     "title": "Advancing precision diagnosis in autism: Insights from large-scale genomic studies",
-    "authors": "Kim SW, An JY",
+    "authors": "Kim SW∗, An JY†",
     "authors_full": "Kim SW, An JY",
     "journal": "Molecules and Cells",
     "year": 2025,
@@ -703,12 +899,19 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "soowhee": 1,
+      "joonan": 2
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Peripheral Substance P induces deficits in hippocampal synaptic plasticity and memory",
-    "authors": "Kim SY, Yoon K-N, Ji J, Kim M, Choi SA, Lee W-W, Chung JH, Park G, An JY, Lee DH, Lee Y-S",
-    "authors_full": "Kim SY, Yoon K-N, Ji J, Kim M, Choi SA, Lee W-W, Chung JH, Park G, An JY, Lee DH, Lee Y-S",
+    "authors": "Kim SY∗, Yoon K-N∗, Ji J, Kim M, Choi SA, Park G, Lee W-W, Chung JH, Kim SJ, An JY, Lee DH†, Lee Y-S†",
+    "authors_full": "Sun Yong Kim, Kyeong-No Yoon, Jungeun Ji, Min-Gyun Kim, Seung Ah Choi, Gunhyuk Park, Won-Woo Lee, Jin Ho Chung, Sang Jeong Kim, Joon-Yong An, Dong Hun Lee, Yong-Seok Lee",
     "journal": "Molecular Brain",
     "year": 2025,
     "date": "2025",
@@ -723,13 +926,17 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "jungeunji": 3,
+      "joonan": 10
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
     "title": "Proteogenomic Analysis on RNA m6A Modification-Associated Genes Identifies a Distinct Subgroup with High IGF2BPs Expression Across Cancer Types",
-    "authors": "Ryu Y, Chang E, Park H, Cho S-Y, An JY",
+    "authors": "Ryu Y∗, Chang E, Park H, Cho S-Y†, An JY†",
     "authors_full": "Ryu Y, Chang E, Park H, Cho S-Y, An JY",
     "journal": "International Journal of Medical Sciences",
     "year": 2025,
@@ -744,11 +951,20 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "yebin": 1,
+      "eunhyong": 2,
+      "hayoonpark": 3,
+      "joonan": 5
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "CD99-mediated immunological synapse formation potentiates CAR-T cell function",
-    "authors": "Nam G, Yeon HR, Park HB, Chang H, Kim JH, Cho BK, Jung H, Yi EC, Kim S, An JY, Lee JE, Lee Y, Lee S, Lim H, Shon W, Hwang EM, Ryu H, Chang J, Choi K, Choi EY",
+    "authors": "Nam G∗, Yeon HR, Park HB, Chang H, Kim JH, Cho BK, Jung H, Yi EC, Kim S, An JY, Lee JE, Lee Y, Lee S, Lim H, Shon W, Hwang EM, Ryu H, Chang J, Choi K, Choi EY†",
     "authors_full": "Nam G, Yeon HR, Park HB, Chang H, Kim JH, Cho BK, Jung H, Yi EC, Kim S, An JY, Lee JE, Lee Y, Lee S, Lim H, Shon W, Hwang EM, Ryu H, Chang J, Choi K, Choi EY",
     "journal": "Nature Communications",
     "year": 2025,
@@ -764,6 +980,10 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "seoyeon": 9,
+      "joonan": 10
+    },
     "tags": [
       "Cancer"
     ]
@@ -785,11 +1005,17 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 3
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Establishment of in silico prediction of adjuvant chemotherapy response from active mitotic gene signature in non-small cell lung cancer",
-    "authors": "Kwon EJ, Hwang HS, Chang E, An JY, Cha HJ",
+    "authors": "Kwon EJ, Hwang HS, Chang E, An JY, Cha HJ†",
     "authors_full": "Kwon EJ, Hwang HS, Chang E, An JY, Cha HJ",
     "journal": "medRxiv",
     "year": 2025,
@@ -804,11 +1030,18 @@
     },
     "highlight": 0,
     "type": "preprint",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "eunhyong": 3,
+      "joonan": 4
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "Lessons from national biobank projects utilizing whole-genome sequencing for population-scale genomics",
-    "authors": "Lee H, Kim W, Kwon N, Kim C, Kim S, An JY",
+    "authors": "Lee H∗, Kim W∗, Kwon N∗, Kim C, Kim S, An JY†",
     "authors_full": "Lee H, Kim W, Kwon N, Kim C, Kim S, An JY",
     "journal": "Genomics & Informatics",
     "year": 2025,
@@ -823,11 +1056,18 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "hyeji": 1,
+      "alexkim": 2,
+      "nakwon": 3,
+      "chanhee": 4,
+      "joonan": 6
+    }
   },
   {
     "title": "Aberrant ERK signaling in astrocytes impairs learning and memory in RASopathy-associated BRAF mutant mouse models",
-    "authors": "Kang M, Choi J, Han J, Araki T, Kim SW, Ryu HH, Kim MG, Kim S, Jang H, Kim SY, Hwang KD, Kim S, Yoo M, Lee J, Kim K, Park P, Choi JE, Han DH, Kim Y, Kim J, Chang S, Kaang BK, Ko JM, Cheon KA, An JY, Kim SJ, Park H, Neel BG, Kim CH, Lee YS",
+    "authors": "Kang M∗, Choi J∗, Han J, Araki T, Kim SW, Ryu HH, Kim MG, Kim S, Jang H, Kim SY, Hwang KD, Kim S, Yoo M, Lee J, Kim K, Park P, Choi JE, Han DH, Kim Y, Kim J, Chang S, Kaang BK, Ko JM, Cheon KA, An JY, Kim SJ, Park H, Neel BG, Kim CH†, Lee YS†",
     "authors_full": "Kang M, Choi J, Han J, Araki T, Kim SW, Ryu HH, Kim MG, Kim S, Jang H, Kim SY, Hwang KD, Kim S, Yoo M, Lee J, Kim K, Park P, Choi JE, Han DH, Kim Y, Kim J, Chang S, Kaang BK, Ko JM, Cheon KA, An JY, Kim SJ, Park H, Neel BG, Kim CH, Lee YS",
     "journal": "Journal of Clinical Investigation",
     "year": 2025,
@@ -843,13 +1083,19 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "soowhee": 5,
+      "seoyeon": 8,
+      "yujinkim": 19,
+      "joonan": 25
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
     "title": "Uncovering Potential Causal Genes for Undiagnosed Congenital Anomalies Using an In-House Pipeline for Trio-Based Whole-Genome Sequencing",
-    "authors": "Kim JM, Cho HW, Shin DM, Kim OH, Kim J, Lee H, Lee GH, An JY, Yang M, Jo HS, Jang JH, Chang YS, Park HY, Park MH",
+    "authors": "Kim JM∗, Cho HW∗, Shin DM, Kim OH, Kim J, Lee H, Lee GH, An JY, Yang M, Jo HS, Jang JH, Chang YS, Park HY†, Park MH†",
     "authors_full": "Kim JM, Cho HW, Shin DM, Kim OH, Kim J, Lee H, Lee GH, An JY, Yang M, Jo HS, Jang JH, Chang YS, Park HY, Park MH",
     "journal": "Human Genomics",
     "year": 2025,
@@ -865,13 +1111,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "hyeji": 6,
+      "ganghee": 7,
+      "joonan": 8
+    },
     "tags": [
       "GeneticDiagnosis"
     ]
   },
   {
     "title": "Multiomics in cancer biomarker discovery and cancer subtyping",
-    "authors": "Choi S, An JY",
+    "authors": "Choi S∗, An JY†",
     "authors_full": "Choi S, An JY",
     "journal": "Advances in Clinical Chemistry",
     "year": 2025,
@@ -886,12 +1137,19 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "seunghwan": 1,
+      "joonan": 2
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
-    "title": "Whole genome sequencing analysis identifies sex differences of familial pattern contributing to phenotypic diversity in autism.",
+    "title": "Whole genome sequencing analysis identifies sex differences of familial pattern contributing to phenotypic diversity in autism",
     "image": "Kim2024_Sexbias.png",
-    "authors": "Kim SW, Lee HJ, Song DY, Lee GH, Ji JE, Park JW, Han JH, Lee JW, Byun HJ, Son JH, Kim YR, Lee YJ, Kim JW, Jung A, Lee JH, Kim EH, Kim SH, Lee JH, Satterstrom FK, Girirajan S, Børglum AD, Grove J, Kim EJ, Werling DM, Yoo HJ, An JY",
+    "authors": "Kim SW∗, Lee HJ∗, Song DY, Lee GH, Ji JE, Park JW, Han JH, Lee JW, Byun HJ, Son JH, Kim YR, Lee YJ, Kim JW, Jung A, Lee JH, Kim EH, Kim SH, Lee JH, Satterstrom FK, Girirajan S, Børglum AD, Grove J, Kim EJ†, Werling DM†, Yoo HJ†, An JY†",
     "authors_full": "Kim Soo-Whee, Lee Hyeji, Song Da Yea, Lee Gang-Hee, Ji Jungeun, Park Jung Woo, Han Jae Hyun, Lee Jee Won, Byun Hee Jung, Son Ji Hyun, Kim Ye Rim, Lee Yoojeong, Kim Jaewon, Jung Ashish, Lee Junehawk, Kim Eunha, Kim So Hyun, Lee Jeong Ho, Satterstrom F Kyle, Girirajan Santhosh, Børglum Anders D, Grove Jakob, Kim Eunjoon, Werling Donna M, Yoo Hee Jeong, An Joon-Yong",
     "journal": "Genome Medicine",
     "year": 2024,
@@ -907,12 +1165,23 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "soowhee": 1,
+      "hyeji": 2,
+      "ganghee": 4,
+      "jungeunji": 5,
+      "ashish": 14,
+      "joonan": 26
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Proteogenomic analysis reveals non-small cell lung cancer subtypes predicting chromosome instability, and tumor microenvironment.",
+    "title": "Proteogenomic analysis reveals non-small cell lung cancer subtypes predicting chromosome instability, and tumor microenvironment",
     "image": "Song2024_multiomics.png",
-    "authors": "Song KJ, Choi SH, Kim KN, Hwang HS, Chang EH, Park JS, Shim SB, Choi SW, Heo YJ, An WJ, Yang DY, Cho KC, Ji WJ, Choi CM, Lee JC, Kim HR, Yoo JY, Ahn HS, Lee GH, Hwa CW, Kim SY, Kim KG, Kim MS, Paek EO, Na SJ, Jang SJ, An JY, Kim KP",
+    "authors": "Song KJ∗, Choi SH∗, Kim KN∗, Hwang HS∗, Chang EH, Park JS, Shim SB, Choi SW, Heo YJ, An WJ, Yang DY, Cho KC, Ji WJ, Choi CM, Lee JC, Kim HR, Yoo JY, Ahn HS, Lee GH, Hwa CW, Kim SY, Kim KG, Kim MS, Paek EO, Na SJ†, Jang SJ†, An JY†, Kim KP†",
     "authors_full": "Kyu Jin Song, Seunghyuk Choi, Kwoneel Kim, Hee Sang Hwang, Eunhyong Chang, Ji Soo Park, Seok Bo Shim, Seunghwan Choi, Yong Jin Heo, Woo Ju An, Dae Yeol Yang, Kyung-Cho Cho, Wonjun Ji, Chang-Min Choi, Jae Cheol Lee, Hyeong-ryul Kim, Jiyoung Yoo, Hee-Sung Ahn, Gang-Hee Lee, Chanwoong Hwa, Seoyeon Kim, Kyunggon Kim, Min-Sik Kim, Eunok Paek, Seungjin Na, Se Jin Jang, Joon-Yong An, Kwang Pyo Kim",
     "journal": "Nature Communications",
     "year": 2024,
@@ -928,11 +1197,23 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "eunhyong": 5,
+      "seunghwan": 8,
+      "yongjin": 9,
+      "ganghee": 19,
+      "chanwoong": 20,
+      "seoyeon": 21,
+      "joonan": 27
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "Genomic patterns in the schizophrenia brain",
-    "authors": "An JY, Kim YJ",
+    "authors": "An JY∗†, Kim YJ",
     "authors_full": "An Joon-Yong, Kim Yujin",
     "journal": "Science",
     "year": 2024,
@@ -948,14 +1229,18 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "joonan": 1,
+      "yujinkim": 2
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "Estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data.",
+    "title": "Estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data",
     "image": "Kim2024_CWAS.png",
-    "authors": "Kim Y, Jeong M, Koh IG, Kim C, Lee H, Kim JH, Yurko R, Kim IB, Park J, Werling DM, Sanders SJ, An JY",
+    "authors": "Kim Y∗, Jeong M∗, Koh IG, Kim C, Lee H, Kim JH, Yurko R, Kim IB, Park J, Werling DM, Sanders SJ, An JY†",
     "authors_full": "Kim Y, Jeong M, Koh IG, Kim C, Lee H, Kim JH, Yurko R, Kim IB, Park J, Werling DM, Sanders SJ, An JY",
     "journal": "Briefings in Bioinformatics",
     "year": 2024,
@@ -971,12 +1256,24 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "yujinkim": 1,
+      "minwoo": 2,
+      "ingyeongkoh": 3,
+      "chanhee": 4,
+      "hyeji": 5,
+      "jaekim": 6,
+      "joonan": 12
+    },
+    "tags": [
+      "Noncoding"
+    ]
   },
   {
-    "title": "Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes.",
+    "title": "Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes",
     "image": "Darbandi2024.png",
-    "authors": "Darbandi SF, An JY, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ, Rubenstein JLR",
+    "authors": "Darbandi SF, An JY∗, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ, Rubenstein JLR",
     "authors_full": "Siavash Fazel Darbandi, Joon-Yong An, Kenneth Lim, Nicholas F Page, Lindsay Liang, David M Young, Athena R Ypsilanti, Matthew W State, Alex S Nord, Stephan J Sanders, John LR Rubenstein",
     "journal": "Cell Reports",
     "year": 2024,
@@ -993,13 +1290,18 @@
     "highlight": 1,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 2
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism",
+      "Noncoding"
     ]
   },
   {
     "title": "RNA N6-methyladenosine-binding protein YTHDFs redundantly attenuate cancer immunity by downregulating IFN-γ signaling in gastric cancer",
-    "authors": "Jang D, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY, Cho SY",
+    "authors": "Jang D∗, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY†, Cho SY†",
     "authors_full": "Jang D, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY, Cho SY",
     "journal": "Advanced Science",
     "year": 2024,
@@ -1014,12 +1316,20 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "chanwoong": 2,
+      "seoyeon": 3,
+      "joonan": 16
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "Pan-cancer proteogenomic landscape of whole-genome doubling reveals putative therapeutic targets in various cancer types",
-    "authors": "Chang E, Hwang HS, Song KJ, Kim K, Kim MS, Jang SJ, Kim KP, You S, An JY",
-    "authors_full": "Chang E, Hwang HS, Song KJ, Kim K, Kim MS, Jang SJ, Kim KP, You S, An JY",
+    "authors": "Chang E∗, Kim SJ, Hwang HS, Song KJ, Kim K, Kim MS, Jang SJ, You S, Kim KP†, An JY†",
+    "authors_full": "Eunhyong Chang, Su-Jung Kim, Hee Sang Hwang, Kyu Jin Song, Kwoneel Kim, Min-Sik Kim, Se Jin Jang, Sungyong You, Kwang Pyo Kim, Joon-Yong An",
     "journal": "Clinical and Translational Medicine",
     "year": 2024,
     "date": "2024",
@@ -1033,12 +1343,19 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "eunhyong": 1,
+      "joonan": 10
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
-    "title": "An integrative single-cell atlas to explore the cellular and temporal specificity of neurological disorder genes during human brain development.",
+    "title": "An integrative single-cell atlas to explore the cellular and temporal specificity of neurological disorder genes during human brain development",
     "image": "BTS2024.png",
-    "authors": "Kim S, Lee J, Koh IG, Ji J, Kim HJ, Kim E, Park J, Park JE, An JY",
+    "authors": "Kim S∗, Lee J∗, Koh IG, Ji J, Kim HJ, Kim E, Park J, Park JE, An JY†",
     "authors_full": "Kim S, Lee J, Koh IG, Ji J, Kim HJ, Kim E, Park J, Park JE, An JY",
     "journal": "Experimental & Molecular Medicine",
     "year": 2024,
@@ -1055,14 +1372,21 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "seoyeon": 1,
+      "jihae": 2,
+      "ingyeongkoh": 3,
+      "jungeunji": 4,
+      "joonan": 9
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "Short tandem repeat expansions in cortical layer-specific genes implicate in phenotypic severity and adaptability of autism spectrum disorder.",
+    "title": "Short tandem repeat expansions in cortical layer-specific genes implicate in phenotypic severity and adaptability of autism spectrum disorder",
     "image": "Kim2024_STR.png",
-    "authors": "Kim JH, Koh IG, Lee H, Lee GH, Song DY, Kim SW, Kim Y, Han JH, Bong G, Lee J, Byun H, Son JH, Kim YR, Lee Y, Kim JJ, Park JW, Kim IB, Choi JK, Jang JH, Trost B, Lee J, Kim E, Yoo HJ, An JY",
+    "authors": "Kim JH∗, Koh IG, Lee H, Lee GH, Song DY, Kim SW, Kim Y, Han JH, Bong G, Lee J, Byun H, Son JH, Kim YR, Lee Y, Kim JJ, Park JW, Kim IB, Choi JK, Jang JH, Trost B, Lee J, Kim E, Yoo HJ†, An JY†",
     "authors_full": "Kim JH, Koh IG, Lee H, Lee GH, Song DY, Kim SW, Kim Y, Han JH, Bong G, Lee J, Byun H, Son JH, Kim YR, Lee Y, Kim JJ, Park JW, Kim IB, Choi JK, Jang JH, Trost B, Lee J, Kim E, Yoo HJ, An JY",
     "journal": "Psychiatry and Clinical Neurosciences",
     "year": 2024,
@@ -1079,13 +1403,23 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "jaekim": 1,
+      "ingyeongkoh": 2,
+      "hyeji": 3,
+      "ganghee": 4,
+      "soowhee": 6,
+      "yujinkim": 7,
+      "joonan": 24
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism"
     ]
   },
   {
     "title": "Chronic ultraviolet irradiation induces memory deficits via dysregulation of the dopamine pathway",
-    "authors": "Yoon KN, Kim SY, Ji J, Cui Y, Quan QL, Park G, Oh JH, Lee JS, An JY, Chung JH, Lee YS, Lee DH",
+    "authors": "Yoon KN∗, Kim SY∗, Ji J, Cui Y, Quan QL, Park G, Oh JH, Lee JS, An JY, Chung JH†, Lee YS†, Lee DH†",
     "authors_full": "Yoon KN, Kim SY, Ji J, Cui Y, Quan QL, Park G, Oh JH, Lee JS, An JY, Chung JH, Lee YS, Lee DH",
     "journal": "Experimental & Molecular Medicine",
     "year": 2024,
@@ -1101,6 +1435,10 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "jungeunji": 3,
+      "joonan": 9
+    },
     "tags": [
       "NeuralCircuit"
     ]
@@ -1123,13 +1461,17 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 3
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism"
     ]
   },
   {
-    "title": "Whole-genome doubling is a double-edged sword, the heterogeneous role of whole-genome doubling in various cancer types.",
-    "authors": "Chang E, An JY",
+    "title": "Whole-genome doubling is a double-edged sword, the heterogeneous role of whole-genome doubling in various cancer types",
+    "authors": "Chang E∗, An JY†",
     "authors_full": "Chang, An JY",
     "journal": "BMB Reports",
     "year": 2024,
@@ -1137,7 +1479,7 @@
     "vol": 57,
     "issue": 3,
     "page": "125-134",
-    "doi": "10.5483/BMBRep.2023-0244.",
+    "doi": "10.5483/BMBRep.2023-0244",
     "link": {
       "url": "https://pubmed.ncbi.nlm.nih.gov/38449300/",
       "display": "Chang & An, (2024), BMB Reports",
@@ -1145,12 +1487,19 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "eunhyong": 1,
+      "joonan": 2
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "A Cre-dependent massively parallel reporter assay allows for cell-type specific assessment of the functional effects of non-coding elements in vivo",
-    "authors": "Lagunas T, Plassmyer SP, Friedman RZ, Rieger MA, Fischer AD, Lucero AFA, An JY, Sanders SJ, Cohen BA, Dougherty JD",
-    "authors_full": "Lagunas T, Plassmyer SP, Friedman RZ, Rieger MA, Fischer AD, Lucero AFA, An JY, Sanders SJ, Cohen BA, Dougherty JD",
+    "authors": "Lagunas T, Plassmeyer SP, Fischer AD, Friedman RZ, Rieger MA, Selmanovic D, Sarafinovska S, Sol YK, Kasper MJ, Fass SB, Aguilar Lucero AF, An JY, Sanders SJ, Cohen BA, Dougherty JD",
+    "authors_full": "Tomas Lagunas, Stephen P. Plassmeyer, Anthony D. Fischer, Ryan Z. Friedman, Michael A. Rieger, Din Selmanovic, Simona Sarafinovska, Yvette K. Sol, Michael J. Kasper, Stuart B. Fass, Alessandra F. Aguilar Lucero, Joon-Yong An, Stephan J. Sanders, Barak A. Cohen, Joseph D. Dougherty",
     "journal": "Communications Biology",
     "year": 2023,
     "date": "2023",
@@ -1165,6 +1514,9 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 12
+    },
     "tags": [
       "Noncoding"
     ]
@@ -1187,13 +1539,17 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 26
+    },
     "tags": [
-      "GeneticDiagnosis"
+      "GeneticDiagnosis",
+      "Autism"
     ]
   },
   {
     "title": "Angiopoietin-2-dependent spatial vascular destabilization promotes T-cell exclusion and limits immunotherapy in melanoma",
-    "authors": "Park HR, Shiva A, Cummings P, Kim S, Kim S, Lee E, Leong A, Chowdhury S, Shawber C, Carvajal R, Thurston G, An JY, Lund AW, Yang HW, Kim M",
+    "authors": "Park HR∗, Shiva A, Cummings P, Kim S, Kim S, Lee E, Leong A, Chowdhury S, Shawber C, Carvajal R, Thurston G, An JY, Lund AW, Yang HW, Kim M†",
     "authors_full": "Park HR, Shiva A, Cummings P, Kim S, Kim S, Lee E, Leong A, Chowdhury S, Shawber C, Carvajal R, Thurston G, An JY, Lund AW, Yang HW, Kim M",
     "journal": "Cancer Research",
     "year": 2023,
@@ -1208,11 +1564,18 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "seoyeon": 4,
+      "joonan": 12
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
     "title": "Dysregulation of the Wnt/β-catenin signaling pathway via Rnf146 upregulation in a VPA-induced mouse model of autism spectrum disorder",
-    "authors": "Park G, Jang WE, Kim S, Gonzales EL, Ji J, Choi S, Kim YJ, Park JH, Mohammad HB, Bang G, Kang M, Kim SB, Jeon SJ, Kim JY, Kim KP, Shin CY, An JY, Kim MS, Lee YS",
+    "authors": "Park G∗, Jang WE∗, Kim S∗, Gonzales EL, Ji J, Choi S, Kim YJ, Park JH, Mohammad HB, Bang G, Kang M, Kim SB, Jeon SJ, Kim JY, Kim KP, Shin CY†, An JY†, Kim MS†, Lee YS†",
     "authors_full": "Park G, Jang WE, Kim S, Gonzales EL, Ji J, Choi S, Kim YJ, Park JH, Mohammad HB, Bang G, Kang M, Kim SB, Jeon SJ, Kim JY, Kim KP, Shin CY, An JY, Kim MS, Lee YS",
     "journal": "Experimental & Molecular Medicine",
     "year": 2023,
@@ -1227,10 +1590,20 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "seoyeon": 3,
+      "jungeunji": 5,
+      "seunghwan": 6,
+      "yujinkim": 7,
+      "joonan": 17
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Cntnap2-dependent molecular networks in autism spectrum disorder revealed through an integrative multi-omics analysis.",
+    "title": "Cntnap2-dependent molecular networks in autism spectrum disorder revealed through an integrative multi-omics analysis",
     "authors": "Jang WE, Park JH, Park G, Bang G, Na CH, Kim JY, Kim KY, Kim KP, Shin CY, An JY, Lee YS, Kim MS",
     "authors_full": "Jang WE, Park JH, Park G, Bang G, Na CH, Kim JY, Kim KY, Kim KP, Shin CY, An JY, Lee YS, Kim MS",
     "journal": "Molecular Psychiatry",
@@ -1247,7 +1620,13 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 10
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Characterization of De Novo Promoter Variants in Autism Spectrum Disorder with Massively Parallel Reporter Assays",
@@ -1266,11 +1645,18 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 2
+    },
+    "tags": [
+      "Autism",
+      "Noncoding"
+    ]
   },
   {
-    "title": "Chronic skin ultraviolet irradiation induces transcriptomic changes associated with microglial dysfunction in the hippocampus.",
-    "authors": "Yoon KN, Kim Y, Cui Y, Ji J, Park G, Chung JH, Lee YS, An JY, Lee DH",
+    "title": "Chronic skin ultraviolet irradiation induces transcriptomic changes associated with microglial dysfunction in the hippocampus",
+    "authors": "Yoon KN∗, Kim Y∗, Cui Y, Ji J, Park G, Chung JH, Lee YS†, An JY†, Lee DH†",
     "authors_full": "Yoon KN, Kim Y, Cui Y, Ji J, Park G, Chung JH, Lee YS, An JY, Lee DH",
     "journal": "Molecular Brain",
     "year": 2022,
@@ -1287,6 +1673,11 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 1,
+    "members": {
+      "yujinkim": 2,
+      "jungeunji": 4,
+      "joonan": 8
+    },
     "tags": [
       "NeuralCircuit"
     ]
@@ -1308,11 +1699,17 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 22
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Non-coding de novo mutations in chromatin interactions are implicated in autism spectrum disorder.",
-    "authors": "Kim IB, Lee T, Lee J, Kim J, Lee S, Koh IG, Kim JH, An JY, Lee H, Kim WK, Ju YS, Cho Y, Yu SJ, Kim SA, Oh M, Han DW, Kim E, Choi JK, Yoo HJ, Lee JH",
+    "title": "Non-coding de novo mutations in chromatin interactions are implicated in autism spectrum disorder",
+    "authors": "Kim IB∗, Lee T∗, Lee J, Kim J, Lee S, Koh IG, Kim JH, An JY, Lee H, Kim WK, Ju YS, Cho Y, Yu SJ, Kim SA, Oh M, Han DW, Kim E†, Choi JK†, Yoo HJ†, Lee JH†",
     "authors_full": "Kim IB, Lee T, Lee J, Kim J, Lee S, Koh IG, Kim JH, An JY, Lee H, Kim WK, Ju YS, Cho Y, Yu SJ, Kim SA, Oh M, Han DW, Kim E, Choi JK, Yoo HJ, Lee JH",
     "journal": "Molecular Psychiatry",
     "year": 2022,
@@ -1328,10 +1725,19 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "ingyeongkoh": 6,
+      "jaekim": 7,
+      "joonan": 8
+    },
+    "tags": [
+      "Autism",
+      "Noncoding"
+    ]
   },
   {
-    "title": "Infantile esotropia in a family with TUBB3 mutation associated congenital fibrosis of extraocular muscles.",
+    "title": "Infantile esotropia in a family with TUBB3 mutation associated congenital fibrosis of extraocular muscles",
     "authors": "Jang Y, Kwak E, An JY, Jung JH",
     "authors_full": "Jang Y, Kwak E, An JY, Jung JH",
     "journal": "Ophthalmic Genetics",
@@ -1349,13 +1755,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 3
+    },
     "tags": [
       "GeneticDiagnosis"
     ]
   },
   {
-    "title": "Risk Variants Could Inform Early Neurodevelopmental Outcome in Children with Developmental Disabilities.",
-    "authors": "Lee T, Lee H, Kim S, Park KJ, An JY, Kim HW",
+    "title": "Risk Variants Could Inform Early Neurodevelopmental Outcome in Children with Developmental Disabilities",
+    "authors": "Lee T∗, Lee H∗, Kim S, Park KJ, An JY†, Kim HW†",
     "authors_full": "Lee T, Lee H, Kim S, Park KJ, An JY, Kim HW",
     "journal": "Journal of Autism and Developmental Disorders",
     "year": 2022,
@@ -1371,12 +1780,20 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "hyeji": 2,
+      "soowhee": 3,
+      "joonan": 5
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Augmentation of the RNA m6A reader signature is associated with poor survival by enhancing cell proliferation and EMT across cancer types.",
+    "title": "Augmentation of the RNA m6A reader signature is associated with poor survival by enhancing cell proliferation and EMT across cancer types",
     "image": "Oh2022.jpg",
-    "authors": "Oh J, Hwa C, Jang D, Shin S, Lee SJ, Kim J, Lee SE, Jung HR, Oh Y, Jang G, Kwon O, An JY, Cho SY",
+    "authors": "Oh J∗, Hwa C∗, Jang D, Shin S, Lee SJ, Kim J, Lee SE, Jung HR, Oh Y, Jang G, Kwon O, An JY†, Cho SY†",
     "authors_full": "Oh J, Hwa C, Jang D, Shin S, Lee SJ, Kim J, Lee SE, Jung HR, Oh Y, Jang G, Kwon O, An JY, Cho SY",
     "journal": "Experimental & Molecular Medicine",
     "year": 2022,
@@ -1392,10 +1809,17 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "chanwoong": 2,
+      "joonan": 12
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
-    "title": "High-throughput characterization of the role of non-B DNA motifs on promoter function.",
+    "title": "High-throughput characterization of the role of non-B DNA motifs on promoter function",
     "authors": "Georgakopoulos-Soares I, Victorino J, Parada GE, Agarwal V, Zhao J, Wong HY, Umar MI, Elor O, Muhwezi A, An JY, Sanders SJ, Kwok CK, Inoue F, Hemberg M, Ahituv N",
     "authors_full": "Georgakopoulos-Soares I, Victorino J, Parada GE, Agarwal V, Zhao J, Wong HY, Umar MI, Elor O, Muhwezi A, An JY, Sanders SJ, Kwok CK, Inoue F, Hemberg M, Ahituv N",
     "journal": "Cell Genomics",
@@ -1412,12 +1836,18 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 10
+    },
+    "tags": [
+      "Noncoding"
+    ]
   },
   {
-    "title": "Genetic architecture of autism spectrum disorder - Lessons from large-scale genomic studies.",
+    "title": "Genetic architecture of autism spectrum disorder - Lessons from large-scale genomic studies",
     "image": "Choi2021.jpg",
-    "authors": "Choi L, An JY",
+    "authors": "Choi L∗, An JY†",
     "authors_full": "Choi L, An JY",
     "journal": "Neuroscience and Biobehavioral Reviews",
     "year": 2021,
@@ -1433,10 +1863,17 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "lizzychoi": 1,
+      "joonan": 2
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Developmental dynamics of voltage-gated sodium channel isoform expression in the human and mouse brain.",
+    "title": "Developmental dynamics of voltage-gated sodium channel isoform expression in the human and mouse brain",
     "authors": "Liang L, Fazel Darbandi S, Pochareddy S, Gulden FO, Gilson MC, Sheppard BK, Sahagun A, An JY, Werling DM, Rubenstein JLR, Sestan N, Bender KJ, Sanders SJ",
     "authors_full": "Liang L, Fazel Darbandi S, Pochareddy S, Gulden FO, Gilson MC, Sheppard BK, Sahagun A, An JY, Werling DM, Rubenstein JLR, Sestan N, Bender KJ, Sanders SJ",
     "journal": "Genome Medicine",
@@ -1454,13 +1891,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 8
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "Integrative Multi-Omics Approaches in Cancer Research - From Biological Networks to Clinical Subtypes.",
-    "authors": "Heo YJ, Hwa C, Lee GH, Park JM, An JY",
+    "title": "Integrative Multi-Omics Approaches in Cancer Research - From Biological Networks to Clinical Subtypes",
+    "authors": "Heo YJ∗, Hwa C, Lee GH, Park JM, An JY†",
     "authors_full": "Heo YJ, Hwa C, Lee GH, Park JM, An JY",
     "journal": "Molecules and Cells",
     "year": 2021,
@@ -1476,11 +1916,21 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "yongjin": 1,
+      "chanwoong": 2,
+      "ganghee": 3,
+      "jaepark": 4,
+      "joonan": 5
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
-    "title": "Kdm3b haploinsufficiency impairs the consolidation of cerebellum-dependent motor memory in mice.",
-    "authors": "Kim YG, Bak MS, Kim A, Kim Y, Chae YC, Kim YL, Chun YS, An JY, Seo SB, Kim SJ, Lee YS",
+    "title": "Kdm3b haploinsufficiency impairs the consolidation of cerebellum-dependent motor memory in mice",
+    "authors": "Kim YG∗, Bak MS, Kim A, Kim Y, Chae YC, Kim YL, Chun YS, An JY, Seo SB, Kim SJ, Lee YS†",
     "authors_full": "Kim YG, Bak MS, Kim A, Kim Y, Chae YC, Kim YL, Chun YS, An JY, Seo SB, Kim SJ, Lee YS",
     "journal": "Molecular Brain",
     "year": 2021,
@@ -1497,12 +1947,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "yujinkim": 4,
+      "joonan": 8
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "ANO1 regulates the maintenance of stemness in glioblastoma stem cells by stabilizing EGFRvIII.",
+    "title": "ANO1 regulates the maintenance of stemness in glioblastoma stem cells by stabilizing EGFRvIII",
     "authors": "Kim HJ, Kim JY, Jung CW, Lee YS, An JY, Kim EH, Kim KH, Lee SP, Park JY, Park MJ",
     "authors_full": "Kim HJ, Kim JY, Jung CW, Lee YS, An JY, Kim EH, Kim KH, Lee SP, Park JY, Park MJ",
     "journal": "Oncogene",
@@ -1520,12 +1974,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 5
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Cancer"
     ]
   },
   {
-    "title": "CRISPR screens identify a novel combination treatment targeting BCL-XL and WNT signaling for KRAS/BRAF-mutated colorectal cancers.",
+    "title": "CRISPR screens identify a novel combination treatment targeting BCL-XL and WNT signaling for KRAS/BRAF-mutated colorectal cancers",
     "authors": "Jung HR, Oh Y, Na D, Min S, Kang J, Jang D, Shin S, Kim J, Lee SE, Jeong EM, An JY, Sung CO, Lee WS, Lee C, Cho SY",
     "authors_full": "Jung HR, Oh Y, Na D, Min S, Kang J, Jang D, Shin S, Kim J, Lee SE, Jeong EM, An JY, Sung CO, Lee WS, Lee C, Cho SY",
     "journal": "Oncogene",
@@ -1542,11 +2000,17 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 11
+    },
+    "tags": [
+      "Cancer"
+    ]
   },
   {
-    "title": "Identification of Possible Risk Variants of Familial Strabismus Using Exome Sequencing Analysis.",
-    "authors": "An JY, Jung JH, Choi L, Wieben ED, Mohney BG",
+    "title": "Identification of Possible Risk Variants of Familial Strabismus Using Exome Sequencing Analysis",
+    "authors": "An JY∗, Jung JH, Choi L, Wieben ED, Mohney BG",
     "authors_full": "An JY, Jung JH, Choi L, Wieben ED, Mohney BG",
     "journal": "Genes",
     "year": 2021,
@@ -1563,13 +2027,17 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 1,
+      "lizzychoi": 3
+    },
     "tags": [
       "GeneticDiagnosis"
     ]
   },
   {
-    "title": "Ferroptosis-Related Genes in Neurodevelopment and Central Nervous System.",
-    "authors": "Kim SW, Kim Y, Kim SE, An JY",
+    "title": "Ferroptosis-Related Genes in Neurodevelopment and Central Nervous System",
+    "authors": "Kim SW∗, Kim Y∗, Kim SE†, An JY†",
     "authors_full": "Kim SW, Kim Y, Kim SE, An JY",
     "journal": "Biology",
     "year": 2021,
@@ -1585,10 +2053,15 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "soowhee": 1,
+      "yujinkim": 2,
+      "joonan": 4
+    }
   },
   {
-    "title": "Large-Scale Exome Sequencing Study Implicates Both Developmental and Functional Changes in the Neurobiology of Autism.",
+    "title": "Large-Scale Exome Sequencing Study Implicates Both Developmental and Functional Changes in the Neurobiology of Autism",
     "image": "Satterstrom2020.jpg",
     "authors": "Satterstrom FK, Kosmicki JA, Wang J, Breen MS, De Rubeis S, An JY, Peng M, Collins R, Grove J, Klei L, Stevens C, Reichert J, Mulhern MS, Artomov M, Gerges S, Sheppard B, Xu X, Bhaduri A, Norman U, Brand H, Schwartz G, Nguyen R, Guerrero EE, Dias C, ..., Sanders SJ, Roeder K, Daly MJ, Buxbaum JD",
     "authors_full": "Satterstrom FK, Kosmicki JA, Wang J, Breen MS, De Rubeis S, An JY, Peng M, Collins R, Grove J, Klei L, Stevens C, Reichert J, Mulhern MS, Artomov M, Gerges S, Sheppard B, Xu X, Bhaduri A, Norman U, Brand H, Schwartz G, Nguyen R, Guerrero EE, Dias C, Betancur C, Cook EH, Gallagher L, Gill M, Sutcliffe JS, Thurm A, Zwick ME, Borglum AD, State MW, Cicek AE, Talkowski ME, Cutler DJ, Devlin B, Sanders SJ, Roeder K, Daly MJ, Buxbaum JD",
@@ -1606,10 +2079,16 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 6
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Extensions of Multiple-Group Item Response Theory Alignment: Application to Psychiatric Phenotypes in an International Genomics Consortium.",
+    "title": "Extensions of Multiple-Group Item Response Theory Alignment: Application to Psychiatric Phenotypes in an International Genomics Consortium",
     "authors": "Mansolf M, Vreeker A, Reise SP, Freimer NB, Glahn DC, Gur RE, Moore TM, Pato CN, Pato MT, Palotie A, Holm M, Suvisaari J, Partonen T, Kieseppa T, Paunio T, Boks M, Kahn R, Ophoff RA, Bearden CE, Olde Loohuis L, Teshiba T, deGeorge D, Bilder RM, GROUP Investigators, WGSPD Consortium (including An JY)",
     "authors_full": "Mansolf M, Vreeker A, Reise SP, Freimer NB, Glahn DC, Gur RE, Moore TM, Pato CN, Pato MT, Palotie A, Holm M, Suvisaari J, Partonen T, Kieseppa T, Paunio T, Boks M, Kahn R, Ophoff RA, Bearden CE, Olde Loohuis L, Teshiba T, deGeorge D, Bilder RM, GROUP Investigators, WGSPD Consortium (including An JY)",
     "journal": "Educational and Psychological Measurement",
@@ -1626,10 +2105,13 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 25
+    }
   },
   {
-    "title": "Homeostatic plasticity fails at the intersection of autism-gene mutations and a novel class of common genetic modifiers.",
+    "title": "Homeostatic plasticity fails at the intersection of autism-gene mutations and a novel class of common genetic modifiers",
     "authors": "Genc O, An JY, Fetter RD, Kulik Y, Zunino G, Sanders SJ, Davis GW",
     "authors_full": "Genc O, An JY, Fetter RD, Kulik Y, Zunino G, Sanders SJ, Davis GW",
     "journal": "eLife",
@@ -1647,13 +2129,17 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 2
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism"
     ]
   },
   {
-    "title": "Spatio-Temporal Roles of ASD-Associated Variants in Human Brain Development.",
-    "authors": "Kim Y, An JY",
+    "title": "Spatio-Temporal Roles of ASD-Associated Variants in Human Brain Development",
+    "authors": "Kim Y∗, An JY†",
     "authors_full": "Kim Y, An JY",
     "journal": "Genes",
     "year": 2020,
@@ -1670,12 +2156,17 @@
     "highlight": 0,
     "type": "review",
     "corresponding": 1,
+    "members": {
+      "yujinkim": 1,
+      "joonan": 2
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism"
     ]
   },
   {
-    "title": "Whole-Genome and RNA Sequencing Reveal Variation and Transcriptomic Coordination in the Developing Human Prefrontal Cortex.",
+    "title": "Whole-Genome and RNA Sequencing Reveal Variation and Transcriptomic Coordination in the Developing Human Prefrontal Cortex",
     "image": "Werling2020.jpg",
     "authors": "Werling DM, Pochareddy S, Choi J, An JY, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa AMM, ..., Sanders SJ, Sestan N",
     "authors_full": "Werling DM, Pochareddy S, Choi J, An JY, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa AMM, Tebbenkamp ATN, Kaur N, Gulden FO, Breen MS, Liang L, Gilson MC, Zhao X, Dong S, Klei L, Cicek AE, Buxbaum JD, Adle-Biassette H, Thomas JL, Aldinger KA, O'Day DR, Glass IA, Zaitlen NA, Talkowski ME, Roeder K, State MW, Devlin B, Sanders SJ, Sestan N",
@@ -1694,12 +2185,15 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 4
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "An integrative analysis of non-coding regulatory DNA variations associated with autism spectrum disorder.",
+    "title": "An integrative analysis of non-coding regulatory DNA variations associated with autism spectrum disorder",
     "image": "Williams2019.jpg",
     "authors": "Williams SM, An JY, Edson J, Watts M, Murigneux V, Whitehouse AJO, Jackson CJ, Bellgrove MA, Cristino AS, Claudianos C",
     "authors_full": "Williams SM, An JY, Edson J, Watts M, Murigneux V, Whitehouse AJO, Jackson CJ, Bellgrove MA, Cristino AS, Claudianos C",
@@ -1717,7 +2211,14 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 2
+    },
+    "tags": [
+      "Autism",
+      "Noncoding"
+    ]
   },
   {
     "title": "Recessive gene disruptions in autism spectrum disorder",
@@ -1736,12 +2237,18 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 10
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Genome-wide de novo risk score implicates promoter variation in autism spectrum disorder.",
+    "title": "Genome-wide de novo risk score implicates promoter variation in autism spectrum disorder",
     "image": "An2018.jpg",
-    "authors": "An JY, Lin K, Zhu L, Werling DM, Dong S, Brand H, Wang HZ, Zhao X, Schwartz GB, Collins RL, Currall BB, Dastmalchi C, Dea J, Duhn C, Gilson MC, Klei L, Liang L, Markenscoff-Papadimitriou E, Pochareddy S, Ahituv N, Buxbaum JD, Coon H, Daly MJ, Kim YS, Marth GT, Neale BM, Quinlan AR, Rubenstein JL, Sestan N, State MW, Willsey AJ, Talkowski ME, Devlin B, Roeder K, Sanders SJ",
+    "authors": "An JY∗, Lin K, Zhu L, Werling DM, Dong S, Brand H, Wang HZ, Zhao X, Schwartz GB, Collins RL, Currall BB, Dastmalchi C, Dea J, Duhn C, Gilson MC, Klei L, Liang L, Markenscoff-Papadimitriou E, Pochareddy S, Ahituv N, Buxbaum JD, Coon H, Daly MJ, Kim YS, Marth GT, Neale BM, Quinlan AR, Rubenstein JL, Sestan N, State MW, Willsey AJ, Talkowski ME, Devlin B, Roeder K, Sanders SJ",
     "authors_full": "An JY, Lin K, Zhu L, Werling DM, Dong S, Brand H, Wang HZ, Zhao X, Schwartz GB, Collins RL, Currall BB, Dastmalchi C, Dea J, Duhn C, Gilson MC, Klei L, Liang L, Markenscoff-Papadimitriou E, Pochareddy S, Ahituv N, Buxbaum JD, Coon H, Daly MJ, Kim YS, Marth GT, Neale BM, Quinlan AR, Rubenstein JL, Sestan N, State MW, Willsey AJ, Talkowski ME, Devlin B, Roeder K, Sanders SJ",
     "journal": "Science",
     "year": 2018,
@@ -1757,12 +2264,19 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 1
+    },
+    "tags": [
+      "Autism",
+      "Noncoding"
+    ]
   },
   {
-    "title": "Comprehensive functional genomic resource and integrative model for the human brain.",
-    "authors": "Wang D, Liu S, Warrell J, Won H, Shi X, Navarro FCP, Clarke D, Gu M, Emani P, Yang YT, Xu M, Gandal MJ, Lou S, Zhang J, Park JJ, Yan C, Rhie SK, Manakongtreecheep K, Zhou H, Nathan A, Peters M, Mattei E, Fitzgerald D, Brunetti T, Moore J, Jiang Y, Girdhar K, Hoffman GE, Kalayci S, Gumus ZH, Crawford GE, Roussos P, Akbarian S, Jaffe AE, White KP, Weng Z, Sestan N, Geschwind DH, Knowles JA, Gerstein MB",
-    "authors_full": "Wang D, Liu S, Warrell J, Won H, Shi X, Navarro FCP, Clarke D, Gu M, Emani P, Yang YT, Xu M, Gandal MJ, Lou S, Zhang J, Park JJ, Yan C, Rhie SK, Manakongtreecheep K, Zhou H, Nathan A, Peters M, Mattei E, Fitzgerald D, Brunetti T, Moore J, Jiang Y, Girdhar K, Hoffman GE, Kalayci S, Gumus ZH, Crawford GE, Roussos P, Akbarian S, Jaffe AE, White KP, Weng Z, Sestan N, Geschwind DH, Knowles JA, Gerstein MB",
+    "title": "Comprehensive functional genomic resource and integrative model for the human brain",
+    "authors": "Wang D, Liu S, Warrell J, Won H, Shi X, Navarro FCP, Clarke D, Gu M, Emani P, Yang YT, Xu M, Gandal MJ, Lou S, Zhang J, Park JJ, Yan C, Rhie SK, Manakongtreecheep K, Zhou H, Nathan A, Peters M, Mattei E, Fitzgerald D, Brunetti T, Moore J, Jiang Y, Girdhar K, Hoffman GE, Kalayci S, Gumus ZH, Crawford GE, PsychENCODE Consortium (including An JY), Roussos P, Akbarian S, Jaffe AE, White KP, Weng Z, Sestan N, Geschwind DH, Knowles JA, Gerstein MB",
+    "authors_full": "Wang D, Liu S, Warrell J, Won H, Shi X, Navarro FCP, Clarke D, Gu M, Emani P, Yang YT, Xu M, Gandal MJ, Lou S, Zhang J, Park JJ, Yan C, Rhie SK, Manakongtreecheep K, Zhou H, Nathan A, Peters M, Mattei E, Fitzgerald D, Brunetti T, Moore J, Jiang Y, Girdhar K, Hoffman GE, Kalayci S, Gumus ZH, Crawford GE, PsychENCODE Consortium (including An JY), Roussos P, Akbarian S, Jaffe AE, White KP, Weng Z, Sestan N, Geschwind DH, Knowles JA, Gerstein MB",
     "journal": "Science",
     "year": 2018,
     "date": "2018 Dec",
@@ -1778,12 +2292,15 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 32
+    },
     "tags": [
       "NeuralCircuit"
     ]
   },
   {
-    "title": "Revealing the brain's molecular architecture.",
+    "title": "Revealing the brain's molecular architecture",
     "authors": "PsychENCODE Consortium (including An JY)",
     "authors_full": "PsychENCODE Consortium (including An JY)",
     "journal": "Science",
@@ -1800,10 +2317,13 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 1
+    }
   },
   {
-    "title": "Integrative functional genomic analysis of human brain development and neuropsychiatric risks.",
+    "title": "Integrative functional genomic analysis of human brain development and neuropsychiatric risks",
     "authors": "Li M, Santpere G, Kawasawa YI, Evgrafov OV, Gulden FO, Pochareddy S, Sunkin SM, Li Z, Shin Y, Zhu Y, Sousa AMM, Werling DM, Kitchen RR, Kang HJ, Pletikos M, Choi J, Muchnik S, Xu X, Wang D, Lorente-Galdos B, ..., PsychENCODE Consortium (including An JY), PsychENCODE Developmental Subgroup, ..., Sestan N",
     "authors_full": "Li M, Santpere G, Kawasawa YI, Evgrafov OV, Gulden FO, Pochareddy S, Sunkin SM, Li Z, Shin Y, Zhu Y, Sousa AMM, Werling DM, Kitchen RR, Kang HJ, Pletikos M, Choi J, Muchnik S, Xu X, Wang D, Lorente-Galdos B, Liu S, Giusti-Rodriguez P, Won H, de Leeuw CA, Pardinas AF, BrainSpan Consortium, PsychENCODE Consortium (including An JY), PsychENCODE Developmental Subgroup, Hu M, Jin F, Li Y, Owen MJ, O'Donovan MC, Walters JTR, Posthuma D, Reimers MA, Levitt P, Weinberger DR, Hyde TM, Kleinman JE, Geschwind DH, Hawrylycz MJ, State MW, Sanders SJ, Sullivan PF, Gerstein MB, Lein ES, Knowles JA, Sestan N",
     "journal": "Science",
@@ -1821,12 +2341,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 22
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Autism"
     ]
   },
   {
-    "title": "Transcriptome and epigenome landscape of human cortical development modeled in brain organoids.",
+    "title": "Transcriptome and epigenome landscape of human cortical development modeled in brain organoids",
     "authors": "Amiri A, Coppola G, Scuderi S, Wu F, Roychowdhury T, Liu F, Pochareddy S, Shin Y, Safi A, Song L, Zhu Y, Sousa AMM, PsychENCODE Consortium (including An JY), Gerstein M, Crawford GE, Sestan N, Abyzov A, Vaccarino FM",
     "authors_full": "Amiri A, Coppola G, Scuderi S, Wu F, Roychowdhury T, Liu F, Pochareddy S, Shin Y, Safi A, Song L, Zhu Y, Sousa AMM, PsychENCODE Consortium (including An JY), Gerstein M, Crawford GE, Sestan N, Abyzov A, Vaccarino FM",
     "journal": "Science",
@@ -1844,12 +2368,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 13
+    },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Noncoding"
     ]
   },
   {
-    "title": "An analytical framework for whole-genome sequence association studies and its implications for autism spectrum disorder.",
+    "title": "An analytical framework for whole-genome sequence association studies and its implications for autism spectrum disorder",
     "image": "Werling2018.jpg",
     "authors": "Werling DM, Brand H, An JY, Stone MR, Zhu L, Glessner JT, Collins RL, Dong S, Layer RM, Markenscoff-Papadimitriou E, Farrell A, Schwartz GB, Wang HZ, Currall BB, Zhao X, Dea J, Duhn C, Erdman CA, Gilson MC, Yadav R, Handsaker RE, Kashin S, Klei L, Mandell JD, Nowakowski TJ, Liu Y, Pochareddy S, Smith L, Walker MF, Waterman MJ, He X, Kriegstein AR, Rubenstein JL, Sestan N, McCarroll SA, Neale BM, Coon H, Willsey AJ, Buxbaum JD, Daly MJ, State MW, Quinlan AR, Marth GT, Roeder K, Devlin B, Talkowski ME, Sanders SJ",
     "authors_full": "Werling DM, Brand H, An JY, Stone MR, Zhu L, Glessner JT, Collins RL, Dong S, Layer RM, Markenscoff-Papadimitriou E, Farrell A, Schwartz GB, Wang HZ, Currall BB, Zhao X, Dea J, Duhn C, Erdman CA, Gilson MC, Yadav R, Handsaker RE, Kashin S, Klei L, Mandell JD, Nowakowski TJ, Liu Y, Pochareddy S, Smith L, Walker MF, Waterman MJ, He X, Kriegstein AR, Rubenstein JL, Sestan N, McCarroll SA, Neale BM, Coon H, Willsey AJ, Buxbaum JD, Daly MJ, State MW, Quinlan AR, Marth GT, Roeder K, Devlin B, Talkowski ME, Sanders SJ",
@@ -1867,7 +2395,13 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 3
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
     "title": "Whole genome sequencing in psychiatric disorders: the WGSPD consortium",
@@ -1886,10 +2420,16 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 5
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Opposing Effects on NaV1.2 Function Underlie Differences Between SCN2A Variants Observed in Individuals With Autism Spectrum Disorder or Infantile Seizures.",
+    "title": "Opposing Effects on NaV1.2 Function Underlie Differences Between SCN2A Variants Observed in Individuals With Autism Spectrum Disorder or Infantile Seizures",
     "image": "Ben-Shalom2017.jpg",
     "authors": "Ben-Shalom R, Keeshen CM, Berrios KN, An JY, Sanders SJ, Bender KJ",
     "authors_full": "Ben-Shalom R, Keeshen CM, Berrios KN, An JY, Sanders SJ, Bender KJ",
@@ -1907,11 +2447,17 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 4
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Appreciating the Population-wide Impact of Copy Number Variants on Cognition.",
-    "authors": "An JY, Sanders SJ",
+    "title": "Appreciating the Population-wide Impact of Copy Number Variants on Cognition",
+    "authors": "An JY∗, Sanders SJ",
     "authors_full": "An JY, Sanders SJ",
     "journal": "Biological Psychiatry",
     "year": 2017,
@@ -1927,10 +2473,13 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 1
+    }
   },
   {
-    "title": "Defining the spectrum of large inversions, complex structural variation, and chromothripsis in the morbid genome.",
+    "title": "Defining the spectrum of large inversions, complex structural variation, and chromothripsis in the morbid genome",
     "authors": "Collins RL, Brand H, Redin CE, Hanscom C, Antolik C, Stone MR, Glessner JT, Mason T, Pregno G, Dorrani N, Mandrile G, Giachino D, Perrin D, Walsh C, Cipicchio M, Costello M, Stortchevoi A, An JY, Currall BB, Seabra CM, Ragavendran A, Margolin L, Martinez-Agosto JA, Lucente D, Levy B, Sanders SJ, Wapner RJ, Quintero-Rivera F, Kloosterman W, Talkowski ME",
     "authors_full": "Collins RL, Brand H, Redin CE, Hanscom C, Antolik C, Stone MR, Glessner JT, Mason T, Pregno G, Dorrani N, Mandrile G, Giachino D, Perrin D, Walsh C, Cipicchio M, Costello M, Stortchevoi A, An JY, Currall BB, Seabra CM, Ragavendran A, Margolin L, Martinez-Agosto JA, Lucente D, Levy B, Sanders SJ, Wapner RJ, Quintero-Rivera F, Kloosterman W, Talkowski ME",
     "journal": "Genome Biology",
@@ -1948,13 +2497,16 @@
     "highlight": 0,
     "type": "article",
     "corresponding": 0,
+    "members": {
+      "joonan": 18
+    },
     "tags": [
       "GeneticDiagnosis"
     ]
   },
   {
-    "title": "National human genome projects - an update and an agenda.",
-    "authors": "An JY",
+    "title": "National human genome projects - an update and an agenda",
+    "authors": "An JY∗†",
     "authors_full": "An JY",
     "journal": "Epidemiology and Health",
     "year": 2017,
@@ -1970,12 +2522,15 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 1
+    "corresponding": 1,
+    "members": {
+      "joonan": 1
+    }
   },
   {
-    "title": "Genetic heterogeneity in autism - From single gene to a pathway perspective.",
+    "title": "Genetic heterogeneity in autism - From single gene to a pathway perspective",
     "image": "An2016.jpg",
-    "authors": "An JY, Claudianos C",
+    "authors": "An JY∗, Claudianos C",
     "authors_full": "An JY, Claudianos C",
     "journal": "Neuroscience and Biobehavioral Reviews",
     "year": 2016,
@@ -1991,12 +2546,18 @@
     },
     "highlight": 0,
     "type": "review",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 1
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Towards a molecular characterization of autism spectrum disorders - an exome sequencing and systems approach.",
+    "title": "Towards a molecular characterization of autism spectrum disorders - an exome sequencing and systems approach",
     "image": "An2014.jpg",
-    "authors": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C",
+    "authors": "An JY∗, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C",
     "authors_full": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C",
     "journal": "Translational Psychiatry",
     "year": 2014,
@@ -2012,10 +2573,16 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 1
+    },
+    "tags": [
+      "Autism"
+    ]
   },
   {
-    "title": "Neurodevelopmental and neuropsychiatric disorders represent an interconnected molecular system.",
+    "title": "Neurodevelopmental and neuropsychiatric disorders represent an interconnected molecular system",
     "authors": "Cristino AS, Williams SM, Hawi Z, An JY, Bellgrove MA, Schwartz CE, Costa Lda F, Claudianos C",
     "authors_full": "Cristino AS, Williams SM, Hawi Z, An JY, Bellgrove MA, Schwartz CE, Costa Lda F, Claudianos C",
     "journal": "Molecular Psychiatry",
@@ -2032,6 +2599,12 @@
     },
     "highlight": 0,
     "type": "article",
-    "corresponding": 0
+    "corresponding": 0,
+    "members": {
+      "joonan": 4
+    },
+    "tags": [
+      "Autism"
+    ]
   }
 ]

@@ -47,33 +47,9 @@ function normalizeTopicTag(tag: string): Topic | null {
   return null
 }
 
-/**
- * publications.json can carry explicit topic tags. Fallback topics are
- * derived from title/journal keywords so older entries stay browsable.
- */
-export function deriveTopics(pub: Publication): Topic[] {
-  const blob = `${pub.title} ${pub.journal}`.toLowerCase()
-  const topics: Topic[] = []
-  const add = (t: Topic) => {
-    if (!topics.includes(t)) topics.push(t)
-  }
-
-  for (const tag of pub.tags ?? []) {
-    const topic = normalizeTopicTag(tag)
-    if (topic) add(topic)
-  }
-
-  if (
-    pub.type === 'review' ||
-    /\breview\b|\bperspective\b|opinion in/i.test(blob) ||
-    /annual review/i.test(pub.journal)
-  )
-    add('Review')
-  if (/alzheimer/.test(blob)) add('Alzheimer')
-  if (/cancer|tumou?r|oncolog|carcinoma|leukemi|glioblastoma|melanoma/.test(blob)) add('Cancer')
-  if (/autism|asd|de novo|neurodevelopmental|psychiatr|spectrum disorder/.test(blob)) add('Autism')
-  if (/noncoding|regulator|enhancer|promoter|untranslated|utr|chromatin|epigenom|atac/.test(blob))
-    add('Noncoding')
-  if (topics.length === 0) add('Other')
-  return topics
+/** Topics come only from the tags in publications.json; reviews are also recognised by type. */
+export function topicsOf(pub: Pick<Publication, 'tags' | 'type'>): Topic[] {
+  const topics = (pub.tags ?? []).map(normalizeTopicTag).filter((t): t is Topic => t !== null)
+  if (pub.type === 'review') topics.push('Review')
+  return topics.length > 0 ? [...new Set(topics)] : ['Other']
 }

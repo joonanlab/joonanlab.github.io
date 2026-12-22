@@ -102,6 +102,11 @@ export default function TeamPage() {
     (g) => g.list.length > 0,
   )
 
+  const ungrouped = members.filter((m) => !ROLE_GROUPS.some((g) => g.match(m.info)))
+  if (ungrouped.length > 0) {
+    throw new Error(`team.json: no group on the team page matches ${ungrouped.map((m) => `${m.name} (${m.info})`).join(', ')}`)
+  }
+
   // The first two narrative paragraphs; the full CV lives on the profile page.
   const shortBio = profile?.bio_html?.match(/<p>[\s\S]*?<\/p>/g)?.slice(0, 2).join('') ?? ''
 

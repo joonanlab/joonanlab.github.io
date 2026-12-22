@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getAllMemberSlugs, getMemberProfile, getTeam, getAlumni, getFunding, getActivities, getOutreach } from '@/lib/data'
+import { getAllMemberSlugs, getMemberProfile, getMemberPublications, getTeam, getAlumni, getFunding, getActivities, getOutreach } from '@/lib/data'
 import { ProfileContent } from '@/components/team/ProfileContent'
 import { BackLink } from '@/components/site/BackLink'
 import { L } from '@/components/site/L'
@@ -35,15 +35,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
   const isCurrentMember = team.some((m) => m.url === slug)
   const alumniEntry = alumni.find((a) => a.url === slug)
 
-  // For PI, strip Funding/Outreach/Activities sections from bio_html (handled by component)
   const isPI = slug === 'joonan'
-  if (isPI && profile.bio_html) {
-    // Remove sections: Funding, Public Engagement, Conference Talks (and everything after)
-    profile.bio_html = profile.bio_html.replace(
-      /<h2[^>]*>(?:<span[^>]*>)?(?:Funding|연구비)[\s\S]*$/,
-      ''
-    )
-  }
   const funding = isPI ? getFunding() : null
   const activities = isPI ? getActivities() : null
   const outreach = isPI ? getOutreach() : null
@@ -64,7 +56,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
 
           <ProfileContent
             profile={profile}
-            isCurrentMember={isCurrentMember}
+            publications={getMemberPublications(slug, profile)}
             alumniEntry={alumniEntry || null}
             funding={funding}
             activities={activities}

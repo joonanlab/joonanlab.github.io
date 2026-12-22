@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ROLE_KO } from '@/lib/people'
-import type { MemberProfile, AlumniMember, FundingItem, ActivitiesData, OutreachData } from '@/lib/data'
+import type { MemberProfile, MemberPublication, AlumniMember, FundingItem, ActivitiesData, OutreachData } from '@/lib/data'
 
 function SocialLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
   if (!href) return null
@@ -23,13 +23,14 @@ function SocialLink({ href, label, children }: { href: string; label: string; ch
 
 export function ProfileContent({
   profile,
+  publications,
   alumniEntry,
   funding,
   activities,
   outreach,
 }: {
   profile: MemberProfile
-  isCurrentMember: boolean
+  publications: MemberPublication[]
   alumniEntry: AlumniMember | null
   funding: FundingItem[] | null
   activities: ActivitiesData | null
@@ -141,9 +142,14 @@ export function ProfileContent({
         </div>
       </div>
 
-      {/* Bio with auto-processed publication filters */}
       {profile.bio_html && (
-        <BioWithPubFilters bioHtml={profile.bio_html} />
+        <div className="bio-content mb-6" dangerouslySetInnerHTML={{ __html: profile.bio_html }} />
+      )}
+
+      <MemberPublications publications={publications} />
+
+      {profile.bio_after_html && (
+        <div className="bio-content mb-6" dangerouslySetInnerHTML={{ __html: profile.bio_after_html }} />
       )}
 
       {/* Funding (PI only) — Summary + Link */}
@@ -211,97 +217,74 @@ export function ProfileContent({
           </Link>
         </section>
       )}
-
-      {/* Publications are handled inside BioWithPubFilters from bio_html */}
     </div>
   )
 }
 
-/** Parse bio_html into: before-pubs, pub heading, pub items, after-pubs */
-function splitBioHtml(bioHtml: string) {
-  // Find the Publications heading (h2 or h3)
-  const headingMatch = bioHtml.match(/<(h[23])[^>]*>(?:<span[^>]*>)?(?:Publications|논문)[\s\S]*?<\/\1>/i)
-  if (!headingMatch) return { before: bioHtml, pubHeading: '', pubItems: [] as string[], after: '' }
+type PubFilter = 'all' | 'first' | 'co'
 
-  const headingIdx = bioHtml.indexOf(headingMatch[0])
-  const before = bioHtml.slice(0, headingIdx)
-  const afterHeading = bioHtml.slice(headingIdx + headingMatch[0].length)
+const PUB_FILTERS: { id: PubFilter; en: string; ko: string }[] = [
+  { id: 'all', en: 'All', ko: '전체' },
+  { id: 'first', en: 'First Author', ko: '1저자' },
+  { id: 'co', en: 'Co-author', ko: '공저자' },
+]
 
-  // Find the <ul>...</ul> right after the heading
-  const ulMatch = afterHeading.match(/^\s*<ul>([\s\S]*?)<\/ul>/)
-  if (!ulMatch) return { before: bioHtml, pubHeading: '', pubItems: [], after: '' }
-
-  const after = afterHeading.slice(ulMatch[0].length)
-
-  // Extract individual <li> items
-  const liMatches = ulMatch[1].match(/<li>[\s\S]*?<\/li>/g) || []
-  const pubItems = liMatches.map((li) => li.replace(/^<li>/, '').replace(/<\/li>$/, ''))
-
-  return { before, pubHeading: headingMatch[0], pubItems, after }
+function PublicationEntry({ pub }: { pub: MemberPublication }) {
+  const className = pub.firstAuthor ? 'first-author-item' : 'co-author-item'
+  if (!pub.paper) {
+    return <li className={className} dangerouslySetInnerHTML={{ __html: pub.html ?? '' }} />
+  }
+  const { before, self, after, title, url, venue } = pub.paper
+  return (
+    <li className={className}>
+      {before}
+      <strong>{self}</strong>
+      {after},{' '}
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {title}
+        </a>
+      ) : (
+        title
+      )}
+      , {venue}
+    </li>
+  )
 }
 
-function classifyPub(html: string): 'first' | 'co' {
-  // First author: <strong> at start, or ∗ right after name in <strong>
-  if (/^\s*<strong[\s>]/i.test(html) || /<strong[^>]*>[^<]*\u2217/i.test(html)) return 'first'
-  return 'co'
-}
+function MemberPublications({ publications }: { publications: MemberPublication[] }) {
+  const [filter, setFilter] = useState<PubFilter>('all')
+  if (publications.length === 0) return null
 
-/** Renders bio_html with publication filter buttons between heading and list */
-function BioWithPubFilters({ bioHtml }: { bioHtml: string }) {
-  const [filter, setFilter] = useState<'all' | 'first' | 'co'>('all')
-
-  const { before, pubItems, after } = splitBioHtml(bioHtml)
-
-  const classified = pubItems.map((html) => ({ html, role: classifyPub(html) }))
-  const hasPubs = pubItems.length > 0
-
-  const filtered = classified.filter((p) => {
-    if (filter === 'first') return p.role === 'first'
-    if (filter === 'co') return p.role === 'co'
-    return true
-  })
+  const visible = publications.filter((pub) => filter === 'all' || pub.firstAuthor === (filter === 'first'))
 
   return (
-    <div>
-      {/* Bio content before publications */}
-      <div className="bio-content mb-6" dangerouslySetInnerHTML={{ __html: before }} />
+    <div className="mb-6">
+      <h3 className="t-h3" style={{ marginTop: '2.25rem', marginBottom: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--line)' }}>
+        <span className="en-only">Publications</span>
+        <span className="ko-only">논문</span>
+      </h3>
 
-      {/* Publications section */}
-      {hasPubs && (
-        <div className="mb-6">
-          <h3 className="t-h3" style={{ marginTop: '2.25rem', marginBottom: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--line)' }}>
-            <span className="en-only">Publications</span>
-            <span className="ko-only">논문</span>
-          </h3>
+      <div className="flex gap-2 mb-4 flex-wrap">
+        {PUB_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={`pill ${filter === f.id ? 'active' : ''}`}
+            aria-pressed={filter === f.id}
+            onClick={() => setFilter(f.id)}
+          >
+            <span className="en-only">{f.en}</span>
+            <span className="ko-only">{f.ko}</span>
+          </button>
+        ))}
+      </div>
 
-          {/* Filter buttons */}
-          <div className="flex gap-2 mb-4 flex-wrap">
-            <button className={`pill ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>
-              <span className="en-only">All</span><span className="ko-only">전체</span>
-            </button>
-            <button className={`pill ${filter === 'first' ? 'active' : ''}`} onClick={() => setFilter('first')}>
-              <span className="en-only">First Author</span><span className="ko-only">1저자</span>
-            </button>
-            <button className={`pill ${filter === 'co' ? 'active' : ''}`} onClick={() => setFilter('co')}>
-              <span className="en-only">Co-author</span><span className="ko-only">공저자</span>
-            </button>
-          </div>
-
-          {/* Publication list */}
-          <ul className="pub-list">
-            {filtered.map((pub, i) => (
-              <li
-                key={i}
-                className={pub.role === 'first' ? 'first-author-item' : 'co-author-item'}
-                dangerouslySetInnerHTML={{ __html: pub.html }}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Bio content after publications */}
-      {after && <div className="bio-content mb-6" dangerouslySetInnerHTML={{ __html: after }} />}
+      <ul className="pub-list">
+        {visible.map((pub) => (
+          <PublicationEntry key={pub.paper?.title ?? pub.html} pub={pub} />
+        ))}
+      </ul>
     </div>
   )
 }

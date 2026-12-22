@@ -20,18 +20,22 @@ const AREA_PAPERS: Record<ResearchArea['id'], string[]> = {
   multiomics: ['10.1038/s41467-024-54434-4', '10.1038/s41467-025-59949-y'],
 }
 
+function findPaper(key: string, publications: Publication[]): Publication {
+  const pub = publications.find((p) => p.doi === key || p.link.url === key)
+  if (!pub) throw new Error(`research-figures.ts: no paper in publications.json has the DOI or URL "${key}"`)
+  return pub
+}
+
 export interface AreaFigure {
   src: string
-  pub: Publication | null
+  pub: Publication
 }
 
 export function getAreaFigure(id: ResearchArea['id'], publications: Publication[]): AreaFigure {
   const { src, doi } = AREA_FIGURE[id]
-  return { src, pub: publications.find((p) => p.doi === doi) ?? null }
+  return { src, pub: findPaper(doi, publications) }
 }
 
 export function getAreaPapers(id: ResearchArea['id'], publications: Publication[]): Publication[] {
-  return AREA_PAPERS[id]
-    .map((key) => publications.find((p) => p.doi === key || p.link.url === key))
-    .filter((p): p is Publication => Boolean(p))
+  return AREA_PAPERS[id].map((key) => findPaper(key, publications))
 }

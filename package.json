@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "validate": "node scripts/validate-data.mjs",
+    "prebuild": "npm run validate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint ."

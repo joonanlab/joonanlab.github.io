@@ -5,7 +5,7 @@ import { useLang } from '@/contexts/LangContext'
 import type { Publication } from '@/lib/data'
 import { Authors } from '@/components/home/PubRow'
 import { L } from '@/components/site/L'
-import { TOPIC_LABEL, TOPIC_ORDER, deriveTopics, type Topic } from './topics'
+import { TOPIC_LABEL, TOPIC_ORDER, topicsOf, type Topic } from './topics'
 
 type Filter = 'All' | 'Selected' | Topic
 
@@ -14,13 +14,19 @@ const TYPE_LABEL: Partial<Record<Publication['type'], { en: string; ko: string }
   conference: { en: 'Workshop / conference', ko: '학회 발표' },
 }
 
-export function PublicationList({ publications }: { publications: Publication[] }) {
+/** Only the fields the list shows, so the page does not ship the whole data file. */
+export type PublicationListItem = Pick<
+  Publication,
+  'title' | 'authors' | 'journal' | 'year' | 'status' | 'type' | 'tags' | 'highlight'
+> & { link: { url: string } }
+
+export function PublicationList({ publications }: { publications: PublicationListItem[] }) {
   const { lang } = useLang()
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
 
   const enriched = useMemo(
-    () => publications.map((pub) => ({ pub, topics: deriveTopics(pub) })),
+    () => publications.map((pub) => ({ pub, topics: topicsOf(pub) })),
     [publications],
   )
 

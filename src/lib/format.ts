@@ -40,26 +40,9 @@ export function yearOf(raw: string): string {
   return m ? m[0] : ''
 }
 
-/**
- * News headlines carry inline anchors such as "...published <a href='URL'>(link)</a>."
- * When the only anchor is a bare "(link)" label, return the plain sentence and
- * the URL so the whole row can link out. Otherwise keep the HTML as is.
- */
-export function splitNewsLink(headline: string): { html: string; url?: string } {
-  const anchors = [...headline.matchAll(/<a\s[^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>/gi)]
-  if (anchors.length === 1) {
-    const [whole, url, label] = anchors[0]
-    if (/^\s*\(?\s*(link|링크)\s*\)?\s*$/i.test(label)) {
-      const html = headline.replace(whole, '').replace(/\s+([.!?])/g, '$1').trim()
-      return { html, url }
-    }
-  }
-  return { html: headline }
-}
-
 /** Splits an author string so the PI's name can be emphasised. */
 export function splitAuthors(authors: string): { text: string; me: boolean }[] {
-  const parts = authors.split(/(\bAn JY\b\*?)/)
+  const parts = authors.split(/(\bAn JY\b[∗†*]*)/)
   return parts.filter(Boolean).map((text) => ({ text, me: /^An JY/.test(text) }))
 }
 

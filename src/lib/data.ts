@@ -44,7 +44,12 @@ export interface MemberProfile {
   orcid?: string
   scopus?: string
   linkedin?: string
+  /** Biography, education and training; shown above the publication list. */
   bio_html: string
+  /** Papers that are not in publications.json, such as work before joining the lab. */
+  other_publications?: OtherPublication[]
+  /** Awards and other sections shown below the publication list. */
+  bio_after_html?: string
   note?: string
   note_ko?: string
   year?: number
@@ -52,12 +57,21 @@ export interface MemberProfile {
   current?: string | null
 }
 
+export interface OtherPublication {
+  year: number
+  first_author: boolean
+  html: string
+}
+
 export interface Publication {
   status?: 'Accepted'
   title: string
   image?: string
+  /** Comma-separated names. ∗ marks a first or co-first author, † a corresponding author. */
   authors: string
   authors_full: string
+  /** Lab members among the authors: profile slug -> 1-based position in `authors`. */
+  members: Record<string, number>
   journal: string
   year: number
   date?: string
@@ -106,13 +120,6 @@ export interface OutreachData {
   outreach: Activity[]
   workshops: Activity[]
 }
-
-export interface LocalizedContent {
-  en: string
-  ko: string
-}
-
-export type Translations = Record<string, LocalizedContent>
 
 export interface ResearchArea {
   id: 'noncoding' | 'virtualcell' | 'autism' | 'multiomics'
@@ -166,10 +173,6 @@ export function getNews(): NewsItem[] {
   return readJSON<NewsItem[]>('news.json')
 }
 
-export function getTranslations(): Translations {
-  return readJSON<Translations>('translations.json')
-}
-
 export function getFunding(): FundingItem[] {
   return readJSON<FundingItem[]>('joonan-funding.json')
 }
@@ -191,6 +194,65 @@ export function getMemberProfile(slug: string): MemberProfile | null {
   if (!fs.existsSync(filePath)) return null
   const raw = fs.readFileSync(filePath, 'utf-8')
   return JSON.parse(raw) as MemberProfile
+}
+
+/** One line of a member's publication list. */
+export interface MemberPublication {
+  year: number
+  firstAuthor: boolean
+  /** Set for papers outside publications.json. */
+  html?: string
+  paper?: {
+    /** Author string split around the member's own name. */
+    before: string
+    self: string
+    after: string
+    title: string
+    url: string
+    venue: string
+  }
+}
+
+function toMemberPublication(pub: Publication, slug: string): MemberPublication {
+  const names = pub.authors.split(',').map((name) => name.trim())
+  const index = pub.members[slug] - 1
+  let self = names[index]
+  let before = names.slice(0, index).map((name) => `${name}, `).join('')
+  let after = names.slice(index + 1).map((name) => `, ${name}`).join('')
+
+  // "WGSPD Consortium (including An JY)": emphasise the person, not the consortium.
+  const viaConsortium = self.match(/^(.*\(including )(.+)(\))$/)
+  if (viaConsortium) {
+    before += viaConsortium[1]
+    self = viaConsortium[2]
+    after = viaConsortium[3] + after
+  }
+
+  return {
+    year: pub.year,
+    firstAuthor: !viaConsortium && (index === 0 || self.includes('∗')),
+    paper: {
+      before,
+      self,
+      after,
+      title: pub.title,
+      url: pub.link.url,
+      venue: `${pub.journal}, ${pub.year}${pub.status ? ` (${pub.status})` : ''}`,
+    },
+  }
+}
+
+/** Lab papers from publications.json plus the member's other papers, newest year first. */
+export function getMemberPublications(slug: string, profile: MemberProfile): MemberPublication[] {
+  const lab = getPublications()
+    .filter((pub) => slug in pub.members)
+    .map((pub) => toMemberPublication(pub, slug))
+  const other = (profile.other_publications ?? []).map((pub) => ({
+    year: pub.year,
+    firstAuthor: pub.first_author,
+    html: pub.html,
+  }))
+  return [...lab, ...other].sort((a, b) => b.year - a.year)
 }
 
 export function getAllMemberSlugs(): string[] {
