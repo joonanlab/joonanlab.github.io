@@ -26,7 +26,7 @@ export default function PublicationsPage() {
       tags,
       highlight,
       link: { url: link.url },
-      page: doi && pages.get(doi),
+      page: pages.get(doi || link.url),
     }))
 
   return (

@@ -20,7 +20,7 @@ export function generateStaticParams() {
 
 function find(slug: string) {
   const page = getPaperPages().find((p) => p.slug === slug)
-  const paper = page && getPublications().find((p) => p.doi === page.doi)
+  const paper = page && getPublications().find((p) => (p.doi || p.link.url) === page.doi)
   return page && paper ? { page, paper } : null
 }
 
