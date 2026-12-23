@@ -6,10 +6,11 @@ import { create as longread } from './longread'
 import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
+import { create as regulators } from './regulators'
 import { create as virtualcell } from './virtual-cell'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
-const SIMULATIONS = { virtualcell, noncoding, autism, multiomics, nocap, longread, annflux, dosage }
+const SIMULATIONS = { virtualcell, noncoding, autism, multiomics, nocap, longread, annflux, dosage, regulators }
 
 export type SceneId = keyof typeof SIMULATIONS
 
