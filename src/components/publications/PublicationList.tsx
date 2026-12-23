@@ -142,11 +142,13 @@ export function PublicationList({ publications }: { publications: PublicationLis
                       <span className="pub-authors">
                         <Authors authors={pub.authors} />
                       </span>
-                      {pub.page && (
+                      {pub.link.url && (
                         <span className="pub-links">
-                          <Link href={`/publications/${pub.page}`} className="text-link">
-                            <L en="Plain-language summary" ko="쉬운 설명" />
-                          </Link>
+                          {pub.page && (
+                            <Link href={`/publications/${pub.page}`} className="text-link">
+                              <L en="Plain-language summary" ko="쉬운 설명" />
+                            </Link>
+                          )}
                           <a href={pub.link.url} target="_blank" rel="noopener noreferrer" className="text-link">
                             <L en="Original paper ↗" ko="논문 원문 ↗" />
                           </a>
