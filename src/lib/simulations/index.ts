@@ -6,6 +6,7 @@ import { create as autism } from './autism'
 import { create as dosage } from './dosage'
 import { create as familial } from './familial'
 import { create as longread } from './longread'
+import { create as lungcancer } from './lungcancer'
 import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
@@ -26,6 +27,7 @@ const SIMULATIONS = {
   familial,
   alzheimer,
   sexdiff,
+  lungcancer,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
