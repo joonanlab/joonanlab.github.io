@@ -360,7 +360,7 @@ export function create(random: Random): Scene {
       if (time < FILTER) return { en: 'Three patterns of doubled genomes across cancers', ko: '암의 종류에 따라 세 가지로 나뉜 두 배 유전체의 모습' }
       if (time < DISHES) return { en: 'Filters that narrow many genes down to a few candidates', ko: '많은 유전자를 몇 개의 후보로 좁히는 과정' }
       return {
-        en: 'A larger drop among doubled cancer cells after a candidate gene is turned down',
+        en: 'Fewer doubled cells left after turning down a candidate gene',
         ko: '유전체가 두 배인 암세포에서 더 크게 나타난 후보 유전자 감소의 영향',
       }
     },
