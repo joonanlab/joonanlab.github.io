@@ -363,7 +363,7 @@ export function create(random: Random): Scene {
     let out =
       line(`M${left} ${bottom + 0.5}H${right}`, COLOR.dim) +
       range(last + 1).map((n) => label(X(n), bottom + 14, String(n), { anchor: 'middle', color: COLOR.dim })).join('') +
-      label((left + right) / 2, 294, { en: 'Number of vivid pink groups', ko: '선명한 분홍 묶음의 수' }, { anchor: 'middle' }) +
+      label((left + right) / 2, 294, { en: 'Groups leaning strongly toward autistic children', ko: '자폐인 자녀 쪽으로 크게 기운 묶음의 수' }, { anchor: 'middle' }) +
       area(heap.map((h, n) => (h ? box(X(n) - bin / 2 + 1.5, bottom - h * unit, bin - 3, h * unit) : '')).join(''), COLOR.soft)
 
     // One shuffle at a time: its number of groups drops onto the axis.
@@ -403,8 +403,8 @@ export function create(random: Random): Scene {
       if (time < COMPARE) return { en: 'Variants grouped by what the DNA does and by cell type', ko: 'DNA의 기능과 세포 종류에 따라 묶은 변이' }
       if (time < COUNT) return { en: 'Autistic children and siblings compared in every group', ko: '묶음마다 비교한 자폐인 자녀와 형제자매의 변이' }
       if (time < MOVE)
-        return { en: 'No group is clear proof alone, so vivid pink ones are counted', ko: '묶음 하나로는 확실하지 않아 선명한 분홍 묶음의 수를 세는 단계' }
-      if (time < REAL) return { en: 'Shuffling shows how many pink groups chance alone gives', ko: '자폐 여부를 섞어서 알아본 우연히 생기는 분홍 묶음의 수' }
+        return { en: 'No group is clear proof alone, so strong leans are counted', ko: '묶음 하나로는 확실하지 않아 크게 기운 묶음의 수를 세는 단계' }
+      if (time < REAL) return { en: 'Shuffling shows how many groups lean strongly by chance', ko: '자폐 여부를 섞어서 알아본 우연히 크게 기우는 묶음의 수' }
       return { en: 'More groups lean toward autistic children than by chance', ko: '자폐인 자녀에게 변이가 더 많은 묶음이 우연히 생기는 수보다 많음' }
     },
   }
