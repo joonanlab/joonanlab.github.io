@@ -1,12 +1,15 @@
 /**
- * Lung cancer subtypes from protein signals, after Song et al. (2024), Nature Communications.
+ * Lung cancer subtypes from three protein layers, after Song et al. (2024), Nature Communications.
  *
- * A heatmap of synthetic tumors (columns) and twenty protein signals (rows). The tumors first
- * stand in the two types seen under the microscope. As in the paper, the signals alone are
- * factorized (NMF, rank five) and a tumor belongs to its strongest component; the lower rows
- * show the memberships during the iterations. Columns and rows are then sorted by component,
- * and a component is named after the signals that weigh most in it. The survival curves are
- * Kaplan-Meier estimates from synthetic follow-up times, in which the hypoxic group has a
+ * A heatmap of synthetic tumors (columns) and their protein signals (rows) in three layers:
+ * protein amount (proteome), phosphorylation (phosphoproteome) and acetylation (acetylproteome).
+ * Phosphorylation has the most rows because most of the features that told the subtypes apart
+ * in the paper were phosphosites. The tumors first stand in the two types seen under the
+ * microscope. As in the paper, the three layers are stacked into one matrix and factorized
+ * (NMF, rank five), and a tumor belongs to its strongest component; the lower rows show the
+ * memberships during the iterations. Columns, and rows within a layer, are then sorted by
+ * component, and a component is named after the signals that weigh most in it. The survival
+ * curves are Kaplan-Meier estimates from synthetic follow-up times, in which the hypoxic group has a
  * higher rate of death, as the paper found in its Korean patients.
  */
 import {
@@ -16,8 +19,6 @@ import {
 const TUMORS = 200
 const SHOWN = 50
 const RANK = 5
-const PER_PROGRAM = 4
-const SIGNALS = RANK * PER_PROGRAM
 const STOPS = [0, 2, 4, 7, 11, 17, 26, 40, 60] // iterations that are drawn
 
 /** Groups in the order of the paper, with the share of squamous tumors. */
@@ -28,6 +29,14 @@ const GROUPS: Array<{ name: Bilingual; squamous: number }> = [
   { name: { en: 'Hypoxic', ko: '저산소형' }, squamous: 0.42 },
   { name: { en: 'Immunogenic', ko: '면역형' }, squamous: 0.3 },
 ]
+/** The layers from top to bottom. Every group has the same number of rows in a layer. */
+const LAYERS: Array<{ name: Bilingual; rows: number }> = [
+  { name: { en: 'Protein amount', ko: '단백질 양' }, rows: RANK },
+  { name: { en: 'Phosphorylation', ko: '인산화' }, rows: 3 * RANK },
+  { name: { en: 'Acetylation', ko: '아세틸화' }, rows: RANK },
+]
+/** Layer, place within the layer and group of every signal. */
+const SIGNALS = LAYERS.flatMap(({ rows }, layer) => range(rows).map((i) => ({ layer, i, program: Math.floor((i * RANK) / rows) })))
 const METABOLIC = 0
 const ALVEOLAR = 1
 const HYPOXIC = 3
@@ -38,21 +47,24 @@ const LOOKS: Bilingual[] = [
 const LOOK_COLOR = [COLOR.dim, COLOR.ink]
 
 /** The heatmap is wide at first and then makes room for the curves. */
-const MAP = { left: 112, wide: 354, narrow: 172, gap: 4 }
+const MAP = { left: 115, wide: 351, narrow: 172, gap: 4 }
 const LOOK = { top: 28, h: 8 }
-const SIGNAL = { top: 44, row: 6.9, gap: 2 }
+const SIGNAL = { top: 44, row: 5.6, gap: 5 }
 const MEMBER = { top: 204, row: 14.4 }
+/** Top of each layer. */
+const TOPS = LAYERS.map((_, l) => SIGNAL.top + l * SIGNAL.gap + SIGNAL.row * LAYERS.slice(0, l).reduce((n, { rows }) => n + rows, 0))
 const PLOT = { left: 320, right: 466, top: 62, bottom: 226 }
 const YEARS = 10
 const LEVELS = 9
 
 /** Start times in seconds. */
-const READ = 3
-const FACTORIZE = 6.4
-const SORT = 10.6
-const NAMES = 14
-const SURVIVAL = 17.8
-const END = 22.4
+const READ = 2.4
+const TAGS = 5
+const FACTORIZE = 8.8
+const SORT = 13
+const NAMES = 16.4
+const SURVIVAL = 20.2
+const END = 24.8
 
 type Matrix = number[][]
 type Point = [number, number]
@@ -123,15 +135,15 @@ function simulate(random: Random) {
     const death = -Math.log(1 - random()) / (state === HYPOXIC ? 0.12 : 0.042)
     return {
       squamous: random() < GROUPS[state].squamous,
-      signals: range(SIGNALS).map((i) => Math.max(0.04, (Math.floor(i / PER_PROGRAM) === state ? 0.82 : 0.24) + 0.16 * normal(random))),
+      signals: SIGNALS.map(({ program }) => Math.max(0.04, (program === state ? 0.82 : 0.24) + 0.16 * normal(random))),
       patient: { time: Math.min(follow, death), died: death < follow },
     }
   })
-  const { W, kept } = factorize(range(SIGNALS).map((i) => tumors.map((t) => t.signals[i])), random)
+  const { W, kept } = factorize(SIGNALS.map((_, i) => tumors.map((t) => t.signals[i])), random)
   // The signals that weigh most in a component give its name.
   const share = W.map((row) => row.map((v, k) => v / mean(W.map((other) => other[k]))))
   const named = range(RANK).map((k) =>
-    strongest(range(RANK).map((program) => mean(range(PER_PROGRAM).map((i) => share[program * PER_PROGRAM + i][k]))))
+    strongest(range(RANK).map((program) => mean(share.filter((_, i) => SIGNALS[i].program === program).map((row) => row[k]))))
   )
   const member = kept.map((stop) => stop.map((shares) => range(RANK).map((g) => (named.includes(g) ? shares[named.indexOf(g)] : 0))))
   const group = member[member.length - 1].map(strongest)
@@ -165,12 +177,13 @@ export function create(random: Random): Scene {
   const look = shown.map((i) => (tumors[i].squamous ? 1 : 0))
   const typed = places([...shown].sort((a, b) => look[a] - look[b] || a - b))
   const grouped = places([...shown].sort((a, b) => group[a] - group[b] || look[a] - look[b] || last[b][group[b]] - last[a][group[a]]))
-  // Rows: first mixed, then by the component in which the signal weighs most.
-  const mixed = shuffle(range(SIGNALS), random)
-  const sorted = places(range(SIGNALS).sort((a, b) => signalGroup[a] - signalGroup[b] || a - b))
+  // Rows stay in their layer: first mixed, then by the component in which the signal weighs most.
+  const own = LAYERS.map((_, layer) => signalGroup.filter((_, s) => SIGNALS[s].layer === layer))
+  const mixed = own.flatMap((groups) => shuffle(range(groups.length), random))
+  const sorted = own.flatMap((groups) => places(range(groups.length).sort((a, b) => groups[a] - groups[b] || a - b)))
 
   const level = (v: number) => clamp(Math.floor(v * LEVELS), 0, LEVELS - 1)
-  const signals = range(SIGNALS).map((s) => shown.map((i) => level(tumors[i].signals[s] / 1.1)))
+  const signals = SIGNALS.map((_, s) => shown.map((i) => level(tumors[i].signals[s] / 1.1)))
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
@@ -189,8 +202,10 @@ export function create(random: Random): Scene {
   function heatmap(time: number): string {
     const { x, w } = columns(time)
     const seen = shown.filter((i) => time >= 0.2 + (1.6 * typed[i]) / SHOWN)
+    // The two layers of chemical tags join the protein amounts one after the other.
+    const swept = LAYERS.map((_, l) => (l === 0 ? SHOWN : (time - TAGS - 0.2 - (l - 1) * 1.1) * SHOWN))
     const settle = phase(time, SORT + 1.6, SORT + 2.8)
-    const y = range(SIGNALS).map((s) => SIGNAL.top + mix(mixed[s] * SIGNAL.row, sorted[s] * SIGNAL.row + signalGroup[s] * SIGNAL.gap, settle))
+    const y = SIGNALS.map(({ layer }, s) => TOPS[layer] + SIGNAL.row * mix(mixed[s], sorted[s], settle))
     const f = clamp((time - FACTORIZE - 0.6) / (SORT - 1 - FACTORIZE)) * (member.length - 1)
     const k = Math.min(member.length - 2, Math.floor(f))
     const started = phase(time, FACTORIZE, FACTORIZE + 0.5)
@@ -199,7 +214,7 @@ export function create(random: Random): Scene {
       const cells = range(LEVELS).map(() => '')
       const shares = range(LEVELS).map(() => '')
       for (const i of which) {
-        for (let s = 0; s < SIGNALS; s++) cells[signals[s][i]] += box(x[i], y[s], w, SIGNAL.row - 0.8)
+        for (let s = 0; s < SIGNALS.length; s++) if (typed[i] < swept[SIGNALS[s].layer]) cells[signals[s][i]] += box(x[i], y[s], w, SIGNAL.row - 0.8)
         if (started > 0)
           for (let g = 0; g < RANK; g++)
             shares[level(mix(member[k][i][g], member[k + 1][i][g], f - k))] += box(x[i], MEMBER.top + g * MEMBER.row, w, MEMBER.row - 1.4)
@@ -220,12 +235,14 @@ export function create(random: Random): Scene {
     const byGroup = phase(time, NAMES, NAMES + 0.6)
     const focus = time >= SURVIVAL - 0.4
     return (
-      label(MAP.left - 10, SIGNAL.top + 11, { en: 'Protein signals', ko: '단백질 신호' }, { anchor: 'end' }) +
-      fade(phase(time, FACTORIZE, FACTORIZE + 0.5) * (1 - byGroup), label(MAP.left - 10, row(0), { en: 'Five patterns', ko: '다섯 패턴' }, { anchor: 'end' })) +
+      LAYERS.map(({ name, rows }, l) =>
+        fade(l ? phase(time, TAGS + (l - 1) * 1.1, TAGS + (l - 1) * 1.1 + 0.4) : 1, label(MAP.left - 8, TOPS[l] + (rows * SIGNAL.row) / 2 + 4, name, { anchor: 'end' }))
+      ).join('') +
+      fade(phase(time, FACTORIZE, FACTORIZE + 0.5) * (1 - phase(time, NAMES - 0.4, NAMES)), label(MAP.left - 8, row(0), { en: 'Five patterns', ko: '다섯 패턴' }, { anchor: 'end' })) +
       fade(
         byGroup,
         GROUPS.map((g, k) =>
-          label(MAP.left - 10, row(k), g.name, { anchor: 'end', color: !focus ? COLOR.ink : k === HYPOXIC ? COLOR.pink : COLOR.soft })
+          label(MAP.left - 8, row(k), g.name, { anchor: 'end', color: !focus ? COLOR.ink : k === HYPOXIC ? COLOR.pink : COLOR.soft })
         ).join('')
       )
     )
@@ -268,8 +285,9 @@ export function create(random: Random): Scene {
     draw: (time) => types(time) + names(time) + heatmap(time) + fade(phase(time, SURVIVAL, SURVIVAL + 0.5), curvesPlot(time)),
     caption(time) {
       if (time < READ) return { en: 'Lung tumors in the two types seen under a microscope', ko: '현미경으로 본 모양에 따라 두 종류로 나눈 폐 종양' }
-      if (time < FACTORIZE) return { en: 'One column is one tumor; vivid pink is a strong signal', ko: '세로줄 하나는 종양 하나, 선명한 분홍은 강한 신호' }
-      if (time < SORT) return { en: 'NMF finds five patterns in the protein signals', ko: '단백질 신호에서 다섯 가지 패턴을 찾는 NMF' }
+      if (time < TAGS) return { en: 'One column is one tumor; vivid pink is a strong signal', ko: '세로줄 하나는 종양 하나, 선명한 분홍은 강한 신호' }
+      if (time < FACTORIZE) return { en: 'Plus two chemical tags: phosphorylation and acetylation', ko: '단백질에 붙은 화학 표시인 인산화와 아세틸화도 함께 측정' }
+      if (time < SORT) return { en: 'NMF finds five patterns in the three layers together', ko: '세 층의 신호를 합쳐 다섯 가지 패턴을 찾는 NMF' }
       if (time < NAMES) return { en: 'Tumors sorted by their strongest pattern', ko: '가장 강한 패턴에 따라 다시 늘어놓은 종양' }
       if (time < SURVIVAL - 0.4) return { en: 'Five groups that do not simply follow the two types', ko: '현미경으로 나눈 두 종류와 그대로 겹치지 않는 다섯 그룹' }
       return { en: 'The hypoxic group: both tumor types, shorter survival', ko: '두 종류의 종양이 섞여 있고 생존 기간이 짧은 저산소형 그룹' }
