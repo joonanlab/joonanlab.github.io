@@ -12,6 +12,11 @@
  * Then the 16 different variants in SOD1 and TBK1 are looked up in European data: 3 and 2 are
  * found there and 11 are not. The paper gives only these numbers, so which tile is found, its
  * letter and its order are drawn at random and say nothing about real variants or people.
+ *
+ * The end is about what this means. The genes behind sporadic ALS differ between populations
+ * (pooled mutation frequencies of Zou et al. 2017, reference 14 of the paper): C9orf72 is the
+ * most common one in Europe and SOD1 in Asia. A made-up next patient has a variant that the
+ * European data lack and that is on the list once the Korean variants are added.
  */
 import {
   COLOR, area, box, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
@@ -30,20 +35,33 @@ const FOUND = [
 ]
 const SLOTS = 11
 
+/** Sporadic ALS patients with a mutation in each gene, per 1,000 (Zou et al. 2017), and the rank in Asia. */
+const COMMON = [
+  { name: 'C9orf72', europe: 51, asia: 3, rank: 2 },
+  { name: 'SOD1', europe: 12, asia: 15, rank: 0 },
+  { name: 'TARDBP', europe: 8, asia: 2, rank: 3 },
+  { name: 'FUS', europe: 3, asia: 9, rank: 1 },
+]
+
 const READER = { y: 48, middle: 240, step: 18, count: 25, speed: 4.2 }
 const STREET = { left: 74, step: 36, up: 170, down: 187, tile: 15, pitch: 16 }
-const TABLE = { rows: [116, 206], text: 14, bars: 74, unit: 8, tile: 26, pitch: 30, shared: 220, only: 350 }
+const TABLE = { rows: [116, 206], text: 14, bars: 74, unit: 8, tile: 26, pitch: 30, shared: 220, only: 350, top: 62, bottom: 258 }
+const MAKEUP = { bars: 76, unit: 1.2, europe: 93, asia: 199, row: 18 }
+const NEXT = { x: 448, y: 283, tile: 22 }
 
 /** Start times in seconds. */
-const READ = [0.6, 9]
-const READING = [7.6, 4.4]
+const READ = [0.6, 7.2]
+const READING = [5.8, 3.6]
 const FALL = 0.7
-const MARK = 14.2
-const TURN = 16.6
-const VARIANTS = 17.4
-const EUROPE = 19.6
-const CHECK = 20.6
-const END = 25
+const MARK = 11.6
+const TURN = 14
+const VARIANTS = 14.8
+const EUROPE = 16.6
+const CHECK = 17.4
+const DIFFER = 22.4
+const PATIENT = 27.8
+const WIDEN = 31
+const END = 36
 
 /** Two-sided Fisher's exact test. */
 function fisher(cases: number, controls: number): number {
@@ -96,9 +114,18 @@ export function create(random: Random): Scene {
   })
 
   const strip = range(400).map(letter)
+  // The variant of the next patient: at the end of a row of tiles, with a letter no other tile has.
+  const next = { rank: random() < 0.5 ? 2 : 4, letter: letter() }
+  const others = [...LETTERS].filter((text) => text !== next.letter)
   const variants = FOUND.map((gene) => {
     const shared = shuffle(range(gene.variants), random).slice(0, gene.shared)
-    return range(gene.variants).map((i) => ({ letter: letter(), shared: shared.includes(i), rank: shared.includes(i) ? shared.filter((j) => j < i).length : i - shared.filter((j) => j < i).length }))
+    return range(gene.variants).map((i) => {
+      const before = shared.filter((j) => j < i).length
+      const found = shared.includes(i)
+      const rank = found ? before : i - before
+      const same = gene.name === 'SOD1' && !found && rank === next.rank
+      return { letter: same ? next.letter : others[Math.floor(3 * random())], shared: found, rank }
+    })
   })
 
   const fade = (opacity: number, markup: string) =>
@@ -207,16 +234,21 @@ export function create(random: Random): Scene {
     if (shown <= 0) return ''
     const europe = phase(time, EUROPE, EUROPE + 0.6)
     const done = phase(time, CHECK + 2.7, CHECK + 3.2)
+    const meaning = phase(time, DIFFER, DIFFER + 0.6)
+    const wide = phase(time, WIDEN, WIDEN + 1)
     let out = fade(
       europe,
-      area(box(TABLE.shared - 24, 62, 108, 192), COLOR.faint, `fill-opacity="0.45" stroke="${COLOR.dim}" stroke-width="1"`) +
+      area(box(TABLE.shared - 24, TABLE.top, mix(108, 270, wide), TABLE.bottom - TABLE.top), COLOR.faint, `fill-opacity="0.45" stroke="${COLOR.dim}" stroke-width="1"`) +
         label(TABLE.shared - 24, 28, { en: 'In European', ko: '유럽 자료에도' }, { color: COLOR.ink }) +
         fade(1 - done, label(TABLE.shared - 24, 46, { en: 'data?', ko: '있을까?' }, { color: COLOR.ink })) +
         fade(done, label(TABLE.shared - 24, 46, { en: 'data: 5', ko: '있음: 5개' }, { color: COLOR.ink }))
     )
-    out +=
+    let left =
+      line('M14 161H178', COLOR.faint) +
+      label(14, 288, { en: 'Tile: a variant. Its letter and order are made up.', ko: '타일 하나: 변이 하나(글자와 순서는 임의)' }) +
       label(TABLE.text, 28, { en: 'Two genes stand out', ko: '통계 기준을 넘은 두 유전자' }, { color: COLOR.ink }) +
-      label(TABLE.text, 46, { en: 'with a variant, per 1,000', ko: '1,000명 중 변이가 있는 사람' }) +
+      label(TABLE.text, 46, { en: 'with a variant, per 1,000', ko: '1,000명 중 변이가 있는 사람' })
+    out +=
       fade(1 - europe, label(TABLE.only - 18, 28, { en: 'Variants found', ko: '환자에게서 찾은' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'in patients: 16', ko: '변이 16개' }, { color: COLOR.pink })) +
       fade(done, label(TABLE.only - 18, 28, { en: 'Not in European', ko: '유럽 자료에' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'data: 11', ko: '없음: 11개' }, { color: COLOR.pink }))
     const order = [1, 0] // SOD1 first
@@ -226,7 +258,8 @@ export function create(random: Random): Scene {
       const [cases, controls] = genes[slot].people
       const bar = (at: number, value: number, color: string, text: Bilingual) =>
         area(box(TABLE.bars, at - 9, value * TABLE.unit, 10), color) + label(TABLE.bars + value * TABLE.unit + 5, at, text, { color })
-      out +=
+      out += fade(meaning, label(TABLE.shared - 13, y - 33, name, { color: COLOR.ink }))
+      left +=
         label(TABLE.text, y - 22, name, { color: COLOR.ink, extra: 'style="font-size:18px"' }) +
         label(TABLE.text, y + 4, { en: 'Patients', ko: 'ALS 환자' }, { color: COLOR.pink }) +
         bar(y + 4, cases, COLOR.pink, { en: `${Math.round(cases)}`, ko: `${Math.round(cases)}명` }) +
@@ -245,7 +278,65 @@ export function create(random: Random): Scene {
         out += fade(seen, tile(mix(from[0], to[0], at), mix(from[1], to[1], at), TABLE.tile, variant.letter, color))
       })
     })
-    return fade(shown, out + line('M14 161H178', COLOR.faint) + label(14, 288, { en: 'Tile: a variant. Its letter and order are made up.', ko: '타일 하나: 변이 하나(글자와 순서는 임의)' }))
+    return fade(shown, out + fade(1 - meaning, left) + makeup(time) + patient(time))
+  }
+
+  /** The genes behind sporadic ALS in Europe and in Asia, most common first. */
+  function makeup(time: number): string {
+    const shown = phase(time, DIFFER + 0.4, DIFFER + 1)
+    if (shown <= 0) return ''
+    const sorted = phase(time, DIFFER + 3.2, DIFFER + 4.2)
+    let out =
+      label(TABLE.text, 28, { en: 'The top gene differs', ko: '가장 흔한 유전자가 다름' }, { color: COLOR.ink }) +
+      label(TABLE.text, 46, { en: 'per 1,000 sporadic ALS', ko: '산발성 ALS 환자 1,000명당' }) +
+      label(TABLE.text, MAKEUP.europe - 19, { en: 'Europe', ko: '유럽' }, { color: COLOR.ink }) +
+      label(TABLE.text, MAKEUP.asia - 19, { en: 'Asia', ko: '아시아' }, { color: COLOR.ink }) +
+      line('M14 161H178', COLOR.faint) +
+      label(TABLE.text, 288, { en: 'Source: Zou et al. 2017', ko: '출처: Zou et al. 2017' })
+    COMMON.forEach(({ name, europe, asia, rank }, i) => {
+      const row = (y: number, people: number, grown: number, top: boolean) => {
+        const color = top ? COLOR.pink : COLOR.soft
+        const long = people * grown * MAKEUP.unit
+        return (
+          label(TABLE.text, y, name, { color }) +
+          area(box(MAKEUP.bars, y - 9, long, 10), color) +
+          fade(grown, label(MAKEUP.bars + long + 5, y, { en: `${people}`, ko: `${people}명` }, { color }))
+        )
+      }
+      out +=
+        row(MAKEUP.europe + MAKEUP.row * i, europe, phase(time, DIFFER + 1 + 0.15 * i, DIFFER + 1.7 + 0.15 * i), i === 0) +
+        row(MAKEUP.asia + MAKEUP.row * mix(i, rank, sorted), asia, phase(time, DIFFER + 2.2 + 0.15 * i, DIFFER + 2.7 + 0.15 * i), rank === 0)
+    })
+    return fade(shown, out)
+  }
+
+  /** A made-up next patient: no match in European data, a match on the list with Korean data. */
+  function patient(time: number): string {
+    const shown = phase(time, PATIENT, PATIENT + 0.5)
+    if (shown <= 0) return ''
+    const there = phase(time, PATIENT + 0.7, PATIENT + 1.5)
+    const back = phase(time, PATIENT + 2.4, PATIENT + 3)
+    const match = phase(time, WIDEN + 1.2, WIDEN + 2)
+    const target = [TABLE.only + TABLE.pitch * (next.rank % 3), TABLE.rows[0] - 15 + TABLE.pitch * Math.floor(next.rank / 3)]
+    const ring = (x: number, y: number, size: number) => area(box(x - size / 2, y - size / 2, size, size), 'none', `stroke="${COLOR.ink}" stroke-width="1.6"`)
+    const away = there * (1 - back)
+    const size = NEXT.tile
+    const up = NEXT.y - size / 2 - 1
+    const turn = Math.min(1, match * 1.4)
+    const over = Math.max(0, (match - 1 / 1.4) / (1 - 1 / 1.4))
+    return fade(
+      shown,
+      person(204, NEXT.y + 2, COLOR.ink) +
+        label(217, NEXT.y + 5, { en: 'Made-up next patient and letter', ko: '가상의 다음 환자(글자도 임의)' }, { color: COLOR.ink }) +
+        ring(NEXT.x, NEXT.y, size) +
+        tile(mix(NEXT.x, TABLE.shared + 30, away), mix(NEXT.y, TABLE.rows[1] + 15, away), size, next.letter, COLOR.pink) +
+        fade(phase(time, PATIENT + 1.4, PATIENT + 1.7) * (1 - back), label(TABLE.shared + 30, TABLE.bottom - 7, { en: 'No match', ko: '같은 변이 없음' }, { anchor: 'middle', color: COLOR.ink })) +
+        (match > 0
+          ? line(`M${NEXT.x} ${up}V${n1(mix(up, target[1], turn))}${over > 0 ? `H${n1(mix(NEXT.x, target[0] + 15, over))}` : ''}`, COLOR.ink, 1.4) +
+            fade(over, ring(target[0], target[1], TABLE.tile + 3))
+          : '') +
+        fade(phase(time, WIDEN + 0.4, WIDEN + 1), label(331, TABLE.bottom - 7, { en: 'Variant list with Korean data', ko: '한국인 자료로 넓어진 변이 목록' }, { anchor: 'middle', color: COLOR.ink }))
+    )
   }
 
   return {
@@ -256,7 +347,10 @@ export function create(random: Random): Scene {
       if (time < MARK) return { en: 'The same search in people of East Asian ancestry', ko: '동아시아 대조군의 유전자에서 찾은 해로운 rare variant' }
       if (time < TURN) return { en: 'SOD1 and TBK1: far more variants in ALS patients', ko: 'ALS 환자에게 유난히 많은 SOD1과 TBK1의 변이' }
       if (time < CHECK + 2.7) return { en: 'The Korean variants looked up in European data', ko: '한국인 환자의 변이를 유럽 자료와 맞대어 본 결과' }
-      return { en: 'Same two genes, but 11 of 16 variants not in European data', ko: '같은 두 유전자, 변이 16개 중 11개는 유럽 자료에 없음' }
+      if (time < DIFFER + 0.3) return { en: 'Same two genes, but 11 of 16 variants not in European data', ko: '같은 두 유전자, 변이 16개 중 11개는 유럽 자료에 없음' }
+      if (time < PATIENT) return { en: 'The genetic make-up of ALS differs between populations', ko: '인구집단마다 다른 ALS의 유전적 조성' }
+      if (time < WIDEN) return { en: 'A next patient, with a variant missing from European data', ko: '유럽 자료에서는 찾을 수 없는 다음 환자의 변이' }
+      return { en: 'A different genetic make-up, so Korean genomes are needed', ko: '유전적 조성이 달라서 꼭 필요한 한국인의 유전체 자료' }
     },
   }
 }
