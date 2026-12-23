@@ -3,10 +3,12 @@
  *
  * A synthetic genome holds a tandem repeat. Short reads of the child are compared with
  * every position of the reference; reads that fit several places equally well are set
- * aside. Long reads reach past the repeat and are joined into two assembled haplotypes,
- * whose differences give candidate variants, some of them false. A logistic regression
- * trained on simulated candidates then keeps those that the reads of the child support
- * and the reads of the parents do not.
+ * aside. Long reads are assembled without the reference: reads of one haplotype are joined
+ * where they overlap, and every overlap reaches past the repeat. The two assembled
+ * haplotypes are then compared with the reference, which gives candidate variants, some of
+ * them false. Last, the long reads of the family are aligned to the reference, and a
+ * logistic regression trained on simulated candidates keeps those that the reads of the
+ * child support and the reads of the parents do not.
  */
 import {
   COLOR, HEIGHT, area, box, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
@@ -30,15 +32,22 @@ const MARKER = 70
 const LARGE = { y: 84, row: 11, h: 8.6 }
 const SMALL = { y: [86, 145, 204], row: 7, h: 5.4 }
 const TRAY = { y: 196, row: 12, perRow: 7 }
+/** The reads before and during assembly, when the reference is hidden. */
+const LOOSE = { middle: 142, row: 16, h: 9, gap: 2 }
+const JOINED = { middle: 142, row: 13, h: 9, gap: 2 }
+const TILES = 5
+const OVERLAP = 6
 
 /** Start times in seconds. */
 const LONG_READS = 6
-const ASSEMBLE = 10
-const CANDIDATES = 12.2
-const FAMILY = 13.7
-const CHECK = 15.3
+const ASSEMBLE = 8.4
+const MERGE = 12.4
+const COMPARE = 13.4
+const CANDIDATES = 14.3
+const FAMILY = 15.8
+const CHECK = 17.4
 const EACH = 0.6
-const END = 21.8
+const END = 23.9
 
 const PEOPLE: Bilingual[] = [
   { en: 'Father', ko: '아버지' },
@@ -52,6 +61,23 @@ interface Site { at: number; alt: number; kind: Kind; haplotype: number }
 interface Read { from: number; to: number; row: number; haplotype: number }
 
 const X = (base: number) => LEFT + base * CELL
+
+/** A read of one haplotype, and where it overlaps the reads joined before it. */
+interface Link { from: number; to: number; letters: number[]; haplotype: number; overlap: [number, number] | null }
+
+/** Joins reads of one haplotype by their overlaps. Null when an overlap is too short or lies inside the repeat. */
+function assemble(reads: Array<Omit<Link, 'overlap'>>): Link[] | null {
+  let end = 0
+  const links = reads.map((read, i): Link => {
+    const overlap: Link['overlap'] = i ? [read.from, Math.min(end, read.to)] : null
+    end = Math.max(end, read.to)
+    return { ...read, overlap }
+  })
+  const sound = links.every(
+    ({ overlap }) => !overlap || (overlap[1] - overlap[0] >= OVERLAP && !(overlap[0] >= REPEAT.from && overlap[1] <= REPEAT.to))
+  )
+  return sound && links[0].from === 0 && end === BASES ? links : null
+}
 
 /** Weights of [1, child, father, mother], the shares of reads with the variant, fitted to candidates with known answers. */
 function train(random: Random): Row {
@@ -139,24 +165,34 @@ function simulate(random: Random, weights: Row) {
 
   const kept = support.map(([father, mother, child]) => sigmoid(dot(weights, [1, child / DEPTH, father / DEPTH, mother / DEPTH])) > 0.5)
 
-  const covered = [0, 1].every((h) => range(BASES).every((b) => long[CHILD].some((r) => r.haplotype === h && b >= r.from && b < r.to)))
+  // Whole reads that tile each haplotype of the child, for the assembly.
+  const chains = [0, 1].map((haplotype) =>
+    assemble(
+      range(TILES).map((i) => {
+        const size = length()
+        const even = (i * (BASES - size)) / (TILES - 1)
+        const from = i === 0 || i === TILES - 1 ? even : Math.round(even + 4 * (random() - 0.5))
+        return { from, to: from + size, haplotype, letters: range(size).map((k) => base(CHILD, haplotype, from + k)) }
+      })
+    )
+  )
   const clear =
     sites.length === 8 &&
-    covered &&
+    chains.every((links) => links !== null) &&
     sites.every((s, k) => {
       const [father, mother, child] = support[k]
       if (s.kind === 'new') return kept[k] && child >= 3 && father + mother === 0
       if (s.kind === 'false') return !kept[k] && child + father + mother === 0
       return !kept[k] && child >= 2 && (s.kind === 'father' ? father : mother) >= 2
     })
-  return { reference: reference.slice(MARGIN, MARGIN + BASES), sites, shortReads, long, kept, clear }
+  return { reference: reference.slice(MARGIN, MARGIN + BASES), sites, shortReads, long, chains: chains.map((links) => links ?? []), kept, clear }
 }
 
 export function create(random: Random): Scene {
   const weights = train(random)
   let sim = simulate(random, weights)
   for (let i = 0; i < 300 && !sim.clear; i++) sim = simulate(random, weights)
-  const { reference, sites, long, kept } = sim
+  const { reference, sites, long, chains, kept } = sim
   const short = sim.shortReads()
 
   const LEVELS = [0.15, 0.36, 0.62, 0.95]
@@ -176,7 +212,26 @@ export function create(random: Random): Scene {
   const order = shuffle(range(short.length), random)
   const lost = order.filter((i) => short[i].places.length > 1)
   const scatter = short.map(() => ({ x: random() * (BASES - SHORT), hop: random() }))
-  const childReads = long[CHILD]
+
+  // Before assembly the long reads lie in random order and places.
+  const free: number[] = []
+  const links = shuffle(chains.flat(), random).map((link) => {
+    const length = link.to - link.from
+    let row = free.findIndex((used) => used + length <= BASES)
+    if (row < 0) row = free.push(0) - 1
+    const x = free[row]
+    free[row] += length + LOOSE.gap
+    return { ...link, x, row, chain: chains[link.haplotype].indexOf(link) }
+  })
+  const slack = free.map((used) => random() * Math.max(0, BASES - used + LOOSE.gap))
+  const looseY = (row: number) => LOOSE.middle + (row - free.length / 2) * LOOSE.row
+
+  // During assembly each haplotype grows from left to right, one read per line.
+  const lines = chains[0].length + chains[1].length + JOINED.gap
+  const joinedY = (haplotype: number, chain: number) =>
+    JOINED.middle + (chain + (haplotype ? chains[0].length + JOINED.gap : 0) - lines / 2) * JOINED.row
+  const contigY = [0, 1].map((h) => joinedY(h, (chains[h].length - 1) / 2))
+  const step = (MERGE - 0.9 - ASSEMBLE) / Math.max(chains[0].length, chains[1].length)
   const assembled = [0, 1].map((h) =>
     reference.map((l, b) => {
       const s = sites.find((v) => v.at === b && v.haplotype === h)
@@ -218,24 +273,34 @@ export function create(random: Random): Scene {
   }
 
   function longReads(time: number): string {
-    if (time < LONG_READS || time > CANDIDATES - 0.2) return ''
+    if (time < LONG_READS || time >= MERGE + 0.7) return ''
     const fills = blank()
-    childReads.forEach((read, k) => {
-      const start = LONG_READS + 0.3 + 0.13 * k
-      const shown = Math.round(read.letters.length * clamp((time - start) / 0.9))
-      const join = phase(time, ASSEMBLE + 0.06 * k, ASSEMBLE + 0.06 * k + 0.8)
-      const y = mix(LARGE.y + read.row * LARGE.row, ASSEMBLY.y[read.haplotype], join)
-      strip(read.letters, read.from, y, mix(LARGE.h, ASSEMBLY.h, join), fills, shown, 0.45)
+    let boxes = ''
+    links.forEach((link, k) => {
+      const start = LONG_READS + 0.2 + 0.06 * k
+      const shown = Math.round(link.letters.length * clamp((time - start) / 0.8))
+      const at = ASSEMBLE + step * link.chain
+      const join = phase(time, at, at + 0.6)
+      const merge = phase(time, MERGE, MERGE + 0.7)
+      const line = joinedY(link.haplotype, link.chain)
+      const y = mix(mix(looseY(link.row), line, join), contigY[link.haplotype], merge)
+      strip(link.letters, mix(link.x + slack[link.row], link.from, join), y, mix(LOOSE.h, ASSEMBLY.h, merge), fills, shown, 0.45)
+      // Outline the shared letters while the read is being joined.
+      const seen = phase(time, at + 0.4, at + 0.6) * (1 - phase(time, at + step + 0.4, at + step + 0.7))
+      if (link.overlap && seen > 0) {
+        const [from, to] = link.overlap
+        boxes += area(box(X(from) - 2, line - JOINED.row - 2, (to - from) * CELL + 3, JOINED.row + JOINED.h + 4), 'none', `stroke="${COLOR.ink}" stroke-width="1.2" opacity="${seen.toFixed(2)}"`)
+      }
     })
-    return paint(fills)
+    return paint(fills) + boxes
   }
 
   function assembly(time: number): string {
-    const shown = phase(time, CANDIDATES - 0.5, CANDIDATES - 0.1)
-    if (shown <= 0) return ''
+    if (time < MERGE + 0.7) return ''
+    const rise = phase(time, COMPARE, COMPARE + 0.7)
     const quiet = 1 - 0.62 * phase(time, CANDIDATES, CANDIDATES + 0.5)
     const fills = blank()
-    assembled.forEach((letters, h) => strip(letters, 0, ASSEMBLY.y[h], ASSEMBLY.h, fills))
+    assembled.forEach((letters, h) => strip(letters, 0, mix(contigY[h], ASSEMBLY.y[h], rise), ASSEMBLY.h, fills))
     let out = fade(quiet, paint(fills))
     sites.forEach((s, k) => {
       const seen = phase(time, CANDIDATES + 0.1 * k, CANDIDATES + 0.1 * k + 0.4)
@@ -248,7 +313,7 @@ export function create(random: Random): Scene {
       const cell = area(box(X(s.at), ASSEMBLY.y[s.haplotype], CELL * 0.88, ASSEMBLY.h), done && kept[k] ? COLOR.pink : COLOR.ink)
       out += fade(seen, fade(done && !kept[k] ? 0.45 : 1, cell) + mark)
     })
-    return fade(shown, out)
+    return out
   }
 
   function family(time: number): string {
@@ -292,19 +357,27 @@ export function create(random: Random): Scene {
     const middle = X((REPEAT.from + REPEAT.to) / 2)
     const fills = blank()
     strip(reference, 0, REFERENCE.y, REFERENCE.h, fills)
-    let out =
+    // Assembly does not use the reference, so it leaves the picture until the comparison.
+    const used = 1 - phase(time, LONG_READS - 0.3, LONG_READS + 0.2) + phase(time, COMPARE + 0.2, COMPARE + 0.8)
+    let out = fade(
+      used,
       paint(fills) +
       line(`M${X(REPEAT.from)} 24v-4H${X(REPEAT.to) - 1}v4`, COLOR.soft, 1.1) +
       label(middle, 14, { en: 'Repeated sequence', ko: '반복 구간' }, { anchor: 'middle' }) +
       label(8, REFERENCE.y + 9, { en: 'Reference', ko: '표준 유전체' })
-    const early = phase(time, 0.2, 0.6) * (1 - phase(time, ASSEMBLE + 0.6, ASSEMBLE + 1.2))
+    )
+    const early = phase(time, 0.2, 0.6) * (1 - phase(time, MERGE, MERGE + 0.5))
     out += fade(
       early,
       label(8, 118, { en: "Child's", ko: '자녀의' }, { color: COLOR.ink }) + label(8, 134, { en: 'DNA reads', ko: 'DNA 조각' }, { color: COLOR.ink })
     )
     out += fade(
-      phase(time, ASSEMBLE + 1.2, ASSEMBLE + 1.8),
-      label(8, ASSEMBLY.y[0] + 13, { en: 'Assembled', ko: '조립한 유전체' }, { color: COLOR.ink })
+      phase(time, MERGE + 0.5, MERGE + 0.9),
+      label(8, mix(JOINED.middle, ASSEMBLY.y[0] + 13, phase(time, COMPARE, COMPARE + 0.7)), { en: 'Assembled', ko: '조립한 유전체' }, { color: COLOR.ink })
+    )
+    out += fade(
+      phase(time, ASSEMBLE + 0.4, ASSEMBLE + 0.9) * (1 - phase(time, MERGE, MERGE + 0.4)),
+      area(box(LEFT, 281, 14, 8), 'none', `stroke="${COLOR.ink}" stroke-width="1.2"`) + label(LEFT + 21, 290, { en: 'Overlap', ko: '겹치는 부분' })
     )
     PEOPLE.forEach((name, person) => {
       const y = SMALL.y[person] + (DEPTH * SMALL.row) / 2 + 4
@@ -329,10 +402,11 @@ export function create(random: Random): Scene {
     draw: (time) => notes(time) + shortReads(time) + longReads(time) + assembly(time) + family(time),
     caption(time) {
       if (time < LONG_READS) return { en: 'Short reads that fit many places in the repeat', ko: '짧은 조각으로는 자리를 정할 수 없는 반복 구간' }
-      if (time < ASSEMBLE) return { en: 'Long reads that reach past the repeat', ko: '반복 구간을 넘어서까지 읽은 긴 조각' }
-      if (time < FAMILY) return { en: 'New variant candidates in the genome assembled from long reads', ko: '긴 조각을 이어 맞춘 유전체와 새 변이 후보' }
+      if (time < ASSEMBLE) return { en: 'Long reads that are longer than the repeat', ko: '반복 구간보다 긴 DNA 조각' }
+      if (time < COMPARE) return { en: 'Assembly: long reads joined where they overlap', ko: '조립: 겹치는 부분끼리 이어 맞추는 긴 조각' }
+      if (time < FAMILY) return { en: 'Assembled genome compared with the reference', ko: '조립한 유전체를 표준 유전체와 비교해 찾은 새 변이 후보' }
       if (time < decided(sites.length - 1) + 0.4)
-        return { en: 'Each candidate checked in the reads of the whole family', ko: '부모와 자녀의 조각에서 하나씩 확인하는 후보' }
+        return { en: 'Alignment: candidates checked in the reads of the family', ko: '정렬: 가족의 긴 조각을 표준 유전체에 맞추어 확인하는 후보' }
       return { en: 'New variants confirmed, even inside the repeat', ko: '반복 구간에서도 찾은 자녀의 새 변이' }
     },
   }
