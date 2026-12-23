@@ -19,6 +19,7 @@ import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
 import { create as virtualcell } from './virtual-cell'
 import { create as vpa } from './vpa'
+import { create as ythdf } from './ythdf'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
 const SIMULATIONS = {
@@ -42,6 +43,7 @@ const SIMULATIONS = {
   cwas,
   anndna,
   vpa,
+  ythdf,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
