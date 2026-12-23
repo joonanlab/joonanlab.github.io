@@ -148,7 +148,7 @@ const pageDois = paperPages.map((file) => {
   const page = readJSON(where) ?? {}
   requireText(where, page, ['doi', 'scene', 'title', 'title_ko', 'question', 'question_ko'])
   if (!/^[a-z0-9-]+\.json$/.test(file)) error(where, 'the file name may hold only a-z, 0-9 and "-"')
-  if (!publications.some((p) => p.doi === page.doi && p.link?.url)) error(where, `no linked paper in publications.json has the DOI "${page.doi}"`)
+  if (!publications.some((p) => p.link?.url && (p.doi || p.link.url) === page.doi)) error(where, `no linked paper in publications.json has the DOI (or, without a DOI, the link URL) "${page.doi}"`)
   if (!fs.existsSync(path.join(root, 'src/lib/simulations', `${page.scene}.ts`))) error(where, `scene "${page.scene}" does not exist`)
   for (const field of ['body', 'body_ko']) {
     if (!Array.isArray(page[field]) || !page[field].length || !page[field].every(isText)) error(where, `"${field}" must be a list of paragraphs`)
