@@ -1,0 +1,16 @@
+{
+  "doi": "10.1038/s41467-024-54434-4",
+  "scene": "lungcancer",
+  "title": "Five groups of lung cancer told apart by proteins",
+  "title_ko": "단백질로 나눈 폐암의 다섯 그룹",
+  "question": "Can proteins tell apart lung cancers that look alike under a microscope?",
+  "question_ko": "현미경으로는 비슷해 보이는 폐암을 단백질로 구별할 수 있을까요?",
+  "body": [
+    "Doctors divide non-small cell lung cancer mainly into two types by how it looks under a microscope: adenocarcinoma and squamous cell carcinoma. Some tumors do not fit clearly into either type, and their look does not show everything that happens inside them. We studied tumors removed by surgery from 229 patients in Korea. We examined their DNA and gene activity, and measured more than 10,000 kinds of proteins. We also measured small chemical tags that attach to proteins and control how they work. When we put together tumors with similar proteins and tags, they formed five groups. About 80% of the signals that told the groups apart were one kind of tag, called phosphorylation.",
+    "The five groups did not simply follow the two types seen under the microscope. Two of them, the metabolic and the alveolar-like groups, were mostly adenocarcinoma. In the proliferative group, where cells divide actively, about three in four tumors showed signs that their chromosomes had doubled. The hypoxic group, with strong signals of low oxygen, contained both types. Its cancers had often spread to the lymph nodes, and in our patients survival was shorter than in the other groups. The same group also appeared in tumors studied earlier by other researchers, but the difference in survival was not seen there. The immunogenic group contained many immune cells. In this group, patients who received chemotherapy after surgery, alone or with radiation, lived longer without the cancer coming back than those who did not. No clear benefit was seen in the other groups. We looked back at patients who had already been treated, so these groups cannot be used to choose a treatment yet. Studies that follow new patients are needed first."
+  ],
+  "body_ko": [
+    "비소세포폐암은 현미경으로 본 모양에 따라 주로 선암과 편평상피암으로 나눕니다. 그런데 어느 쪽인지 분명하지 않은 종양도 있고 모양만으로는 종양 안에서 일어나는 일을 다 알 수 없습니다. 우리는 한국인 환자 229명이 수술로 떼어 낸 종양을 연구했습니다. 종양의 DNA와 유전자 활동을 살펴보고 단백질을 1만 가지 넘게 측정했습니다. 단백질에 붙어 기능을 조절하는 작은 화학 표시도 함께 측정했습니다. 단백질과 화학 표시가 비슷한 종양끼리 묶었더니 다섯 그룹이 나왔습니다. 그룹을 구별해 준 신호의 약 80%는 인산화라는 화학 표시였습니다.",
+    "다섯 그룹은 현미경으로 나눈 두 종류와 그대로 겹치지 않았습니다. 대사형과 폐포 유사형 그룹은 대부분 선암이었습니다. 세포가 활발하게 분열하는 증식형 그룹에서는 종양 네 개 가운데 세 개꼴로 염색체가 두 배로 늘어난 흔적이 있었습니다. 산소가 부족할 때 나타나는 신호가 강한 저산소형 그룹에는 두 종류의 종양이 섞여 있었습니다. 이 그룹은 암이 림프절로 퍼진 경우가 많았고 우리가 조사한 환자들에서는 다른 그룹보다 생존 기간이 짧았습니다. 다른 연구자들이 앞서 조사한 종양에서도 같은 그룹이 나타났지만 생존 기간의 차이는 보이지 않았습니다. 면역형 그룹의 종양에는 면역세포가 많았습니다. 이 그룹에서는 수술 뒤 항암치료를 받거나 항암치료와 방사선치료를 함께 받은 환자가 받지 않은 환자보다 재발 없이 더 오래 지냈습니다. 다른 그룹에서는 이런 차이가 뚜렷하지 않았습니다. 이 연구는 이미 치료를 받은 환자들의 기록을 분석했기 때문에 아직 이 그룹을 보고 치료를 정할 수는 없습니다. 새로운 환자들을 따라가며 확인하는 연구가 먼저 필요합니다."
+  ]
+}
