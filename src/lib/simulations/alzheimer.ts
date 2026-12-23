@@ -6,11 +6,12 @@
  * a larger cube is a larger effect. The cubes fall, float and push each other, and the water rises
  * by the volume under water. One large cube, a few medium ones or many small ones all lift it over
  * the line of diagnosis. Synthetic people then draw medium and small variants at random, and five of
- * those over the line join the first three glasses, from mostly medium cubes to mostly small ones.
+ * those over the line join the first three glasses, in order from large cubes to small ones. At the
+ * end the water fades and leaves the cubes: one disease, a different genetic make-up in each person.
  * The sizes and numbers of cubes are not estimates from the paper.
  */
 import {
-  COLOR, HALO, area, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, clamp, label, line, mix, n1, phase, range, type Bilingual, type Random, type Scene,
 } from './core'
 
 /** Inside of a glass, water at the start and the line of diagnosis, in the units of the cubes. */
@@ -29,15 +30,16 @@ const MEDIUM = 5.6
 const SMALL = 9
 const CROWD = 14
 const POUR = 15.2
-const NAMED = 18.2
-const END = 20.6
+const NAMED = 18.4
+const MESSAGE = 21
+const END = 23
 
 /** The three glasses on their own, and the places of all eight afterwards. */
 const FIRST = { x: [76, 240, 404], y: 204, scale: 1.06 }
 const LATER = { x: [122, 226, 330, 434], y: [132, 268], scale: 0.74 }
 const SEATS = range(8).map((i) => [LATER.x[i % 4], LATER.y[Math.floor(i / 4)]])
-const FIRST_SEATS = [0, 5, 3]
-const MIXED_SEATS = [1, 2, 4, 6, 7]
+const FIRST_SEATS = [0, 1, 7]
+const MIXED_SEATS = [2, 3, 4, 5, 6]
 
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
@@ -118,24 +120,24 @@ function patients(random: Random): number[][] {
     if (rise > GLASS.line - GLASS.water + 5 && rise < GLASS.height - GLASS.water - 12) found.push(sides)
   }
   const nearest = (share: number) => found.reduce((a, b) => (Math.abs(small(b) - share) < Math.abs(small(a) - share) ? b : a))
-  return shuffle([0.12, 0.25, 0.4, 0.6, 0.75].map(nearest), random)
+  return [0.12, 0.25, 0.4, 0.6, 0.75].map(nearest)
 }
 
 /** An ice cube seen slightly from above: an outline and an inner face. */
-function cube([x, y, angle]: [number, number, number], side: number, width: number): string {
+function cube([x, y, angle]: [number, number, number], side: number, width: number, focus: number): string {
   const [c, s] = [Math.cos(angle), Math.sin(angle)]
   const at = (u: number, v: number) => `${n1(x + side * (u * c - v * s))} ${n1(-y + side * (u * s + v * c))}`
   const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
   const inner = corners.map(([u, v]) => [0.62 * u + 0.07, 0.62 * v + 0.07])
   const face = (p: number[][]) => p.map(([u, v], i) => (i ? 'L' : 'M') + at(u, v)).join('') + 'z'
   return (
-    `<path d="${face(corners)}" fill="${COLOR.ink}" fill-opacity="0.2" stroke="${COLOR.ink}" stroke-width="${n1(width)}" stroke-linejoin="round"/>` +
+    `<path d="${face(corners)}" fill="${COLOR.ink}" fill-opacity="${mix(0.2, 0.5, focus).toFixed(2)}" stroke="${COLOR.ink}" stroke-width="${n1(width)}" stroke-linejoin="round"/>` +
     line(face(inner) + corners.map(([u, v], i) => `M${at(u, v)}L${at(inner[i][0], inner[i][1])}`).join(''), COLOR.ink, 0.6 * width, 'opacity="0.55"')
   )
 }
 
-/** A glass standing at x, y (middle of its base) at `time`. */
-function glass(g: Glass, x: number, y: number, scale: number, time: number): string {
+/** A glass standing at x, y (middle of its base) at `time`. `focus` fades the water behind the cubes. */
+function glass(g: Glass, x: number, y: number, scale: number, time: number, focus: number): string {
   const now = time - g.start
   const { level, cubes } = g.steps[clamp(Math.floor(now / STEP), 0, g.steps.length - 1)]
   const { half, height } = GLASS
@@ -150,13 +152,13 @@ function glass(g: Glass, x: number, y: number, scale: number, time: number): str
   }).join('')
   const water = `${surface}L${half} -5Q${half} 0 ${half - 5} 0H${5 - half}Q${-half} 0 ${-half} -5z`
   const ice = g.sides
-    .map((side, i) => fade(clamp((now - g.drops[i]) / 0.15), now >= g.drops[i] ? cube(cubes[i], side, width) : ''))
+    .map((side, i) => fade(clamp((now - g.drops[i]) / 0.15), now >= g.drops[i] ? cube(cubes[i], side, width, focus) : ''))
     .join('')
   const wall = half + 2.5
   return (
     `<g transform="translate(${n1(x)} ${n1(y)}) scale(${scale.toFixed(3)})">` +
-    area(water, COLOR.dim, 'fill-opacity="0.5"') +
-    (over > 0 ? area(water, COLOR.pink, `fill-opacity="${(0.6 * over).toFixed(2)}"`) : '') +
+    area(water, COLOR.dim, `fill-opacity="${mix(0.5, 0.1, focus).toFixed(2)}"`) +
+    (over > 0 ? area(water, COLOR.pink, `fill-opacity="${(mix(0.6, 0.16, focus) * over).toFixed(2)}"`) : '') +
     ice +
     line(surface, over > 0.5 ? COLOR.pink : COLOR.soft, width) +
     line(`M${-wall} ${-height}V-4Q${-wall} 3 ${4 - wall} 3H${wall - 4}Q${wall} 3 ${wall} -4V${-height}`, COLOR.soft, 1.5 * width) +
@@ -187,11 +189,15 @@ export function create(random: Random): Scene {
     const move = phase(time, CROWD, CROWD + 1.1)
     const alone = 1 - phase(time, CROWD, CROWD + 0.3)
     const crowd = phase(time, CROWD + 0.7, CROWD + 1.2)
+    const focus = phase(time, MESSAGE, MESSAGE + 1.1)
+    const beat = 0.05 * Math.sin(Math.PI * clamp((time - NAMED) / 0.9))
+    const small = LATER.scale + beat
+    const left = -38 * focus // to the middle, once the name of the line is gone
     const text = { anchor: 'middle' as const, color: COLOR.ink }
     let out = ''
     kinds.forEach((g, i) => {
       const seat = SEATS[FIRST_SEATS[i]]
-      out += glass(g, mix(FIRST.x[i], seat[0], move), mix(FIRST.y, seat[1], move), mix(FIRST.scale, LATER.scale, move), time)
+      out += glass(g, mix(FIRST.x[i], seat[0], move) + left, mix(FIRST.y, seat[1], move), mix(FIRST.scale, small, move), time, focus)
       out += fade(Math.min(alone, phase(time, g.start, g.start + 0.5)), label(FIRST.x[i], FIRST.y + 24, KINDS[i], text))
     })
     out += fade(alone, threshold(FIRST.y - GLASS.line * FIRST.scale, 158))
@@ -199,12 +205,16 @@ export function create(random: Random): Scene {
       out +
       fade(
         crowd,
-        mixed.map((g, i) => glass(g, SEATS[MIXED_SEATS[i]][0], SEATS[MIXED_SEATS[i]][1], LATER.scale, time)).join('') +
-          LATER.y.map((y) => threshold(y - GLASS.line * LATER.scale, 46)).join('')
+        mixed.map((g, i) => glass(g, SEATS[MIXED_SEATS[i]][0] + left, SEATS[MIXED_SEATS[i]][1], small, time, focus)).join('') +
+          fade(1 - focus, LATER.y.map((y) => threshold(y - GLASS.line * LATER.scale, 46)).join(''))
       ) +
       fade(
-        phase(time, NAMED, NAMED + 0.6),
+        phase(time, NAMED, NAMED + 0.6) * (1 - phase(time, MESSAGE - 0.4, MESSAGE)),
         label(278, 28, { en: "Eight people with Alzheimer's disease", ko: '알츠하이머병이 있는 8명' }, text)
+      ) +
+      fade(
+        phase(time, MESSAGE + 0.2, MESSAGE + 1),
+        label(240, 30, { en: 'One disease, a different genetic mix in each person', ko: '하나의 병, 사람마다 다른 유전적 조성' }, { ...text, extra: 'style="font-size:17px"' })
       )
     )
   }
@@ -217,7 +227,8 @@ export function create(random: Random): Scene {
       if (time < MEDIUM) return { en: 'One variant with a large effect can be enough', ko: '효과가 큰 변이 하나로 선을 넘는 경우' }
       if (time < SMALL) return { en: 'A few variants with medium effects add up', ko: '중간 효과의 변이 몇 개가 쌓여 넘는 경우' }
       if (time < CROWD) return { en: 'Many variants with small effects add up', ko: '작은 효과의 변이 여럿이 쌓여 넘는 경우' }
-      return { en: "The same Alzheimer's disease, with a different mix in each person", ko: '같은 알츠하이머병이어도 사람마다 다른 유전적 조성' }
+      if (time < MESSAGE) return { en: 'Different mixes of variants, and all of them pass the line', ko: '변이의 조합은 달라도 모두 선을 넘은 사람들' }
+      return { en: 'Why the study read whole genomes and many kinds of variant', ko: '유전체 전체를 읽고 여러 종류의 변이를 함께 본 까닭' }
     },
   }
 }
