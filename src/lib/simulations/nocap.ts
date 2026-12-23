@@ -4,10 +4,12 @@
  * Synthetic genes have features and a response row. A sigmoid model is fitted by gradient
  * descent to the few measured rows and then predicts a row for every other gene. K-means
  * groups the predicted rows, and a logistic regression trained on the known autism genes
- * scores the rest. The picture is one table: measured, completed, sorted, annotated.
+ * scores the rest. The marked autism genes are never among the measured rows. The two
+ * groups that hold most of them carry the names of clusters C9 and C10 of the paper.
  */
 import {
-  COLOR, HALO, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random,
+  type Scene,
 } from './core'
 
 const GENES = 44
@@ -96,13 +98,13 @@ function simulate(random: Random) {
   const predicted = features.map((f) => models.map((kept) => sigmoid(dot(kept[STOPS.length - 1], f))))
 
   const taken = range(GROUPS).map(() => 0)
-  const known = shuffle(range(GENES), random).filter((i) => taken[truth[i]]++ < KNOWN_PER_GROUP[truth[i]])
+  const known = shuffle(range(GENES), random).filter((i) => !measured.includes(i) && taken[truth[i]]++ < KNOWN_PER_GROUP[truth[i]])
   const group = kmeans(predicted, random)
   const inputs = predicted.map((r) => [1, ...r.map((v) => v - 0.4)])
   const weights = fit(inputs, range(GENES).map((i) => (known.includes(i) ? 1 : 0)), range(COLUMNS + 1).map(() => 0), [250], 0.5, 0.01)[0]
   const score = inputs.map((v) => sigmoid(dot(weights, v)))
   const candidates = range(GENES)
-    .filter((i) => !known.includes(i))
+    .filter((i) => !known.includes(i) && !measured.includes(i))
     .sort((a, b) => score[b] - score[a])
     .slice(0, CANDIDATES)
 
@@ -250,16 +252,18 @@ export function create(random: Random): Scene {
       `<g opacity="${quiet}">${paint(far, COLOR.ink)}</g>` +
       paint(near, COLOR.ink) +
       paint(marked, COLOR.pink) +
-      line(ticks, COLOR.soft, 3, `opacity="${(1 - phase(time, GROUP, GROUP + 0.5)).toFixed(2)}"`)
+      line(ticks, COLOR.soft, 3)
     )
   }
 
   function notes(time: number): string {
     let out = label(TABLE.left, 20, { en: 'Change in gene activity (bright: large)', ko: '유전자 활동의 변화 (밝을수록 큼)' })
     out += label(TABLE.left, 284, { en: 'Each row: cells with one gene altered', ko: '가로 한 줄: 유전자 하나를 바꾼 세포' })
-    const measuring = phase(time, 1.4, 1.9) * (1 - phase(time, GROUP, GROUP + 0.5))
-    if (measuring > 0)
-      out += `<g opacity="${measuring.toFixed(2)}">${line(`M22 280h.01`, COLOR.soft, 4)}${label(30, 284, { en: 'Measured gene', ko: '측정한 유전자' })}</g>`
+    const measuring = phase(time, 1.4, 1.9)
+    if (measuring > 0) {
+      const text = time < LEARN ? { en: 'Measured gene', ko: '측정한 유전자' } : { en: 'Gene used in training', ko: '학습에 쓴 유전자' }
+      out += `<g opacity="${measuring.toFixed(2)}">${line('M20 280h.01', COLOR.soft, 4)}${label(30, 284, text)}</g>`
+    }
 
     const dotX = TABLE.left - 7
     known.forEach((i, k) => {
@@ -277,17 +281,25 @@ export function create(random: Random): Scene {
     const x = TABLE.left - 17
     if (groups > 0) {
       const marks = spans.slice(0, 2).map(([a, b]) => `M${x + 4} ${n1(a)}h-4V${n1(b - 0.6)}h4`).join('')
-      const middle = (spans[0][0] + spans[1][1]) / 2
+      const name = (span: [number, number], first: Bilingual, second: Bilingual) => {
+        const middle = (span[0] + span[1]) / 2
+        const style = { anchor: 'end' as const, color: COLOR.ink }
+        return label(x - 8, middle - 3, first, style) + label(x - 8, middle + 13, second, style)
+      }
       out +=
         `<g opacity="${groups.toFixed(2)}">${line(marks, COLOR.soft, 1.1)}` +
-        label(x - 9, middle - 4, { en: 'Two groups rich in', ko: '자폐 유전자가' }, { anchor: 'end', color: COLOR.ink }) +
-        label(x - 9, middle + 14, { en: 'autism genes', ko: '많이 모인 두 그룹' }, { anchor: 'end', color: COLOR.ink }) +
+        name(spans[0], { en: 'Synaptic', ko: '시냅스' }, { en: 'signaling (C9)', ko: '신호전달 (C9)' }) +
+        name(spans[1], { en: 'Ubiquitin control in', ko: '초기 전구세포의' }, { en: 'early progenitors (C10)', ko: '유비퀴틴 조절 (C10)' }) +
         '</g>'
     }
     if (first > 0)
-      out += `<g opacity="${first.toFixed(2)}"><circle cx="20" cy="216" r="3.4" fill="${COLOR.pink}"/>${label(30, 220, { en: 'Known autism gene', ko: '알려진 자폐 유전자' })}</g>`
+      out +=
+        `<g opacity="${first.toFixed(2)}"><circle cx="20" cy="206" r="3.4" fill="${COLOR.pink}"/>` +
+        label(30, 210, { en: 'Known autism gene,', ko: '학습에 쓰지 않은' }) +
+        label(30, 226, { en: 'not used in training', ko: '자폐 유전자' }) +
+        '</g>'
     if (next > 0)
-      out += `<g opacity="${next.toFixed(2)}"><circle cx="20" cy="238" r="3" fill="none" stroke="${COLOR.ink}" stroke-width="1.3"/>${label(30, 242, { en: 'New candidate gene', ko: '새로운 후보 유전자' })}</g>`
+      out += `<g opacity="${next.toFixed(2)}"><circle cx="20" cy="249" r="3" fill="none" stroke="${COLOR.ink}" stroke-width="1.3"/>${label(30, 253, { en: 'New candidate gene', ko: '새로운 후보 유전자' })}</g>`
     return out
   }
 
@@ -296,13 +308,13 @@ export function create(random: Random): Scene {
     draw: (time) => table(time) + ball(time) + lesson(time) + notes(time),
     caption(time) {
       if (time < LEARN)
-        return { en: 'Measured responses of organoids, one altered gene at a time', ko: '뇌 오가노이드에서 유전자를 하나씩 바꾸며 측정한 세포의 반응' }
+        return { en: 'Organoids with one neurodevelopmental gene altered at a time', ko: '자폐 등 신경발달 관련 유전자를 하나씩 바꾼 뇌 오가노이드의 반응' }
       if (time < PREDICT) return { en: 'An AI model learning the measured responses', ko: '측정한 반응을 학습하는 AI 모델' }
       if (time < GROUP) return { en: 'Predicted responses for the genes that were not measured', ko: '측정하지 않은 유전자까지 예측한 반응' }
       if (time < AUTISM) return { en: 'Genes sorted into groups with similar responses', ko: '반응이 비슷한 유전자끼리 모은 그룹' }
       return {
-        en: 'Groups rich in known autism genes, and new candidates',
-        ko: '알려진 자폐 유전자가 많이 모인 그룹과 반응이 비슷한 새로운 후보',
+        en: 'Two groups rich in autism genes unseen in training',
+        ko: '학습에 쓰지 않은 자폐 유전자가 많이 모인 두 그룹과 새로운 후보',
       }
     },
   }
