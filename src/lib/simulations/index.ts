@@ -1,4 +1,5 @@
 import { seeded, type Scene } from './core'
+import { create as alzheimer } from './alzheimer'
 import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
@@ -22,6 +23,7 @@ const SIMULATIONS = {
   dosage,
   annq,
   familial,
+  alzheimer,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
