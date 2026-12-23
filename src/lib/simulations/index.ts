@@ -18,6 +18,7 @@ import { create as regulators } from './regulators'
 import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
 import { create as virtualcell } from './virtual-cell'
+import { create as vpa } from './vpa'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
 const SIMULATIONS = {
@@ -40,6 +41,7 @@ const SIMULATIONS = {
   tandemrepeat,
   cwas,
   anndna,
+  vpa,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
