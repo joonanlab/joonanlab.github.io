@@ -18,6 +18,7 @@ import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
 import { create as regulators } from './regulators'
+import { create as regvariants } from './regvariants'
 import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
 import { create as virtualcell } from './virtual-cell'
@@ -50,6 +51,7 @@ const SIMULATIONS = {
   igf2bp,
   ythdf,
   brainvar,
+  regvariants,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
