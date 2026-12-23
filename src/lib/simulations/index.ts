@@ -9,6 +9,7 @@ import { create as longread } from './longread'
 import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
+import { create as sexdiff } from './sexdiff'
 import { create as virtualcell } from './virtual-cell'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
@@ -24,6 +25,7 @@ const SIMULATIONS = {
   annq,
   familial,
   alzheimer,
+  sexdiff,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
