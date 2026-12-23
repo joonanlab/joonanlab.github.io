@@ -1,5 +1,6 @@
 import { seeded, type Scene } from './core'
 import { create as alzheimer } from './alzheimer'
+import { create as anndna } from './anndna'
 import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
@@ -36,6 +37,7 @@ const SIMULATIONS = {
   doubling,
   brainatlas,
   tandemrepeat,
+  anndna,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
