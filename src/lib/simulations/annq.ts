@@ -163,7 +163,7 @@ export function create(random: Random): Scene {
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-  const tint = ['#8a8a88', COLOR.ink]
+  const tint = [COLOR.dim, COLOR.ink]
   const TITLES: Bilingual[] = [
     { en: 'Normal cells', ko: '정상 세포' },
     { en: 'Cells with an altered gene', ko: '유전자를 바꾼 세포' },
@@ -175,7 +175,7 @@ export function create(random: Random): Scene {
 
   function map(time: number): string {
     const start = [FIRST, SECOND]
-    let out = atlas.map((cells) => dots(cells, 2.4, COLOR.dim, 'opacity="0.6"')).join('')
+    let out = atlas.map((cells) => dots(cells, 2.4, COLOR.dim, 'opacity="0.5"')).join('')
     // Every new cell of the two groups, then those beyond the limit in pink.
     const flagged = phase(time, FLAG, FLAG + 0.6)
     groups.forEach((cells, g) => {
