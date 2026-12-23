@@ -1,0 +1,16 @@
+{
+  "doi": "10.1186/s13073-026-01856-y",
+  "scene": "longread",
+  "title": "New DNA variants found with long reads",
+  "title_ko": "롱리드로 찾은 새로운 유전변이",
+  "question": "Can we find new DNA changes in the parts of the genome that are hard to read?",
+  "question_ko": "유전체에서 읽기 어려운 구간에 새로 생긴 변이도 찾을 수 있을까요?",
+  "body": [
+    "Every child is born with dozens of DNA changes that neither parent carries. Most are harmless, but some are linked to autism or rare diseases, so researchers read the genomes of parents and children side by side. Until now this has mostly been done with short reads, which means reading DNA in many short pieces. Where the same sequence repeats over and over, a short piece can fit many places and we cannot tell which one it came from. We used long reads instead, with pieces of about 14,000 to 18,000 letters. We read the genomes of 15 people in four Korean families with autistic children, in whom short reads had not found a clear cause.",
+    "Long reads can be used in two ways. They can be joined to each other to build a person's own genome (assembly), or each one can be matched to a reference genome that is already known (alignment). Assembly finds many changes even in repeated regions, but many of them are false. Alignment makes fewer mistakes but misses changes in difficult regions. We built A2Denovo, which takes candidates from assembly and then checks each one in the aligned reads of the parents and the child. In the seven children we studied, long reads found about 9% more new small changes than short reads. Of the changes seen only with long reads, 73% were in regions that are hard to read, such as repeats. A2Denovo then predicted 30 more. Some of the changes we found were in genes linked to autism, but we do not yet know what they do. In these four families we could not confirm any change as the cause of autism. The method gives future studies of autism and rare diseases a way to look at regions that used to be left out."
+  ],
+  "body_ko": [
+    "아이는 누구나 부모에게 없던 유전변이를 수십 개씩 가지고 태어납니다. 대부분은 해가 없지만 일부는 자폐나 희귀질환과 관련이 있습니다. 그래서 연구자들은 부모와 자녀의 유전체를 함께 읽고 비교합니다. 지금까지는 DNA를 짧은 조각으로 나누어 읽는 숏리드 방법을 주로 썼습니다. 그런데 같은 서열이 되풀이되는 구간에서는 짧은 조각이 여러 곳에 들어맞아 원래 자리를 알 수 없습니다. 우리는 DNA를 1만 4천~1만 8천 글자 정도의 긴 조각으로 읽는 롱리드 방법을 썼습니다. 이 방법으로 자폐인이 있는 한국인 네 가족 15명의 유전체를 읽었습니다. 앞서 숏리드로는 뚜렷한 원인을 찾지 못한 가족들입니다.",
+    "긴 조각은 두 가지 방법으로 분석합니다. 조립은 조각끼리 이어 맞춰 그 사람의 유전체를 새로 만드는 방법입니다. 정렬은 조각을 이미 알려진 표준 유전체에 하나씩 맞추어 보는 방법입니다. 조립은 반복 구간의 변이까지 많이 찾지만 그 가운데에는 잘못 찾은 변이도 많습니다. 정렬은 잘못 찾는 일이 적은 대신 어려운 구간의 변이를 놓칩니다. 우리가 만든 A2Denovo는 조립으로 후보를 찾고 정렬한 부모와 자녀의 조각에서 후보를 하나씩 확인합니다. 자녀 7명을 분석해 보니 롱리드는 새로 생긴 작은 변이를 숏리드보다 약 9% 더 많이 찾았습니다. 롱리드로만 찾은 변이의 73%는 반복 구간처럼 읽기 어려운 곳에 있었습니다. A2Denovo는 여기에 더해 30개를 새로 생긴 변이로 예측했습니다. 이렇게 찾은 변이 가운데 일부는 자폐 관련 유전자 안에 있지만 어떤 영향을 주는지는 아직 모릅니다. 네 가족에게서 자폐의 원인으로 확인한 변이는 없습니다. 이 방법을 쓰면 앞으로 자폐와 희귀질환 연구에서 그동안 제외했던 구간까지 살펴볼 수 있습니다."
+  ]
+}

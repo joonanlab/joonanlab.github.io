@@ -11,6 +11,7 @@ import {
   COLOR, HALO, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random,
   type Scene,
 } from './core'
+import { dot, fit, sigmoid, type Row } from './logistic'
 
 const GENES = 44
 const COLUMNS = 32
@@ -34,26 +35,7 @@ const AUTISM = 17.4
 const END = 21.4
 const FLIGHT = 0.8
 
-type Row = number[]
-const sigmoid = (v: number) => 1 / (1 + Math.exp(-v))
-const dot = (a: Row, b: Row) => a.reduce((s, v, i) => s + v * b[i], 0)
 const distance = (a: Row, b: Row) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0)
-
-/** Gradient descent for y = sigmoid(w x). Returns the weights at each kept step. */
-function fit(x: Row[], y: number[], start: Row, keep: number[], rate: number, ridge: number): Row[] {
-  const w = [...start]
-  const kept: Row[] = []
-  for (let step = 0; step <= keep[keep.length - 1]; step++) {
-    if (keep.includes(step)) kept.push([...w])
-    const slope = w.map((v) => ridge * v)
-    for (let i = 0; i < x.length; i++) {
-      const miss = (sigmoid(dot(w, x[i])) - y[i]) / x.length
-      for (let k = 0; k < w.length; k++) slope[k] += miss * x[i][k]
-    }
-    for (let k = 0; k < w.length; k++) w[k] -= rate * slope[k]
-  }
-  return kept
-}
 
 function kmeans(rows: Row[], random: Random): number[] {
   const centres = [rows[Math.floor(random() * rows.length)]]
