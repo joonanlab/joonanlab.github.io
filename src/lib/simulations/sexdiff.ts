@@ -217,7 +217,7 @@ export function create(random: Random): Scene {
       if (time < AUTISTIC) return { en: 'Hypothesis: a higher threshold in females, so fewer are autistic', ko: '가설: 문턱이 더 높아 자폐인이 더 적은 여성' }
       if (time < SIBLINGS) return { en: 'Autistic people only: new variants more common in females', ko: '자폐인만 모아 비교한 새 변이: 여성에게 더 많음' }
       if (time < ALL) return { en: 'Sisters: slightly more inherited variants, but milder traits', ko: '자폐가 없는 형제자매: 자매가 물려받은 변이는 조금 더 많고 자폐 특성은 더 약함' }
-      return { en: 'If females have a higher threshold (above the line: autistic people)', ko: '여성의 문턱이 더 높을 때 나타나는 남녀의 차이 (점선 위: 자폐인)' }
+      return { en: 'Higher threshold in females (above the line: autistic people)', ko: '여성의 문턱이 더 높을 때 나타나는 남녀의 차이 (점선 위: 자폐인)' }
     },
   }
 }
