@@ -17,6 +17,7 @@ import { create as lungcancer } from './lungcancer'
 import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
+import { create as promoterrisk } from './promoterrisk'
 import { create as regulators } from './regulators'
 import { create as regvariants } from './regvariants'
 import { create as sexdiff } from './sexdiff'
@@ -52,6 +53,7 @@ const SIMULATIONS = {
   ythdf,
   brainvar,
   regvariants,
+  promoterrisk,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
