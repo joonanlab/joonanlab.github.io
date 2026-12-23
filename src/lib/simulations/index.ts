@@ -4,6 +4,7 @@ import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
 import { create as dosage } from './dosage'
+import { create as doubling } from './doubling'
 import { create as familial } from './familial'
 import { create as longread } from './longread'
 import { create as lungcancer } from './lungcancer'
@@ -30,6 +31,7 @@ const SIMULATIONS = {
   sexdiff,
   lungcancer,
   regulators,
+  doubling,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
