@@ -1,223 +1,162 @@
 /**
- * Sex differences under a liability threshold, after Kim et al. (2024), Genome Medicine.
+ * The liability threshold model behind the study of Kim et al. (2024), Genome Medicine.
  *
- * Synthetic families have two children. Each child carries inherited variants, half of them
- * shared within the family on average, and sometimes a new variant that weighs as much as
- * several inherited ones. Both sexes draw from the same distributions. A child is autistic
- * when the sum reaches the threshold, and the only assumption about sex is that the threshold
- * is higher in females. Below the threshold, autistic traits are taken as the sum divided by
- * the threshold. The three comparisons at the bottom are counted in all simulated families:
- * new variants in autistic children, and inherited variants and traits in the brothers and
- * sisters without autism of an autistic child. The thresholds and rates are chosen for the
+ * Every simulated person carries many variants linked to autism, each with a small effect.
+ * Their sum is the position from left to right. Sums of many small effects make a bell
+ * curve, and males and females draw from the same one. People beyond the threshold are
+ * autistic. Both sexes start with the same threshold; then it moves to the right in females,
+ * which is the hypothesis. Fewer females lie beyond it, and those who do carry more variants
+ * on average. The dots are evenly spaced quantiles of the simulated people, and the curve is
+ * the normal curve with their mean and standard deviation. The thresholds are chosen for the
  * picture and are not estimates from the paper.
  */
 import {
-  COLOR, area, box, label, line, mean, mix, n1, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, dots, label, line, mean, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 
-const FAMILIES = 12000
-const INHERITED = 10
-const NEW_RATE = 0.08
-const NEW_WEIGHT = 5
-/** Male, then female. */
-const THRESHOLD = [14, 17]
-const TALLEST = 26
+const PEOPLE = 8000
+const VARIANTS = 60
+/** Dots in each curve. */
+const SHOWN = 280
 
-const PEOPLE = 26
-const PITCH = 7
-const UNIT = 5.6
-const BASE = 176
-const PANEL = [14, 285]
-const PANEL_WIDTH = PEOPLE * PITCH
-const CENTRE = 240
-const ROWS = [205, 238, 271]
-const METER = { drop: 6, h: 8, gap: 3, length: 190 }
+const CENTRE = 200
+/** One standard deviation, and the width of a column of dots. */
+const SD = 60
+const COLUMN = 7
+const STEP = 6.6
+const DOT = 2.75
+/** Base line of the curve: males, then females. */
+const BASE = [122, 238]
+const HEIGHT = 92
+/** Column of the threshold: the same in both sexes, then the higher one in females. */
+const LOW = 11
+const HIGH = 17
+const LEFT = 14
+const RIGHT = 466
 
 /** Start times in seconds. */
-const NEW = 4.2
-const LINES = 6.4
-const AUTISTIC = 10.4
-const SIBLINGS = 15.2
-const ALL = 20.6
-const END = 22.4
+const FALL = 0.5
+const DROPS = [0.4, 4]
+const CURVE = 4.8
+const LINES = 8
+const SHIFT = 11.8
+const AVERAGE = 16.4
+const END = 21
 
-interface Child {
-  sex: 0 | 1
-  inherited: number
-  added: boolean
-  total: number
-  autistic: boolean
+interface Dot {
+  column: number
+  level: number
+  start: number
 }
 
-/** Poisson draw (Knuth). */
-function poisson(rate: number, random: Random): number {
-  const stop = Math.exp(-rate)
-  let count = 0
-  for (let p = random(); p > stop; p *= random()) count++
-  return count
+const X = (column: number) => CENTRE + column * COLUMN
+
+/** Sums of many small effects, scaled to mean 0 and standard deviation 1. */
+function liabilities(effects: number[], random: Random): number[] {
+  const sums = range(PEOPLE).map(() => effects.reduce((sum, effect) => (random() < 0.3 ? sum + effect : sum), 0))
+  const centre = mean(sums)
+  const sd = Math.sqrt(mean(sums.map((v) => (v - centre) ** 2)))
+  return sums.map((v) => (v - centre) / sd).sort((a, b) => a - b)
 }
 
-function child(shared: number, random: Random): Child {
-  const sex = random() < 0.5 ? 0 : 1
-  const added = random() < NEW_RATE
-  const inherited = shared + poisson(INHERITED / 2, random)
-  const total = inherited + (added ? NEW_WEIGHT : 0)
-  return { sex, inherited, added, total, autistic: total >= THRESHOLD[sex] }
-}
+const fade = (opacity: number, markup: string) =>
+  opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-const share = (list: Child[], test: (c: Child) => boolean) => list.filter(test).length / list.length
+/** Height of the curve above its base line. */
+const density = (x: number) =>
+  ((SHOWN * COLUMN * STEP) / (SD * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * ((x - CENTRE) / SD) ** 2)
 
-/** People for one panel, drawn again until they look like the whole group they come from. */
-function sample(group: Child[], random: Random): Child[] {
-  const fits = group.filter((c) => c.total <= TALLEST)
-  let best: Child[] = []
-  let least = Infinity
-  for (let i = 0; i < 60; i++) {
-    const drawn = range(PEOPLE).map(() => fits[Math.floor(random() * fits.length)])
-    const miss =
-      Math.abs(share(drawn, (c) => c.autistic) - share(group, (c) => c.autistic)) +
-      Math.abs(share(drawn, (c) => c.added) - share(group, (c) => c.added)) +
-      Math.abs(mean(drawn.map((c) => c.inherited)) - mean(group.map((c) => c.inherited))) / INHERITED
-    if (miss < least) [best, least] = [drawn, miss]
-  }
-  return best
+const curve = (base: number, from: number, to: number) => {
+  const steps = Math.max(1, Math.ceil((to - from) / 5))
+  return range(steps + 1)
+    .map((i) => mix(from, to, i / steps))
+    .map((x, i) => `${i ? 'L' : 'M'}${n1(x)} ${n1(base - density(x))}`)
+    .join('')
 }
 
 export function create(random: Random): Scene {
-  const families = range(FAMILIES).map(() => {
-    const shared = poisson(INHERITED / 2, random)
-    return [child(shared, random), child(shared, random)]
+  const effects = range(VARIANTS).map(() => 0.5 + random())
+  const groups = [0, 1].map((): Dot[] => {
+    const people = liabilities(effects, random)
+    const levels = new Map<number, number>()
+    const shown = range(SHOWN).map((i) => people[Math.floor(((i + 0.5) / SHOWN) * PEOPLE)])
+    return shuffle(shown, random).map((value, i) => {
+      const column = Math.floor((value * SD) / COLUMN)
+      const level = levels.get(column) ?? 0
+      levels.set(column, level + 1)
+      return { column, level, start: mix(DROPS[0], DROPS[1], i / SHOWN) }
+    })
   })
-  const everyone = families.flat()
-  const autistic = everyone.filter((c) => c.autistic)
-  const siblings = families.filter(([a, b]) => a.autistic !== b.autistic).map(([a, b]) => (a.autistic ? b : a))
-  const bySex = (list: Child[]) => [0, 1].map((sex) => list.filter((c) => c.sex === sex))
+  /** Mean position of the autistic people at the end. */
+  const averages = groups.map((group, sex) =>
+    mean(group.filter((d) => d.column >= (sex ? HIGH : LOW)).map((d) => X(d.column + 0.5)))
+  )
 
-  const crowds = [everyone, autistic, siblings].map((list) => bySex(list).map((group) => sample(group, random)))
-  const meters = [
-    { values: bySex(autistic).map((g) => share(g, (c) => c.added)), full: 0.6, color: COLOR.ink, from: AUTISTIC + 1.6 },
-    { values: bySex(siblings).map((g) => mean(g.map((c) => c.inherited))), full: 13, color: COLOR.dim, from: SIBLINGS + 1.4 },
-    { values: bySex(siblings).map((g) => mean(g.map((c) => c.total / THRESHOLD[c.sex]))), full: 1, color: COLOR.pink, from: SIBLINGS + 3 },
-  ]
-  const names: Bilingual[] = [
-    { en: 'New variant, among autistic people', ko: '자폐인 가운데 새 변이가 있는 비율' },
-    { en: 'Inherited variants, siblings without autism', ko: '자폐가 없는 형제자매의 물려받은 변이' },
-    { en: 'Autistic traits, siblings without autism', ko: '자폐가 없는 형제자매의 자폐 특성' },
-  ]
-  const headings: Bilingual[][] = [
-    [{ en: 'Males', ko: '남성' }, { en: 'Females', ko: '여성' }],
-    [{ en: 'Autistic males', ko: '자폐인 남성' }, { en: 'Autistic females', ko: '자폐인 여성' }],
-    [{ en: 'Brothers without autism', ko: '자폐가 없는 형제' }, { en: 'Sisters without autism', ko: '자폐가 없는 자매' }],
-  ]
+  const names: Bilingual[] = [{ en: 'Males', ko: '남성' }, { en: 'Females', ko: '여성' }]
 
-  const fade = (opacity: number, markup: string) =>
-    opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-
-  /** One group in both panels. `rise` stacks the inherited variants, `land` drops the new ones. */
-  function crowd(which: number, rise: number, land: number, tint: number): string {
-    let grey = ''
-    let pink = ''
-    let white = ''
-    crowds[which].forEach((people, sex) =>
-      people.forEach((c, i) => {
-        const x = PANEL[sex] + i * PITCH
-        const shown = Math.min(c.inherited, Math.floor(rise * (TALLEST - 4)))
-        let blocks = ''
-        for (let k = 0; k < shown; k++) blocks += box(x, BASE - (k + 1) * UNIT, PITCH - 1.6, UNIT - 1.2)
-        if (c.autistic) pink += blocks
-        else grey += blocks
-        if (c.added && land > 0) {
-          const top = BASE - c.total * UNIT
-          white += box(x, mix(26, top, land), PITCH - 1.6, NEW_WEIGHT * UNIT - 1.2)
-        }
-      })
-    )
+  function row(sex: number, time: number): string {
+    const base = BASE[sex]
+    const cut = X(mix(LOW, sex ? HIGH : LOW, phase(time, SHIFT, SHIFT + 1.6)))
+    const tint = phase(time, LINES + 0.7, LINES + 1.3)
+    const drawn = phase(time, CURVE, CURVE + 1.2)
+    const marked = phase(time, AVERAGE, AVERAGE + 0.6)
+    const below: Array<[number, number]> = []
+    const beyond: Array<[number, number]> = []
+    for (const { column, level, start } of groups[sex]) {
+      if (time < start) continue
+      const x = X(column + 0.5)
+      const y = base - 1 - (level + 0.5) * STEP
+      const t = Math.min(1, (time - start) / FALL)
+      const at: [number, number] = [x, mix(base - HEIGHT, y, t * t)]
+      if (x > cut) beyond.push(at)
+      else below.push(at)
+    }
+    const top = base - 60
+    const tail = `${curve(base, cut, RIGHT - 40)}L${RIGHT - 40} ${base}L${n1(cut)} ${base}z`
     return (
-      area(grey, COLOR.dim) +
-      (tint < 1 ? area(pink, COLOR.dim) : '') +
-      fade(tint, area(pink, COLOR.pink)) +
-      fade(Math.min(1, land * 4), area(white, COLOR.ink))
+      label(LEFT, base - 28, names[sex], { color: COLOR.ink }) +
+      line(`M${LEFT} ${base}H${RIGHT}`, COLOR.dim) +
+      fade(tint * 0.25, area(tail, COLOR.pink)) +
+      dots(below, DOT, COLOR.dim) +
+      (tint < 1 ? dots(beyond, DOT, COLOR.dim) : '') +
+      fade(tint, dots(beyond, DOT, COLOR.pink)) +
+      (drawn > 0 ? line(curve(base, 14, mix(14, RIGHT - 40, drawn)), COLOR.ink, 1.6) : '') +
+      // The old position of the threshold, and the move away from it.
+      (sex ? fade(phase(time, SHIFT, SHIFT + 0.4), line(`M${X(LOW)} ${base}V${top}`, COLOR.soft, 1, 'stroke-dasharray="1 4"')) : '') +
+      (sex ? fade(phase(time, SHIFT + 1, SHIFT + 1.6), line(arrow([X(LOW) + 4, top + 5], [X(HIGH) - 5, top + 5], 5), COLOR.ink, 1.4)) : '') +
+      fade(
+        phase(time, LINES, LINES + 0.6),
+        line(`M${n1(cut)} ${base}V${top}`, COLOR.ink, 1.8, 'stroke-dasharray="5 4"') +
+          label(cut, top - 6, { en: 'Threshold', ko: '문턱' }, { anchor: 'middle', color: COLOR.ink, extra: HALO })
+      ) +
+      fade(tint, label(X(HIGH) + 24, base - 25, { en: 'Autistic people', ko: '자폐인' }, { color: COLOR.pink })) +
+      fade(
+        marked,
+        area(`M${n1(averages[sex])} ${base + 3}l6 10h-12z`, COLOR.pink) +
+          label(averages[sex] + 11, base + 14, { en: 'Autistic average', ko: '자폐인의 평균' }, { color: COLOR.pink })
+      )
     )
   }
 
-  function thresholds(time: number): string {
-    const drawn = phase(time, LINES, LINES + 0.8)
-    if (drawn <= 0) return ''
-    const y = THRESHOLD.map((t) => BASE - (t - 0.5) * UNIT)
-    const reach = (PANEL_WIDTH + 12) * drawn
-    const left = `M${PANEL[0] - 6} ${n1(y[0])}h${n1(reach)}`
-    const right = `M${PANEL[1] + PANEL_WIDTH + 4} ${n1(y[1])}h${n1(-reach)}`
+  function axis(): string {
+    const y = 279
     return (
-      line(left + right, COLOR.bg, 4) +
-      line(left + right, COLOR.ink, 1.4, 'stroke-dasharray="4 3"') +
-      fade(phase(time, LINES + 0.5, LINES + 1), label(CENTRE, (y[0] + y[1]) / 2 + 4, { en: 'Threshold', ko: '문턱' }, { anchor: 'middle', color: COLOR.ink }))
-    )
-  }
-
-  function legend(time: number): string {
-    const leaving = 1 - phase(time, AUTISTIC + 0.9, AUTISTIC + 1.3)
-    const item = (y: number, color: string, text: Bilingual) => area(box(PANEL[0], y - 9, 9, 9), color) + label(PANEL[0] + 16, y, text)
-    return fade(
-      leaving,
-      item(207, COLOR.dim, { en: 'Inherited variants, each with a small effect', ko: '물려받은 변이 (하나하나의 영향은 작음)' }) +
-        fade(phase(time, NEW, NEW + 0.5), item(231, COLOR.ink, { en: 'New variant that disrupts a gene', ko: '유전자를 망가뜨리는 새 변이' })) +
-        fade(phase(time, LINES + 1.2, LINES + 1.7), item(255, COLOR.pink, { en: 'Autistic: above the threshold', ko: '문턱을 넘은 자폐인' }))
-    )
-  }
-
-  function meter(time: number): string {
-    return meters
-      .map(({ values, full, color, from }, row) => {
-        const grown = phase(time, from + 0.2, from + 1.1)
-        const y = ROWS[row] + METER.drop
-        const [male, female] = values.map((v) => (METER.length * grown * v) / full)
-        return fade(
-          phase(time, from, from + 0.4),
-          label(CENTRE, ROWS[row], names[row], { anchor: 'middle' }) +
-            area(box(CENTRE - METER.gap - male, y, male, METER.h) + box(CENTRE + METER.gap, y, female, METER.h), color)
-        )
-      })
-      .join('')
-  }
-
-  function draw(time: number): string {
-    const toAutistic = phase(time, AUTISTIC, AUTISTIC + 0.8)
-    const toSiblings = phase(time, SIBLINGS, SIBLINGS + 0.8)
-    const toAll = phase(time, ALL, ALL + 0.8)
-    const tint = phase(time, LINES + 0.8, LINES + 1.6)
-    // Each group fades out before the next one fades in.
-    const weight = [
-      Math.max(1 - 2 * toAutistic, 2 * toAll - 1),
-      Math.min(2 * toAutistic - 1, 1 - 2 * toSiblings),
-      Math.min(2 * toSiblings - 1, 1 - 2 * toAll),
-    ]
-    return (
-      weight
-        .map((w, g) =>
-          fade(
-            w,
-            crowd(g, g ? 1 : phase(time, 0.2, NEW - 0.6), g ? 1 : phase(time, NEW, NEW + 1.2), g ? 1 : tint) +
-              headings[g].map((h, sex) => label(PANEL[sex] + PANEL_WIDTH / 2, 16, h, { anchor: 'middle', color: COLOR.ink })).join('')
-          )
-        )
-        .join('') +
-      line(`M${PANEL[0] - 6} ${BASE + 1}h${PANEL_WIDTH + 10}M${PANEL[1] - 6} ${BASE + 1}h${PANEL_WIDTH + 10}`, COLOR.dim) +
-      thresholds(time) +
-      legend(time) +
-      meter(time)
+      line(arrow([LEFT + 4, y - 13], [RIGHT, y - 13], 5), COLOR.soft, 1) +
+      label(LEFT, y + 5, { en: 'Fewer', ko: '적음' }) +
+      label((LEFT + RIGHT) / 2, y + 5, { en: 'Variants linked to autism', ko: '자폐 관련 유전변이' }, { anchor: 'middle' }) +
+      label(RIGHT, y + 5, { en: 'More', ko: '많음' }, { anchor: 'end' })
     )
   }
 
   return {
     seconds: END,
-    draw,
+    draw: (time) => row(0, time) + row(1, time) + axis(),
     caption(time) {
-      if (time < NEW) return { en: 'Variants linked to autism in each person (one bar: one person)', ko: '사람마다 다른 자폐 관련 유전변이의 양 (막대 하나: 한 사람)' }
-      if (time < LINES) return { en: 'New variants, absent from both parents, in a few people', ko: '일부 사람에게만 있는, 부모에게 없던 새 변이' }
-      if (time < AUTISTIC) return { en: 'Hypothesis: a higher threshold in females, so fewer are autistic', ko: '가설: 문턱이 더 높아 자폐인이 더 적은 여성' }
-      if (time < SIBLINGS) return { en: 'Autistic people only: new variants more common in females', ko: '자폐인만 모아 비교한 새 변이: 여성에게 더 많음' }
-      if (time < ALL) return { en: 'Sisters: slightly more inherited variants, but milder traits', ko: '자폐가 없는 형제자매: 자매가 물려받은 변이는 조금 더 많고 자폐 특성은 더 약함' }
-      return { en: 'Higher threshold in females (above the line: autistic people)', ko: '여성의 문턱이 더 높을 때 나타나는 남녀의 차이 (점선 위: 자폐인)' }
+      if (time < CURVE) return { en: 'Each dot is one person: further right, more variants', ko: '점 하나는 한 사람입니다. 변이가 많을수록 오른쪽에 놓입니다' }
+      if (time < LINES) return { en: 'Most people are in the middle, which makes a bell curve', ko: '대부분은 가운데에 모여 종 모양의 곡선을 이룹니다' }
+      if (time < SHIFT) return { en: 'Autism appears in people beyond the threshold', ko: '변이가 많아 문턱을 넘으면 자폐가 나타납니다' }
+      if (time < AVERAGE) return { en: 'Hypothesis: a higher threshold in females, so fewer autistic', ko: '가설: 여성은 문턱이 더 높아 자폐인이 더 적습니다' }
+      return { en: 'If so, autistic females should carry more variants on average', ko: '이 가설이 맞다면 자폐인 여성은 평균적으로 변이가 더 많아야 합니다' }
     },
   }
 }
