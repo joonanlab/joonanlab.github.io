@@ -214,10 +214,10 @@ export function create(random: Random): Scene {
     caption(time) {
       if (time < NEW) return { en: 'Variants linked to autism in each person (one bar: one person)', ko: '사람마다 다른 자폐 관련 유전변이의 양 (막대 하나: 한 사람)' }
       if (time < LINES) return { en: 'New variants, absent from both parents, in a few people', ko: '일부 사람에게만 있는, 부모에게 없던 새 변이' }
-      if (time < AUTISTIC) return { en: 'The hypothesis: a higher threshold in females, so fewer are autistic', ko: '가설: 문턱이 더 높아 자폐인이 더 적은 여성' }
+      if (time < AUTISTIC) return { en: 'Hypothesis: a higher threshold in females, so fewer are autistic', ko: '가설: 문턱이 더 높아 자폐인이 더 적은 여성' }
       if (time < SIBLINGS) return { en: 'Autistic people only: new variants more common in females', ko: '자폐인만 모아 비교한 새 변이: 여성에게 더 많음' }
-      if (time < ALL) return { en: 'Siblings without autism: sisters with slightly more inherited variants and milder traits', ko: '자폐가 없는 형제자매: 자매가 물려받은 변이는 조금 더 많고 자폐 특성은 더 약함' }
-      return { en: 'What a higher threshold in females would lead to (pink bars at the top: autistic people)', ko: '여성의 문턱이 더 높을 때 나타나는 남녀의 차이 (위쪽 분홍 막대: 자폐인)' }
+      if (time < ALL) return { en: 'Sisters: slightly more inherited variants, but milder traits', ko: '자폐가 없는 형제자매: 자매가 물려받은 변이는 조금 더 많고 자폐 특성은 더 약함' }
+      return { en: 'If females have a higher threshold (top, in pink: autistic people)', ko: '여성의 문턱이 더 높을 때 나타나는 남녀의 차이 (위쪽 분홍 막대: 자폐인)' }
     },
   }
 }
