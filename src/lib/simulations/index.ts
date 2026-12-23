@@ -15,6 +15,7 @@ import { create as noncoding } from './noncoding'
 import { create as regulators } from './regulators'
 import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
+import { create as als } from './als'
 import { create as virtualcell } from './virtual-cell'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
@@ -36,6 +37,7 @@ const SIMULATIONS = {
   doubling,
   brainatlas,
   tandemrepeat,
+  als,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
