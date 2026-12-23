@@ -3,12 +3,13 @@
  *
  * Cells are points on a map of cell states. A softmax classifier is fitted by gradient
  * descent to reference cells of three known types and gives every new cell a probability for
- * each type. Cells with an altered gene start as type A, and some of them drift towards the
- * other types without forming a group of their own. As in the paper, four features of the
- * probabilities (highest value, gap to the second, their ratio, entropy) are turned into an
- * out-of-reference score: the squared Mahalanobis distance from normal cells of the same
- * name, with the covariance shrunk by 0.1 towards its diagonal. The dashed line is the 90th
- * percentile of the normal cells. Only cells named type A are shown.
+ * each type. The types follow the Fezf2 case study: SCPN, CThPN and CPN. Cells missing the gene
+ * start as SCPN, and some of them drift towards the other two without forming a group of their
+ * own. As in the paper, four features of the probabilities (highest value, gap to the second,
+ * their ratio, entropy) are turned into an out-of-reference score: the squared Mahalanobis
+ * distance from normal cells of the same name, with the covariance shrunk by 0.1 towards its
+ * diagonal. The dashed line is the 90th percentile of the normal cells. Only cells named SCPN
+ * are shown.
  */
 import {
   COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, type Bilingual, type Random,
@@ -18,20 +19,21 @@ import {
 type Point = [number, number]
 interface Cell { at: Point; p: number[]; score: number }
 
-const TYPES = ['A', 'B', 'C']
+/** Neuron types of the Fezf2 case study, named as in the paper. */
+const TYPES = ['SCPN', 'CThPN', 'CPN']
 const CENTERS: Point[] = [[84, 196], [186, 92], [196, 228]]
-const NAMES: Point[] = [[70, 250], [186, 44], [196, 278]]
+const NAMES: Point[] = [[84, 250], [186, 44], [196, 278]]
 const SPREAD = 13
 const ATLAS = 46
 const CELLS = 44
-/** Share of altered cells that drift, and how far they go towards another type. */
+/** Share of cells missing the gene that drift, and how far they go towards another type. */
 const DRIFTING = 0.62
 const DRIFT = [0.2, 0.52]
 const SHRINK = 0.1
 const NORMAL_BELOW = 0.9
 
 const PANEL = { left: 270, right: 466 }
-const BAR = { left: 290, right: 428, h: 9, row: 17 }
+const BAR = { left: 324, right: 428, h: 9, row: 17 }
 const BLOCK = [52, 164]
 const PLOT = { line: 338, base: [138, 236], r: 2.7, height: 58 }
 
@@ -94,7 +96,7 @@ function simulate(random: Random) {
     weights.forEach((w, t) => w.forEach((_, i) => (w[i] -= 0.9 * slope[t][i])))
   }
 
-  /** New cells that get the name of type A. */
+  /** New cells that get the name SCPN. */
   const sample = (draw: () => Point) => {
     const out: Cell[] = []
     while (out.length < CELLS) {
@@ -105,7 +107,7 @@ function simulate(random: Random) {
     return out
   }
   const normals = sample(() => around(CENTERS[0]))
-  const altered = sample(() => {
+  const missing = sample(() => {
     const at = around(CENTERS[0])
     if (random() > DRIFTING) return at
     const goal = CENTERS[random() < 0.5 ? 1 : 2]
@@ -121,24 +123,24 @@ function simulate(random: Random) {
       return i === j ? value + 1e-9 : (1 - SHRINK) * value
     })
   )
-  for (const cell of [...normals, ...altered]) {
+  for (const cell of [...normals, ...missing]) {
     const off = features(cell.p).map((v, i) => v - center[i])
     cell.score = solve(covariance, off).reduce((s, v, i) => s + v * off[i], 0)
   }
   const limit = normals.map((c) => c.score).sort((a, b) => a - b)[Math.ceil(NORMAL_BELOW * CELLS) - 1]
-  return { atlas, normals, altered, limit }
+  return { atlas, normals, missing, limit }
 }
 
 export function create(random: Random): Scene {
-  const { atlas, normals, altered, limit } = simulate(random)
-  const groups = [normals, altered]
+  const { atlas, normals, missing, limit } = simulate(random)
+  const groups = [normals, missing]
   const above = (c: Cell) => c.score > limit
 
-  // One example of each group: a clear normal cell, and a changed cell that is still named A.
+  // One example of each group: a clear normal cell, and a changed cell that still gets the same name.
   const closest = (cells: Cell[], p: number) => cells.reduce((a, b) => (Math.abs(b.p[0] - p) < Math.abs(a.p[0] - p) ? b : a))
   const example = [
     closest(normals, 0.96),
-    closest(altered, 0.52),
+    closest(missing, 0.52),
   ]
 
   // Dots pile up from the base line at their score, on a log scale centred on the limit.
@@ -166,11 +168,11 @@ export function create(random: Random): Scene {
   const tint = [COLOR.dim, COLOR.ink]
   const TITLES: Bilingual[] = [
     { en: 'Normal cells', ko: '정상 세포' },
-    { en: 'Cells with an altered gene', ko: '유전자를 바꾼 세포' },
+    { en: 'Cells missing one gene', ko: '유전자 하나가 없는 세포' },
   ]
   const ONE: Bilingual[] = [
     { en: 'Normal cell', ko: '정상 세포' },
-    { en: 'Cell with an altered gene', ko: '유전자를 바꾼 세포' },
+    { en: 'Cell missing one gene', ko: '유전자 하나가 없는 세포' },
   ]
 
   function map(time: number): string {
@@ -211,9 +213,9 @@ export function create(random: Random): Scene {
           .join('')
       )
     TYPES.forEach((t, i) => {
-      out += label(NAMES[i][0], NAMES[i][1], { en: `Type ${t}`, ko: `${t}형` }, { anchor: 'middle', color: COLOR.ink, extra: HALO })
+      out += label(NAMES[i][0], NAMES[i][1], t, { anchor: 'middle', color: COLOR.ink, extra: HALO })
     })
-    return out + label(16, 20, { en: 'Map of cells (closer: more alike)', ko: '세포 지도 (가까울수록 비슷한 세포)' })
+    return out + label(16, 20, { en: 'Each dot is a cell (closer: more alike)', ko: '점 하나가 세포 하나 (가까울수록 비슷)' })
   }
 
   /** The probabilities of the two example cells. */
@@ -246,7 +248,7 @@ export function create(random: Random): Scene {
         `<circle cx="${PANEL.left + 5}" cy="${top - 4}" r="4.5" fill="${tint[g]}"/>` +
           label(PANEL.left + 16, top, ONE[g], { color: COLOR.ink }) +
           fade(1 - 0.65 * named, rows) +
-          fade(named, label(PANEL.left, top + 80, { en: 'Name given: type A', ko: '붙은 이름: A형' }, { color: COLOR.ink }))
+          fade(named, label(PANEL.left, top + 80, { en: 'Name given: SCPN', ko: '붙은 이름: SCPN' }, { color: COLOR.ink }))
       )
     })
     return fade(shown, out)
@@ -297,13 +299,13 @@ export function create(random: Random): Scene {
     seconds: END,
     draw: (time) => map(time) + bars(time) + scores(time),
     caption(time) {
-      if (time < FIRST) return { en: 'An atlas of cells whose types are already known', ko: '종류가 이미 알려진 세포들의 지도' }
-      if (time < SECOND) return { en: 'A normal cell that clearly matches type A', ko: 'A형이 분명한 정상 세포' }
-      if (time < NAMED) return { en: 'A cell with an altered gene that matches more than one type', ko: '유전자가 바뀌어 두 종류 이상과 비슷해진 세포' }
-      if (time < MANY) return { en: 'The same name for both cells, although one has changed', ko: '달라진 세포에도 똑같이 붙는 A형이라는 이름' }
-      if (time < SCORE) return { en: 'Many cells named type A, with no new group on the map', ko: '모두 A형으로 불리며 새로운 무리를 이루지 않는 세포들' }
+      if (time < FIRST) return { en: 'A map of neurons whose types are already known', ko: '종류가 이미 알려진 신경세포들의 지도' }
+      if (time < SECOND) return { en: 'A normal cell that clearly matches SCPN', ko: 'SCPN이 분명한 정상 세포' }
+      if (time < NAMED) return { en: 'A cell missing one gene that matches more than one type', ko: '유전자 하나가 없어서 두 종류 이상과 비슷해진 세포' }
+      if (time < MANY) return { en: 'The name SCPN for both cells, although one has changed', ko: '달라진 세포에도 똑같이 붙는 SCPN이라는 이름' }
+      if (time < SCORE) return { en: 'Many cells named SCPN, with no new group on the map', ko: '모두 SCPN으로 불리며 새로운 무리를 이루지 않는 세포들' }
       if (time < FLAG) return { en: 'AnnQ: a score from the probabilities of each cell', ko: 'AnnQ: 세포마다 확률로 계산한 점수' }
-      return { en: 'High scores in many altered cells, not visible from their names', ko: '이름만으로는 드러나지 않던 유전자 변경 세포의 높은 점수' }
+      return { en: 'Many high scores in cells missing one gene', ko: '유전자 하나가 없는 세포에서 많이 나온 높은 점수' }
     },
   }
 }
