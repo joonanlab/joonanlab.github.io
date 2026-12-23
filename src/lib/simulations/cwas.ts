@@ -145,7 +145,7 @@ function simulate({ region: target, mark, share }: Condition, random: Random) {
   const above = drawn.filter((v) => v.isCase).length / drawn.length
   const clear =
     Math.abs(above - share) < 0.07 &&
-    keep.every((key) => last[key].p < threshold - 0.15) &&
+    frames.every((frame) => keep.every((key) => frame[key].p < threshold - 0.15)) &&
     last[id(target + 1, 1, 0, 0)].p > 2.5 &&
     own.filter((key) => last[key].rr > 0).length >= 0.9 * own.length
   return { frames, shown, keep, marked, threshold, clear }
@@ -154,7 +154,7 @@ function simulate({ region: target, mark, share }: Condition, random: Random) {
 export function create(random: Random): Scene {
   const parts = CONDITIONS.map((condition) => {
     let sim = simulate(condition, random)
-    // Draw again when chance hides the excess or lifts a single group over the threshold.
+    // Draw again when chance hides the excess or, at any moment, lifts a single group over the threshold.
     while (!sim.clear) sim = simulate(condition, random)
     const [from, to] = condition.mark
     const peaks = [[0.05, 0.02], [0.36, 0.03], [0.5, 0.018], [0.585, 0.016], [0.67, 0.02], [0.745, 0.016], [0.95, 0.02]]
