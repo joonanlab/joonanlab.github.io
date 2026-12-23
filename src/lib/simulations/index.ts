@@ -10,6 +10,7 @@ import { create as dosage } from './dosage'
 import { create as doubling } from './doubling'
 import { create as familial } from './familial'
 import { create as genepairs } from './genepairs'
+import { create as igf2bp } from './igf2bp'
 import { create as longread } from './longread'
 import { create as lungcancer } from './lungcancer'
 import { create as multiomics } from './multiomics'
@@ -44,6 +45,7 @@ const SIMULATIONS = {
   anndna,
   vpa,
   genepairs,
+  igf2bp,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
