@@ -3,6 +3,7 @@ import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
 import { create as dosage } from './dosage'
+import { create as familial } from './familial'
 import { create as longread } from './longread'
 import { create as multiomics } from './multiomics'
 import { create as nocap } from './nocap'
@@ -10,7 +11,18 @@ import { create as noncoding } from './noncoding'
 import { create as virtualcell } from './virtual-cell'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
-const SIMULATIONS = { virtualcell, noncoding, autism, multiomics, nocap, longread, annflux, dosage, annq }
+const SIMULATIONS = {
+  virtualcell,
+  noncoding,
+  autism,
+  multiomics,
+  nocap,
+  longread,
+  annflux,
+  dosage,
+  annq,
+  familial,
+}
 
 export type SceneId = keyof typeof SIMULATIONS
 
