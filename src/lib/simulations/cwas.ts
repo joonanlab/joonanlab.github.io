@@ -1,411 +1,258 @@
 /**
- * Category-wide association of rare variants outside genes, after CWAS-Plus (Kim et al., 2024).
+ * Rare variants outside genes in autism and in Alzheimer's disease, after CWAS-Plus (Kim et al., 2024).
  *
- * Synthetic new variants of autistic children and siblings are sorted into groups by two of the
- * features that CWAS-Plus combines: what the DNA at the variant does (columns) and which cell type
- * uses the gene nearby (rows). The names come from Fig. 3 of the paper. Each group is compared
- * between the children with a binomial test. As in the paper, no group passes the threshold for
- * all tests together, so the groups with P < 0.05 are counted instead, and the labels of the
- * children are shuffled many times to see how many such groups chance alone gives (burden shift
- * analysis). The excess is put into the rows of MGE-derived cells and astrocytes and, weaker, into
- * conserved DNA. Its size is not an estimate from the paper.
+ * This is the picture of the noncoding genome on the projects page, drawn once for each of the two
+ * conditions of the paper. Synthetic variants of two sets of people fall around a gene and are
+ * sorted into groups (genomic region x annotation x cell type x gene set). The relative risk and
+ * the two-sided binomial P-value of every group are computed again as variants arrive. The
+ * excess is put where the paper found it: for autism in conserved DNA between genes, and for
+ * Alzheimer's disease in microglia regulatory elements of 3' UTRs. As in the paper, no single group
+ * passes the threshold for all groups together. The size of the excess is not an estimate from the
+ * paper.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, dots, label, line, mix, n1, phase, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { binomialP } from './noncoding'
 
-const same = (name: string): Bilingual => ({ en: name, ko: name })
-const site = (name: string): Bilingual => ({ en: `${name} binding site`, ko: `${name} 결합 부위` })
-const FUNCTIONS: Array<{ name: Bilingual; long: Bilingual }> = [
-  { name: same('Enhancer'), long: { en: 'Fetal brain enhancer', ko: '태아 뇌의 enhancer' } },
-  { name: same('TBR1'), long: site('TBR1') },
-  { name: same('BCL11A'), long: site('BCL11A') },
-  { name: same('ARID1B'), long: site('ARID1B') },
-  { name: same('TCF7L2'), long: site('TCF7L2') },
-  { name: { en: 'Conserved', ko: '보존된 DNA' }, long: { en: 'Conserved DNA', ko: '진화에서 보존된 DNA' } },
+const VARIANTS = 4200
+const FRAMES = 30
+/** One variant in this many is drawn on the DNA, and more of those at the marked place. */
+const DRAWN = 46
+const DRAWN_MARKED = 17
+
+/** Places on the drawn DNA, from 0 to 1, and the share of the variants in each region. */
+const REGIONS = [
+  { share: 0.25, spans: [[0.02, 0.27]] }, // between genes
+  { share: 0.15, spans: [[0.31, 0.4]] }, // promoter
+  { share: 0.32, spans: [[0.45, 0.56], [0.61, 0.72]] }, // intron
+  { share: 0.14, spans: [[0.77, 0.9]] }, // 3' UTR
+  { share: 0.14, spans: [[0.93, 0.99]] }, // after the gene
 ]
-const CELLS = ['MGE-derived', 'CGE-derived', 'Layer 2/3', 'Layer 4', 'Astrocyte', 'OL', 'Endothelial']
-const [MGE, LAYER23, ASTROCYTE] = [0, 2, 4]
-const [ENHANCER, TBR1, CONSERVED] = [0, 1, 5]
-const GROUPS = CELLS.length * FUNCTIONS.length
+const EXONS = [[0.4, 0.45], [0.56, 0.61], [0.72, 0.77]]
+const UTR = [0.77, 0.9]
+const ANNOTATED = 0.32
+const CELL_TYPES = 6
+const GENE_SETS = 4
 
-/** Children in each of the two sets, variants, and the share of variants with each function. */
-const CHILDREN = 400
-const VARIANTS = 2100
-const FUNCTION_SHARE = 0.36
-const SHUFFLES = 300
-/** Shuffles that are shown one by one, and the ones whose colours are drawn. */
-const SLOW = 3
-const DRAWN = 12
+interface Condition {
+  /** Region with the excess, the drawn place of its annotation, and the share of cases there. */
+  region: number
+  mark: [number, number]
+  share: number
+  up: Bilingual
+  down: Bilingual
+  right: Bilingual
+  left: Bilingual
+  place: Bilingual
+}
 
-/** Letters of six children: top of each row and width of a letter. */
-const LETTERS = 25
-const ROW = { left: 120, y: [70, 100, 130, 198, 228, 258], step: 13.6 }
-/** One variant and the gene nearby, above the groups. */
-const STRIP = { left: 14, y: 54, gene: [392, 466] }
-const SITE = 9
-/** The groups below that variant, then over the whole picture, then above the chart. */
-const GRID = { left: 108, right: 468, top: [139, 48, 37], row: [18.6, 32, 15] }
-const WIDTH_OF = (GRID.right - GRID.left) / FUNCTIONS.length
-const SLOTS = { columns: 10, step: 5.6, r: 2.4, apart: 5.5 }
-const CHART = { left: 134, right: 464, top: 176, bottom: 262 }
+const CONDITIONS: Condition[] = [
+  {
+    region: 0,
+    mark: [0.09, 0.2],
+    share: 0.605,
+    up: { en: '↑ Autistic children', ko: '↑ 자폐인 자녀' },
+    down: { en: '↓ Siblings', ko: '↓ 형제자매' },
+    right: { en: 'Autistic children →', ko: '자폐인 자녀 →' },
+    left: { en: '← Siblings', ko: '← 형제자매' },
+    place: { en: 'Conserved DNA between genes', ko: '유전자 사이의 보존된 DNA' },
+  },
+  {
+    region: 3,
+    mark: [0.795, 0.875],
+    share: 0.64,
+    up: { en: '↑ Alzheimer’s disease', ko: '↑ 알츠하이머병 환자' },
+    down: { en: '↓ Controls', ko: '↓ 대조군' },
+    right: { en: 'Alzheimer’s disease →', ko: '알츠하이머병 환자 →' },
+    left: { en: '← Controls', ko: '← 대조군' },
+    place: { en: 'Microglia switches in 3′ UTRs', ko: '3′ UTR의 microglia 스위치' },
+  },
+]
+
+const DNA = { y: 56, up: 27, down: 21 }
+const TRACK = { base: 105, h: 17 }
+const PLOT = { top: 144, bottom: 262, rr: 1.9 }
+const FULL = [16, 464]
+const LEFT = [8, 228]
+const RIGHT = [252, 472]
 
 /** Start times in seconds. */
-const CHANGE = 0.9
-const SORT = 5.8
-const EXAMPLE = 2.6
-const EXAMPLES = 3
-const FLOOD = SORT + 0.8 + EXAMPLES * EXAMPLE
-const COMPARE = FLOOD + 3.8
-const COUNT = COMPARE + 2.6
-const MOVE = COUNT + 2.6
-const SHUFFLE = MOVE + 1.3
-const EACH = 1.3
-const FAST = SHUFFLE + SLOW * EACH
-const REAL = FAST + 3.6
-const END = REAL + 2.6
+const FALL = 1.3
+const FALLEN = 9
+const MOVE = 11.2
+const SECOND = 12.6
+const SECOND_FALLEN = 19
+const END = 21.4
 
-interface Compared { ratio: number; more: boolean; less: boolean }
+function pick(shares: number[], random: Random): number {
+  let r = random()
+  for (let i = 0; i < shares.length; i++) if ((r -= shares[i]) < 0) return i
+  return shares.length - 1
+}
 
-/** Fewest variants of one side among n that give P < 0.05. */
-const critical = (() => {
-  const known = new Map<number, number>()
-  return (n: number) => {
-    let k = known.get(n)
-    if (k === undefined) {
-      k = Math.ceil(n / 2)
-      while (k <= n && binomialP(k, n) >= 0.05) k++
-      known.set(n, k)
+interface Dot { rr: number; p: number; n: number }
+
+function simulate({ region: target, mark, share }: Condition, random: Random) {
+  // Each feature also has an "any" value, as in CWAS, so a variant counts in several groups.
+  const id = (r: number, a: number, t: number, g: number) => ((r * 2 + a) * (CELL_TYPES + 1) + t) * (GENE_SETS + 1) + g
+  const size = (REGIONS.length + 1) * 2 * (CELL_TYPES + 1) * (GENE_SETS + 1)
+  const cases = new Array<number>(size).fill(0)
+  const all = new Array<number>(size).fill(0)
+  const measure = (): Dot[] =>
+    all.map((n, key) => ({
+      rr: Math.log2((cases[key] + 0.5) / (n - cases[key] + 0.5)),
+      p: n ? -Math.log10(binomialP(cases[key], n)) : 0,
+      n,
+    }))
+  const shares = REGIONS.map((r) => r.share)
+  const frames: Dot[][] = [measure()]
+  const shown: Array<{ at: number; isCase: boolean; marked: boolean; height: number; order: number }> = []
+
+  let markedCount = 0
+  for (let i = 0; i < VARIANTS; i++) {
+    const region = pick(shares, random)
+    const annotated = random() < ANNOTATED
+    const marked = region === target && annotated
+    const isCase = random() < (marked ? share : 0.5)
+    const cellType = Math.floor(random() * CELL_TYPES)
+    const geneSet = Math.floor(random() * GENE_SETS)
+    for (const r of [region + 1, 0])
+      for (const a of annotated ? [1, 0] : [0])
+        for (const t of [cellType + 1, 0])
+          for (const g of [geneSet + 1, 0]) {
+            const key = id(r, a, t, g)
+            all[key]++
+            if (isCase) cases[key]++
+          }
+    if (marked ? markedCount++ % DRAWN_MARKED === 0 : i % DRAWN === 0) {
+      const { spans } = REGIONS[region]
+      const [from, to] = marked ? mark : spans[Math.floor(random() * spans.length)]
+      let at = mix(from, to, random())
+      while (!marked && at > mark[0] - 0.01 && at < mark[1] + 0.01) at = mix(from, to, random())
+      shown.push({ at, isCase, marked, height: mix(0.35, 1, random()), order: i / VARIANTS })
     }
-    return k
+    if ((i + 1) % (VARIANTS / FRAMES) === 0) frames.push(measure())
   }
-})()
 
-function simulate(random: Random) {
-  // Children 0 to CHILDREN - 1 are autistic, the others are siblings.
-  const variants = range(VARIANTS).map(() => {
-    const cell = Math.floor(random() * CELLS.length)
-    const functions = range(FUNCTIONS.length).filter(() => random() < FUNCTION_SHARE)
-    const share = 0.5 + (cell === MGE || cell === ASTROCYTE ? 0.095 : 0) + (functions.includes(CONSERVED) ? 0.03 : 0)
-    const child = Math.floor(random() * CHILDREN) + (random() < share ? 0 : CHILDREN)
-    return { child, groups: functions.map((f) => cell * FUNCTIONS.length + f) }
-  })
-  const all = range(GROUPS).map(() => 0)
-  for (const v of variants) for (const g of v.groups) all[g]++
-
-  const count = (autistic: boolean[]) => {
-    const cases = range(GROUPS).map(() => 0)
-    for (const v of variants) if (autistic[v.child]) for (const g of v.groups) cases[g]++
-    return cases
-  }
-  const compare = (cases: number[]): Compared[] =>
-    cases.map((k, g) => ({ ratio: k / all[g] - 0.5, more: k >= critical(all[g]), less: all[g] - k >= critical(all[g]) }))
-  const leaning = (groups: Compared[]) => groups.filter((g) => g.more).length
-
-  const labels = range(2 * CHILDREN).map((i) => i < CHILDREN)
-  const cases = count(labels)
-  const real = compare(cases)
-  const found = leaning(real)
-  const rows = [MGE, ASTROCYTE].map((c) => leaning(real.slice(c * FUNCTIONS.length, (c + 1) * FUNCTIONS.length)))
-  const fair =
-    found >= 8 &&
-    found <= 11 &&
-    real.filter((g) => g.less).length <= 1 &&
-    rows.every((n) => n >= 3) &&
-    rows[0] + rows[1] >= found - 2 &&
-    cases.every((k, g) => binomialP(k, all[g]) > 0.05 / GROUPS)
-  if (!fair) return null
-
-  const mixed = range(SHUFFLES).map(() => compare(count(shuffle(labels, random))))
-  const numbers = mixed.map(leaning)
-  if (numbers.filter((n) => n >= found).length > 1 || Math.max(...numbers) > found + 1) return null
-  return { all, cases, real, found, mixed: mixed.slice(0, DRAWN), numbers }
+  const keep = range(size).filter((key) => all[key] >= 14)
+  const marked = new Set(range(CELL_TYPES + 1).flatMap((t) => range(GENE_SETS + 1).map((g) => id(target + 1, 1, t, g))))
+  const last = frames[FRAMES]
+  const threshold = -Math.log10(0.05 / keep.length)
+  const own = keep.filter((key) => marked.has(key))
+  // The few variants drawn at the marked place have to show the same excess as all of them.
+  const drawn = shown.filter((v) => v.marked)
+  const above = drawn.filter((v) => v.isCase).length / drawn.length
+  const clear =
+    Math.abs(above - share) < 0.07 &&
+    keep.every((key) => last[key].p < threshold - 0.15) &&
+    last[id(target + 1, 1, 0, 0)].p > 2.5 &&
+    own.filter((key) => last[key].rr > 0).length >= 0.9 * own.length
+  return { frames, shown, keep, marked, threshold, clear }
 }
 
 export function create(random: Random): Scene {
-  let sim = simulate(random)
-  // Another set of children when chance hides the excess or makes a single group stand out.
-  while (!sim) sim = simulate(random)
-  const { all, cases, real, found, mixed, numbers } = sim
-
-  const base = () => 'ACGT'[Math.floor(random() * 4)]
-  const other = (letter: string) => shuffle('ACGT'.split('').filter((l) => l !== letter), random)[0]
-  const sequence = range(LETTERS).map(base)
-
-  // Three variants that are followed one by one. The first one is also the first row of letters.
-  const examples = [
-    { autistic: true, cell: MGE, fn: TBR1 },
-    { autistic: false, cell: LAYER23, fn: ENHANCER },
-    { autistic: true, cell: ASTROCYTE, fn: CONSERVED },
-  ].map((e, i) => {
-    const from = 3 + Math.floor(random() * 5)
-    const at = from + 3 + Math.floor(random() * 3)
-    const letters = i ? range(LETTERS).map(base) : sequence
-    return { ...e, from, at, letters, changed: other(letters[at]) }
+  const parts = CONDITIONS.map((condition) => {
+    let sim = simulate(condition, random)
+    // Draw again when chance hides the excess or lifts a single group over the threshold.
+    while (!sim.clear) sim = simulate(condition, random)
+    const [from, to] = condition.mark
+    const peaks = [[0.05, 0.02], [0.36, 0.03], [0.5, 0.018], [0.585, 0.016], [0.67, 0.02], [0.745, 0.016], [0.95, 0.02]]
+      .filter(([at]) => at < from - 0.02 || at > to + 0.02)
+      .map(([at, width]) => ({ at, width, h: 0.25 + 0.4 * random() }))
+    peaks.push({ at: (from + to) / 2, width: (to - from) / 3.2, h: 1 })
+    const track = range(161).map((i) => 0.03 + peaks.reduce((s, p) => s + p.h * Math.exp(-(((i / 160 - p.at) / p.width) ** 2)), 0))
+    return { condition, track, ...sim }
   })
-  // Places of the six variants, at least two letters apart.
-  const free = shuffle(range(12).map((k) => 1 + 2 * k), random).filter((p) => Math.abs(p - examples[0].at) > 1)
-  const children = ROW.y.map((y, i) => {
-    const at = i ? free[i] : examples[0].at
-    return { y, at, autistic: i < 3, changed: i ? other(sequence[at]) : examples[0].changed }
-  })
-
-  // An eighth of the variants of every group, as dots in places that are filled in random order.
-  const cellDots = range(GROUPS).map((g) => {
-    const total = Math.min(2 * SLOTS.columns, Math.round(all[g] / 8))
-    const pink = Math.round((total * cases[g]) / all[g])
-    const order = shuffle(range(total), random)
-    return range(total).map((k) => ({ autistic: k < pink, slot: order[k], sorted: k, start: random() }))
-  })
-  const icons = range(12).map((i) => i < 6)
-  const iconSets = range(DRAWN).map(() => shuffle(icons, random))
-
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-  const person = (x: number, y: number, color: string) =>
-    `<g fill="${color}"><circle cx="${n1(x)}" cy="${n1(y - 5)}" r="3.8"/><path d="M${n1(x - 7.5)} ${n1(y + 7.5)}a7.500 7 0 0 1 15 0z"/></g>`
-  const tone = (autistic: boolean) => (autistic ? COLOR.pink : COLOR.ink)
 
-  /** A stretch of DNA with one changed letter; `change` runs from 0 to 1. */
-  function dna(x: number, y: number, letters: string[], at: number, changed: string, autistic: boolean, change: number): string {
-    const px = (i: number) => x + (i + 0.5) * ROW.step
-    let out = line(`M${n1(x)} ${n1(y + 8)}h${n1(LETTERS * ROW.step)}`, COLOR.faint, 1.5)
-    letters.forEach((letter, i) => {
-      if (i !== at) out += label(px(i), y + 4, letter, { anchor: 'middle' })
-    })
-    out += fade(phase(change, 0.2, 1), area(box(px(at) - 7, y - 9.5, 14, 17.5), tone(autistic)))
-    out += fade(1 - phase(change, 0, 0.5), label(px(at), y + 4, letters[at], { anchor: 'middle' }))
-    return out + fade(phase(change, 0.5, 1), label(px(at), y + 4, changed, { anchor: 'middle', color: COLOR.bg }))
-  }
+  /** One condition between two edges, with a share `part` of its variants. */
+  function panel(which: number, [left, right]: number[], part: number, seconds: number): string {
+    const { condition, track, frames, shown, keep, marked, threshold } = parts[which]
+    const x = (at: number) => mix(left, right, at)
+    const span = ([a, b]: number[], y: number, h: number) => box(x(a), y - h / 2, x(b) - x(a), h)
+    const [from, to] = condition.mark
 
-  function stretch(time: number): string {
-    const leave = phase(time, SORT - 0.7, SORT - 0.1)
-    if (leave >= 1) return ''
-    const set = (y: number, text: Bilingual, autistic: boolean) => label(14, y, text, { color: tone(autistic) })
+    // The gene, its surroundings and the measured track of the annotation.
+    const curve = (a: number, b: number) =>
+      `M${n1(x(a / 160))} ${TRACK.base}${range(b - a + 1).map((i) => `L${n1(x((a + i) / 160))} ${n1(TRACK.base - TRACK.h * Math.min(1, track[a + i]))}`).join('')}V${TRACK.base}z`
     let out =
-      label(14, 24, { en: 'The same stretch of DNA outside genes', ko: '유전자 바깥의 같은 DNA 구간' }) +
-      set(53, { en: 'Autistic children', ko: '자폐인 자녀' }, true) +
-      set(181, { en: 'Siblings', ko: '형제자매' }, false)
-    children.forEach((c, i) => {
-      const start = CHANGE + 0.55 * i
-      out += person(98, c.y, tone(c.autistic))
-      if (i) out += dna(ROW.left, c.y, sequence, c.at, c.changed, c.autistic, clamp((time - start) / 0.7))
+      area(box(x(from), DNA.y - DNA.up - 4, x(to) - x(from), TRACK.base - DNA.y + DNA.up + 4), COLOR.pink, 'opacity="0.13"') +
+      area(curve(0, 160), COLOR.faint) +
+      area(curve(Math.round(from * 160), Math.round(to * 160)), COLOR.pink) +
+      line(`M${n1(left)} ${DNA.y}H${n1(right)}`, COLOR.dim, 1.2) +
+      area(EXONS.map((e) => span(e, DNA.y, 12)).join(''), COLOR.soft) +
+      area(span(UTR, DNA.y, 6), COLOR.soft) +
+      label(left, 16, condition.up, { color: COLOR.ink }) +
+      label(right, 16, condition.down, { anchor: 'end' }) +
+      label(clamp(x((from + to) / 2), left + 100, right - 100), TRACK.base + 17, condition.place, { anchor: 'middle', color: COLOR.pink, extra: HALO })
+
+    // Variants of the two sets of people, above and below the DNA.
+    const stems = ['', '', '', '']
+    const heads: Array<Array<[number, number]>> = [[], [], [], []]
+    const fresh: Array<Array<[number, number]>> = [[], [], [], []]
+    for (const v of shown) {
+      const age = (part - v.order) * seconds
+      if (age < 0 || part === 0) continue
+      const reach = 6 + v.height * phase(age, 0, 0.3) * (v.isCase ? DNA.up - 6 : DNA.down - 3)
+      const y = v.isCase ? DNA.y - reach : DNA.y + reach
+      const kind = (v.isCase ? 0 : 1) + (v.marked ? 2 : 0)
+      stems[kind] += `M${n1(x(v.at))} ${DNA.y + (v.isCase ? -6 : 6)}V${n1(y)}`
+      ;(age < 0.6 && part < 1 ? fresh : heads)[kind].push([x(v.at), y])
+    }
+    const tones = [COLOR.ink, COLOR.soft, COLOR.pink, COLOR.soft]
+    tones.forEach((color, kind) => {
+      out += line(stems[kind], color, 0.8, 'opacity="0.45"') + dots(heads[kind], 1.9, color, 'opacity="0.85"') + dots(fresh[kind], 2.9, color)
     })
-    return fade(1 - leave, out)
-  }
 
-  /** The variant that is being sorted: its DNA, what the DNA does, and the gene nearby. */
-  function strip(time: number): string {
-    const move = phase(time, SORT - 0.7, SORT + 0.2)
-    const first = examples[0]
-    if (move < 1)
-      return dna(
-        mix(ROW.left, STRIP.left, move), mix(ROW.y[0], STRIP.y, move), first.letters, first.at, first.changed, true, clamp((time - CHANGE) / 0.7)
-      )
-    const i = Math.min(EXAMPLES - 1, Math.floor(Math.max(0, time - SORT - 0.4) / EXAMPLE))
-    const e = examples[i]
-    const own = time - SORT - 0.4 - i * EXAMPLE
-    const gone = i === EXAMPLES - 1 ? 1 - phase(time, FLOOD - 0.1, FLOOD + 0.4) : 1 - phase(own, EXAMPLE - 0.3, EXAMPLE)
-    const shown = i ? phase(own, 0, 0.3) : 1
-    const [left, right] = STRIP.gene
-    const from = STRIP.left + e.from * ROW.step
-    const { y } = STRIP
-    return fade(
-      gone * shown,
-      person(22, 21, tone(e.autistic)) +
-        label(36, 25, e.autistic ? { en: 'Variant of an autistic child', ko: '자폐인 자녀의 변이' } : { en: 'Variant of a sibling', ko: '형제자매의 변이' }, {
-          color: tone(e.autistic),
-        }) +
-        fade(
-          phase(own, 0.3, 0.7),
-          area(box(from, y - 13, SITE * ROW.step, 25), COLOR.faint) + label(from, y + 28, FUNCTIONS[e.fn].long, { color: COLOR.ink })
-        ) +
-        dna(STRIP.left, y, e.letters, e.at, e.changed, e.autistic, 1) +
-        fade(
-          phase(own, 0.8, 1.2),
-          line(`M${STRIP.left + LETTERS * ROW.step + 5} ${y + 8}H${left}`, COLOR.dim, 1.5, 'stroke-dasharray="1 5"') +
-            area(box(left, y - 4, right - left, 15), COLOR.soft) +
-            label((left + right) / 2, y - 12, { en: 'Gene nearby', ko: '가까운 유전자' }, { anchor: 'middle' }) +
-            label(right, y + 28, { en: `Used by ${CELLS[e.cell]} cells`, ko: `${CELLS[e.cell]} 세포가 쓰는 유전자` }, { anchor: 'end', color: COLOR.ink })
-        )
-    )
-  }
-
-  /** Top left corner of a group, and the height of a row. */
-  function place(time: number) {
-    const at = phase(time, FLOOD + 0.1, FLOOD + 0.9) + phase(time, MOVE, MOVE + 1)
-    const between = ([a, b, c]: number[]) => (at < 1 ? mix(a, b, at) : mix(b, c, at - 1))
-    const row = between(GRID.row)
-    const top = between(GRID.top)
-    return { row, top, x: (g: number) => GRID.left + (g % FUNCTIONS.length) * WIDTH_OF, y: (g: number) => top + Math.floor(g / FUNCTIONS.length) * row }
-  }
-
-  function names(time: number): string {
-    const { row, top } = place(time)
-    // The row and the column of the variant that is being sorted.
-    const own = time - SORT - 0.4
-    const i = Math.floor(own / EXAMPLE)
-    const lit = (from: number) => (i >= 0 && i < EXAMPLES ? phase(own - i * EXAMPLE, from, from + 0.3) * (1 - phase(own - i * EXAMPLE, EXAMPLE - 0.3, EXAMPLE)) : 0)
-    const color = (on: boolean) => (on ? COLOR.ink : COLOR.soft)
+    // Every group of variants: relative risk across, P-value up.
+    const zero = (left + right) / 2
+    const px = (rr: number) => zero + clamp(rr / PLOT.rr, -1, 1) * (zero - left - 4)
+    const py = (p: number) => PLOT.bottom - (p / threshold) * (PLOT.bottom - PLOT.top)
+    const f = part * FRAMES
+    const i = Math.min(FRAMES - 1, Math.floor(f))
+    const groups: Array<Array<[number, number]>> = [[], [], [], []] // small, large; other, marked
+    for (const key of keep) {
+      const a = frames[i][key]
+      const b = frames[i + 1][key]
+      if (!b.n || part === 0) continue
+      groups[(b.n > 90 ? 1 : 0) + (marked.has(key) ? 2 : 0)].push([px(mix(a.rr, b.rr, f - i)), py(mix(a.p, b.p, f - i))])
+    }
     return (
-      label(8, top - 23, { en: 'Cells using the gene', ko: '유전자를 쓰는 세포' }, { color: COLOR.dim }) +
-      label(GRID.right, top - 23, { en: 'What the DNA there does', ko: '변이가 있는 DNA의 기능' }, { anchor: 'end', color: COLOR.dim }) +
-      FUNCTIONS.map((f, c) => {
-        // The last name is set to the right, so that it keeps clear of its neighbour on a phone.
-        const end = c === FUNCTIONS.length - 1
-        return label(end ? GRID.right + 9 : GRID.left + (c + 0.5) * WIDTH_OF, top - 6, f.name, {
-          anchor: end ? 'end' : 'middle',
-          color: color(lit(0.4) > 0.5 && examples[i].fn === c),
-        })
-      }).join('') +
-      CELLS.map((name, r) => label(GRID.left - 6, top + (r + 0.5) * row + 4, name, { anchor: 'end', color: color(lit(0.9) > 0.5 && examples[i].cell === r) })).join('')
+      out +
+      line(`M${n1(left)} ${PLOT.bottom}H${n1(right)}`, COLOR.dim) +
+      line(`M${n1(zero)} ${PLOT.bottom}V${PLOT.top + 8}`, COLOR.faint) +
+      line(`M${n1(left)} ${PLOT.top}H${n1(right)}`, COLOR.dim, 1, 'stroke-dasharray="2 4"') +
+      label(left, PLOT.top + 15, { en: 'Threshold', ko: '유의 기준' }, { color: COLOR.dim, extra: HALO }) +
+      dots(groups[0], 1.6, COLOR.soft, 'opacity="0.4"') +
+      dots(groups[1], 2.5, COLOR.soft, 'opacity="0.55"') +
+      dots(groups[2], 2.3, COLOR.pink, 'opacity="0.9"') +
+      dots(groups[3], 3.8, COLOR.pink) +
+      label(left, PLOT.bottom + 16, condition.left) +
+      label(right, PLOT.bottom + 16, condition.right, { anchor: 'end', color: COLOR.ink })
     )
-  }
-
-  /** The colours of all groups: vivid pink when P < 0.05, otherwise pale by the difference. */
-  function colours(time: number, groups: Compared[]): string {
-    const { row, x, y } = place(time)
-    const cell = (g: number) => box(x(g) + 1, y(g) + 1, WIDTH_OF - 2, row - 2)
-    return groups
-      .map((v, g) => {
-        const color = v.ratio > 0 ? COLOR.pink : COLOR.soft
-        return area(cell(g), color, `opacity="${v.more ? 1 : v.less ? 0.75 : clamp(Math.abs(v.ratio) * 3.2, 0.03, 0.27).toFixed(2)}"`)
-      })
-      .join('')
-  }
-
-  function grid(time: number): string {
-    const seen = phase(time, SORT - 0.2, SORT + 0.4)
-    if (seen <= 0) return ''
-    const { row, x, y } = place(time)
-    let out = names(time)
-    out += area(range(GROUPS).map((g) => box(x(g) + 1, y(g) + 1, WIDTH_OF - 2, row - 2)).join(''), COLOR.faint, 'opacity="0.55"')
-
-    const paint = phase(time, COMPARE + 1.1, COMPARE + 1.9)
-    if (paint < 1) {
-      const gather = phase(time, COMPARE, COMPARE + 0.9)
-      const spots: Array<Array<[number, number]>> = [[], []]
-      const spot = (g: number, k: number): [number, number] => [
-        x(g) + WIDTH_OF / 2 + (Math.floor(k / 2) - (Math.ceil(cellDots[g].length / 2) - 1) / 2) * SLOTS.step,
-        y(g) + row / 2 + (k % 2 ? SLOTS.apart : -SLOTS.apart),
-      ]
-      cellDots.forEach((list, g) =>
-        list.forEach((d) => {
-          const start = FLOOD + 0.8 + 2.2 * d.start
-          if (time < start) return
-          const [a, b] = [spot(g, d.slot), spot(g, d.sorted)]
-          const drop = phase(time, start, start + 0.25)
-          spots[d.autistic ? 0 : 1].push([mix(a[0], b[0], gather), mix(a[1] - 7 * (1 - drop), b[1], gather)])
-        })
-      )
-      // The variants that are followed one by one fall from their letter.
-      examples.forEach((e, i) => {
-        const start = SORT + 0.4 + i * EXAMPLE + 1.4
-        if (time < start || time > FLOOD + 1.2) return
-        const g = e.cell * FUNCTIONS.length + e.fn
-        const fall = phase(time, start, start + 0.8)
-        const ring = 1 - phase(time, start + 0.9, start + 1.4)
-        out += fade(fall * ring, line(box(x(g) + 1, y(g) + 1, WIDTH_OF - 2, row - 2), tone(e.autistic), 1.5))
-        const at: [number, number] = [mix(STRIP.left + (e.at + 0.5) * ROW.step, x(g) + WIDTH_OF / 2, fall), mix(STRIP.y, y(g) + row / 2, fall)]
-        out += fade(1 - phase(time, FLOOD + 0.6, FLOOD + 1.1), dots([at], mix(5, 3.4, fall), tone(e.autistic)))
-      })
-      out += fade(1 - paint, dots(spots[0], SLOTS.r, COLOR.pink) + dots(spots[1], SLOTS.r, COLOR.ink))
-    }
-
-    if (time < SHUFFLE || time >= REAL + 0.5) out += fade(paint, colours(time, real))
-    else {
-      const { from, to, part } = turn(time)
-      out += fade(1 - part, colours(time, from)) + fade(part, colours(time, to))
-    }
-    return fade(seen, out)
-  }
-
-  /** The two sets of colours between which the picture is at a moment of the shuffling. */
-  function turn(time: number) {
-    if (time >= REAL) return { from: mixed[DRAWN - 1], to: real, part: phase(time, REAL, REAL + 0.5), index: -1 }
-    const slow = time < FAST
-    const pace = slow ? EACH : (REAL - FAST) / (DRAWN - SLOW)
-    const step = slow ? (time - SHUFFLE) / EACH : SLOW + (time - FAST) / pace
-    const index = Math.min(DRAWN - 1, Math.floor(step))
-    return { from: index ? mixed[index - 1] : real, to: mixed[index], part: phase((step - index) * pace, 0, 0.35), index }
-  }
-
-  function key(time: number): string {
-    const one = (at: number, color: string, text: Bilingual) => area(box(at, 283, 10, 10), color) + label(at + 16, 292, text)
-    return fade(
-      phase(time, FLOOD, FLOOD + 0.5) * (1 - phase(time, MOVE - 0.2, MOVE + 0.3)),
-      fade(
-        1 - phase(time, COMPARE + 0.9, COMPARE + 1.3),
-        dots([[114, 288]], 3, COLOR.pink) + label(124, 292, { en: 'Autistic children', ko: '자폐인 자녀의 변이' }) +
-          dots([[304, 288]], 3, COLOR.ink) + label(314, 292, { en: 'Siblings', ko: '형제자매의 변이' })
-      ) +
-        fade(
-          phase(time, COMPARE + 1.3, COMPARE + 1.9),
-          one(110, COLOR.pink, { en: 'More in autistic children', ko: '자폐인 자녀에게 더 많음' }) + one(334, COLOR.soft, { en: 'More in siblings', ko: '형제자매에게 더 많음' })
-        )
-    )
-  }
-
-  const last = Math.max(found, ...numbers) + 1
-  const bin = (CHART.right - CHART.left) / (last + 1)
-  const X = (n: number) => CHART.left + (n + 0.5) * bin
-
-  function chart(time: number): string {
-    const seen = phase(time, MOVE + 0.6, MOVE + 1.2)
-    if (seen <= 0) return ''
-    const { bottom, top, left, right } = CHART
-    const done =
-      time < FAST ? range(SLOW).filter((i) => time >= SHUFFLE + i * EACH + 1.15).length : Math.round(mix(SLOW, SHUFFLES, clamp((time - FAST) / (REAL - 0.4 - FAST))))
-    const heap = range(last + 1).map(() => 0)
-    for (const n of numbers.slice(0, done)) heap[n]++
-    const unit = Math.min(8, (bottom - top) / Math.max(1, ...heap))
-    let out =
-      line(`M${left} ${bottom + 0.5}H${right}`, COLOR.dim) +
-      range(last + 1).map((n) => label(X(n), bottom + 14, String(n), { anchor: 'middle', color: COLOR.dim })).join('') +
-      label((left + right) / 2, 294, { en: 'Groups leaning strongly toward autistic children', ko: '자폐인 자녀 쪽으로 크게 기운 묶음의 수' }, { anchor: 'middle' }) +
-      area(heap.map((h, n) => (h ? box(X(n) - bin / 2 + 1.5, bottom - h * unit, bin - 3, h * unit) : '')).join(''), COLOR.soft)
-
-    // One shuffle at a time: its number of groups drops onto the axis.
-    range(SLOW).forEach((i) => {
-      const own = time - SHUFFLE - i * EACH
-      if (own < 0.5 || own >= 1.15) return
-      const n = numbers[i]
-      out += area(box(X(n) - bin / 2 + 1.5, mix(150, bottom - (heap[n] + 1) * unit, phase(own, 0.6, 1.15)), bin - 3, 8), COLOR.soft)
-    })
-    out += fade(
-      phase(time, FAST + 0.4, FAST + 0.9),
-      label(X(2) - bin / 2 + 4, 206, { en: `${SHUFFLES} shuffles`, ko: `${SHUFFLES}번 섞은 결과` }, { extra: HALO })
-    )
-
-    const { index } = time >= SHUFFLE ? turn(time) : { index: -1 }
-    const shuffled = index >= 0
-    const set = shuffled ? iconSets[index] : icons
-    const two = (a: Bilingual, b: Bilingual) => label(8, 180, a, { color: COLOR.ink }) + label(8, 196, b, { color: COLOR.ink })
-    out += shuffled
-      ? two({ en: 'Who is autistic,', ko: '자폐 여부를' }, { en: 'shuffled', ko: '무작위로 섞음' })
-      : two({ en: 'Who is autistic,', ko: '자폐 여부를' }, { en: 'not shuffled', ko: '섞지 않음' })
-    out += set.map((autistic, i) => person(17 + (i % 6) * 17, 219 + Math.floor(i / 6) * 22, tone(autistic))).join('')
-
-    const rise = phase(time, REAL + 0.3, REAL + 1)
-    if (rise > 0)
-      out +=
-        line(`M${n1(X(found))} ${bottom}V${n1(mix(bottom, top + 6, rise))}`, COLOR.pink, 3) +
-        fade(phase(time, REAL + 0.8, REAL + 1.3), label(X(found) + bin, top - 4, { en: `Not shuffled: ${found}`, ko: `섞지 않았을 때 ${found}개` }, { anchor: 'end', color: COLOR.pink }))
-    return fade(seen, out)
   }
 
   return {
     seconds: END,
-    draw: (time) => stretch(time) + (time < FLOOD + 0.5 ? strip(time) : '') + grid(time) + key(time) + chart(time),
+    draw(time) {
+      const move = phase(time, MOVE, MOVE + 1.2)
+      const edges = LEFT.map((to, k) => mix(FULL[k], to, move))
+      const second = phase(time, MOVE + 0.9, MOVE + 1.5)
+      return (
+        panel(0, edges, clamp((time - FALL) / (FALLEN - FALL)), FALLEN - FALL) +
+        fade(second, second > 0 ? panel(1, RIGHT, clamp((time - SECOND) / (SECOND_FALLEN - SECOND)), SECOND_FALLEN - SECOND) : '') +
+        fade(1 - phase(time, FALL, FALL + 0.7), label(mix(FULL[0], FULL[1], 0.585), 42, { en: 'Gene', ko: '유전자' }, { anchor: 'middle' })) +
+        label(240, 296, { en: 'One dot is one group of variants', ko: '점 하나가 변이 묶음 하나' }, { anchor: 'middle', color: COLOR.dim })
+      )
+    },
     caption(time) {
-      if (time < SORT - 0.4) return { en: 'New DNA variants, in a different place in each child', ko: '아이마다 다른 자리에 새로 생긴 유전변이' }
-      if (time < COMPARE) return { en: 'Variants grouped by what the DNA does and by cell type', ko: 'DNA의 기능과 세포 종류에 따라 묶은 변이' }
-      if (time < COUNT) return { en: 'Autistic children and siblings compared in every group', ko: '묶음마다 비교한 자폐인 자녀와 형제자매의 변이' }
-      if (time < MOVE)
-        return { en: 'No group is clear proof alone, so strong leans are counted', ko: '묶음 하나로는 확실하지 않아 크게 기운 묶음의 수를 세는 단계' }
-      if (time < REAL) return { en: 'Shuffling shows how many groups lean strongly by chance', ko: '자폐 여부를 섞어서 알아본 우연히 크게 기우는 묶음의 수' }
-      return { en: 'More groups lean toward autistic children than by chance', ko: '자폐인 자녀에게 변이가 더 많은 묶음이 우연히 생기는 수보다 많음' }
+      if (time < 4) return { en: 'Rare variants around genes, compared between two sets of people', ko: '유전자 주변에서 드물게 나타나는 변이를 두 집단에서 비교' }
+      if (time < FALLEN) return { en: 'Variants grouped by place, function and cell type', ko: '위치와 기능, 세포 종류에 따라 묶어서 비교하는 변이' }
+      if (time < MOVE) return { en: 'In autism, more variants in conserved DNA between genes', ko: '유전자 사이의 보존된 DNA에서 자폐인 자녀에게 더 많은 변이' }
+      if (time < SECOND_FALLEN) return { en: 'The same method applied to Alzheimer’s disease', ko: '같은 방법으로 비교한 알츠하이머병' }
+      return { en: 'Different places stand out in autism and Alzheimer’s disease', ko: '자폐와 알츠하이머병에서 서로 다르게 나타난 변이의 자리' }
     },
   }
 }
