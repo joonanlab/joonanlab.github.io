@@ -8,7 +8,7 @@
  * increased. The last picture shows this trend over 27 groups of genes.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, normal, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, label, line, mean, mix, n1, normal, phase, range, type Bilingual, type Random, type Scene,
 } from './core'
 
 const SHOWN = 38
@@ -71,6 +71,12 @@ export function create(random: Random): Scene {
     const late = clamp((i + 0.5 + 0.8 * normal(random)) / GROUPS, 0.02, 0.98)
     return { late, dominance: clamp(0.8 * (1 - 2 * late) + 0.2 * normal(random), -0.95, 0.95) }
   })
+  // Least-squares line through the groups, as in the paper.
+  const center = { late: mean(groups.map((g) => g.late)), dominance: mean(groups.map((g) => g.dominance)) }
+  const steep =
+    mean(groups.map((g) => (g.late - center.late) * (g.dominance - center.dominance))) /
+    mean(groups.map((g) => (g.late - center.late) ** 2))
+  const fitted = (late: number) => center.dominance + steep * (late - center.late)
   const middle = (PLOT.top + PLOT.bottom) / 2
   const plotX = (late: number) => mix(PANEL.left + 6, PANEL.right - 6, late)
   const plotY = (dominance: number) => middle - (dominance * (PLOT.bottom - PLOT.top)) / 2
@@ -168,7 +174,7 @@ export function create(random: Random): Scene {
       line(`M${PANEL.left} ${PLOT.top}V${PLOT.bottom}`, COLOR.dim) +
       line(`M${PANEL.left} ${middle}H${PANEL.right}`, COLOR.dim, 1, 'stroke-dasharray="3 4"') +
       points +
-      (drawn > 0 ? line(`M${n1(plotX(0.03))} ${n1(plotY(0.8 * 0.94))}L${n1(plotX(x))} ${n1(plotY(0.8 * (1 - 2 * x)))}`, COLOR.pink, 2) : '') +
+      (drawn > 0 ? line(`M${n1(plotX(0.03))} ${n1(plotY(fitted(0.03)))}L${n1(plotX(x))} ${n1(plotY(fitted(x)))}`, COLOR.pink, 2) : '') +
       label(PANEL.left, 268, { en: 'Active early', ko: '일찍 활발' }, { color: COLOR.ink }) +
       label(PANEL.right, 268, { en: 'Active late', ko: '늦게 활발' }, { anchor: 'end', color: COLOR.ink }) +
       label(PANEL.right, 290, { en: 'Each dot: a group of genes', ko: '점 하나: 비슷한 유전자 묶음' }, { anchor: 'end' })
