@@ -1,92 +1,61 @@
 /**
  * Rare damaging variants in sporadic ALS, after Kwon et al. (2026), Genome Medicine.
  *
- * A motor neuron sends signals to a muscle while its proteins move about, get damaged now and
- * then and are cleared away. Three cells run on the same random numbers and differ in one
- * rate each. With a SOD1 variant proteins are damaged more often and clump; with a TBK1 variant
- * the cell clears them more slowly (autophagy). These are the mechanisms that the paper cites from
- * earlier work. Clumps wear the cell down, its signals stop short and the muscle gets thinner.
- * The changed DNA letters are drawn at random in the public reference sequence of each gene.
+ * Protein-coding DNA of one person after another runs through a reader. Each rare damaging
+ * variant falls on its gene: variants of patients pile up above the line, those of controls
+ * below it. The study had 1,141 patients and 19,850 controls, so both are drawn as people out
+ * of 1,000. SOD1 and TBK1 have the patient counts of the paper (9 and 8). Their control counts
+ * (7 and 6) are worked out from the published odds ratios of 22.19 and 22.89. The nine
+ * other genes are simulated with the same rate in both groups. Every gene gets a two-sided
+ * Fisher's exact test, and those below the Bonferroni threshold for 15,404 genes are marked.
  *
- * The last picture adds the result of the paper. Carriers are drawn in 1,141 simulated patients
- * and 19,850 simulated controls at rates near the published odds ratios (30.27 for SOD1, 23.85
- * for TBK1, 13.81 for CDK15), and each gene gets a two-sided Fisher's exact test against the
- * Bonferroni threshold for 15,122 genes. A draw that would change the verdict of the paper is
- * drawn again: SOD1 and TBK1 pass, CDK15 stays just below. Every person here is simulated.
+ * Then the 16 different variants in SOD1 and TBK1 are looked up in European data: 3 and 2 are
+ * found there and 11 are not. The paper gives only these numbers, so which tile is found, its
+ * letter and its order are drawn at random and say nothing about real variants or people.
  */
 import {
-  COLOR, area, arrow, box, clamp, dots, label, line, mix, n1, normal, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, area, box, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 
 const PATIENTS = 1141
 const CONTROLS = 19850
-const GENES = 15122
-const CUTOFF = -Math.log10(0.05 / GENES)
-/** Carriers are shown as a number out of this many people. */
+const TESTED = 15404
 const OUT_OF = 1000
+const LETTERS = 'ACGT'
 
-/** Expected carriers, and whether the gene passes the threshold in the paper. */
-const HITS = [
-  { cases: 9, controls: 5, passes: true },
-  { cases: 8, controls: 6, passes: true },
-  { cases: 7, controls: 9, passes: false },
+/** The two genes: carriers in each group, different variants, and how many are in European data. */
+const FOUND = [
+  { name: 'TBK1', slot: 3, cases: 8, controls: 6, variants: 8, shared: 2 },
+  { name: 'SOD1', slot: 7, cases: 9, controls: 7, variants: 8, shared: 3 },
 ]
+const SLOTS = 11
 
-/** The cells: codons 4 to 6 of the gene, and how fast proteins are damaged and cleared. */
-const CELLS = [
-  { codons: [], damage: 0.09, clearing: 5 },
-  { codons: ['AAG', 'GCC', 'GTG'], damage: 0.5, clearing: 5 },
-  { codons: ['ACT', 'TCT', 'AAT'], damage: 0.09, clearing: 0.03 },
-]
-const BASES = 'TCAG'
-const AMINO = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG'
-const translate = (codon: string) => AMINO[codon.split('').reduce((sum, base) => 4 * sum + BASES.indexOf(base), 0)]
-
-const PROTEINS = 30
-/** Steps per second of the cell. */
-const RATE = 20
-/** Size of a protein and of the space it moves in. */
-const SIZE = 2.5
-const ROOM = 22
-
-/** The neuron in its own units: cell body at 0, axon and muscle to the right. */
-const NEURON = { body: 27, axon: [27, 158], muscle: [160, 222], half: 15 }
-const ROW = { x: 56, tops: [2, 100, 198], middle: 52, title: 102 }
-const BIG = { x: 98, y: 142, scale: 1.62 }
-const SIDE = { left: 306, letter: 17.5, icon: 14 }
+const READER = { y: 48, middle: 240, step: 18, count: 25, speed: 4.2 }
+const STREET = { left: 74, step: 36, up: 170, down: 187, tile: 15, pitch: 16 }
+const TABLE = { rows: [116, 206], text: 14, bars: 74, unit: 8, tile: 26, pitch: 30, shared: 220, only: 350 }
 
 /** Start times in seconds. */
-const SMALL = 6.2
-const STARTS = [0, 7.6, 12.8]
-const CHANGE = 0.9
-const RESULT = 20.6
-const COUNTED = [21.6, 22.5, 23.4]
-const END = 26
-/** The longest that a cell is on screen, and how long a damaged protein stays before it is cleared. */
-const LIFE = RESULT + 1
-const DELAY = 0.5
+const READ = [0.6, 9]
+const READING = [7.6, 4.4]
+const FALL = 0.7
+const MARK = 14.2
+const TURN = 16.6
+const VARIANTS = 17.4
+const EUROPE = 19.6
+const CHECK = 20.6
+const END = 25
 
-/** Logarithms of the factorials, for the exact test. */
-const FACTORIAL = [0]
-function chance(k: number, carriers: number): number {
-  for (let i = FACTORIAL.length; i <= PATIENTS + CONTROLS; i++) FACTORIAL.push(FACTORIAL[i - 1] + Math.log(i))
-  const choose = (n: number, r: number) => FACTORIAL[n] - FACTORIAL[r] - FACTORIAL[n - r]
-  return Math.exp(choose(PATIENTS, k) + choose(CONTROLS, carriers - k) - choose(PATIENTS + CONTROLS, carriers))
-}
-
-/** Two-sided Fisher's exact test, as -log10(P). */
-function evidence(cases: number, controls: number): number {
+/** Two-sided Fisher's exact test. */
+function fisher(cases: number, controls: number): number {
   const carriers = cases + controls
-  const seen = chance(cases, carriers) * (1 + 1e-7)
-  let p = 0
-  for (let k = 0; k <= carriers; k++) {
-    const one = chance(k, carriers)
-    if (one <= seen) p += one
-  }
-  return Math.max(0, -Math.log10(p))
+  // Chance of k cases among the carriers, up to a constant.
+  const weights = [1]
+  for (let k = 0; k < carriers; k++) weights.push((weights[k] * ((PATIENTS - k) * (carriers - k))) / ((k + 1) * (CONTROLS - carriers + k + 1)))
+  const sum = weights.reduce((a, b) => a + b, 0)
+  return weights.filter((w) => w <= weights[cases] * (1 + 1e-7)).reduce((a, b) => a + b, 0) / sum
 }
 
-/** Number of successes in n tries, each with the same small chance (Knuth's Poisson draw). */
+/** Number of rare events (Knuth's Poisson draw). */
 function count(expected: number, random: Random): number {
   const limit = Math.exp(-expected)
   let k = 0
@@ -94,327 +63,200 @@ function count(expected: number, random: Random): number {
   return k
 }
 
-type Cell = { x: Float32Array; y: Float32Array; bad: Uint8Array; health: Float32Array; cleared: Array<{ step: number; x: number; y: number }> }
-
-/** One cell. The noise and the dice are shared, so that only the rates make a difference. */
-function live(rates: { damage: number; clearing: number }, wait: number, noise: number[], dice: number[]): Cell {
-  const steps = Math.floor(LIFE * RATE)
-  const x = new Float32Array((steps + 1) * PROTEINS)
-  const y = new Float32Array((steps + 1) * PROTEINS)
-  const bad = new Uint8Array((steps + 1) * PROTEINS)
-  const health = new Float32Array(steps + 1).fill(1)
-  const cleared: Cell['cleared'] = []
-  const at = range(PROTEINS).map((i) => {
-    const angle = 2.4 * i
-    const far = ROOM * Math.sqrt((i + 0.5) / PROTEINS)
-    return { x: far * Math.cos(angle), y: far * Math.sin(angle), bad: false, since: 0 }
-  })
-  let clear = 0
-  for (let step = 0; step <= steps; step++) {
-    const from = step * PROTEINS
-    at.forEach((p, i) => {
-      x[from + i] = p.x
-      y[from + i] = p.y
-      bad[from + i] = p.bad ? 1 : 0
-    })
-    if (step === steps) break
-    const damaged = at.filter((p) => p.bad)
-    health[step + 1] = Math.max(0.12, health[step] - (0.8 / RATE) * Math.max(0, damaged.length / PROTEINS - 0.2))
-    const variant = step >= wait * RATE
-    const now = variant ? rates : CELLS[0]
-    at.forEach((p, i) => {
-      if (!p.bad && dice[from + i] < now.damage / RATE) [p.bad, p.since] = [true, step]
-      const jump = p.bad ? 0.18 : 0.75
-      p.x += jump * noise[2 * (from + i)]
-      p.y += jump * noise[2 * (from + i) + 1]
-      if (p.bad) {
-        // Damaged proteins stick: each drifts to the nearest others.
-        const near = damaged.filter((q) => q !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 4)
-        near.forEach((q) => {
-          p.x += 0.022 * (q.x - p.x)
-          p.y += 0.022 * (q.y - p.y)
-        })
-      }
-    })
-    for (let i = 0; i < PROTEINS; i++)
-      for (let j = i + 1; j < PROTEINS; j++) {
-        const [dx, dy] = [at[j].x - at[i].x, at[j].y - at[i].y]
-        const gap = Math.hypot(dx, dy) || 1
-        const push = Math.max(0, 1.75 * SIZE - gap) / gap / 2
-        at[i].x -= push * dx
-        at[i].y -= push * dy
-        at[j].x += push * dx
-        at[j].y += push * dy
-      }
-    at.forEach((p) => {
-      const far = Math.hypot(p.x, p.y)
-      if (far > ROOM) [p.x, p.y] = [(p.x * ROOM) / far, (p.y * ROOM) / far]
-    })
-    // Clearing takes one damaged protein at a time, and the cell makes a new one in its place.
-    const ready = damaged.filter((p) => step - p.since >= DELAY * RATE).sort((a, b) => a.since - b.since)
-    clear = ready.length ? clear + now.clearing / RATE : 0
-    if (clear >= 1) {
-      const [gone] = ready
-      cleared.push({ step: step + 1, x: gone.x, y: gone.y })
-      gone.bad = false
-      clear = 0
-    }
-  }
-  return { x, y, bad, health, cleared }
-}
-
 export function create(random: Random): Scene {
-  const total = (Math.floor(LIFE * RATE) + 1) * PROTEINS
-  const noise = range(2 * total).map(() => normal(random))
-  const dice = range(total).map(() => random())
-  const cells = CELLS.map((rates) => live(rates, rates.codons.length ? CHANGE + 0.6 : 0, noise, dice))
+  const letter = () => LETTERS[Math.floor(4 * random())]
 
-  // In each gene, a letter that changes the amino acid and does not stop the protein.
-  const variants = CELLS.map(({ codons }) => {
-    const options = codons.flatMap((codon, c) =>
-      range(3).flatMap((i) =>
-        BASES.split('').flatMap((base) => {
-          const amino = translate(codon.slice(0, i) + base + codon.slice(i + 1))
-          return amino !== '*' && amino !== translate(codon) ? [{ letter: 3 * c + i, base }] : []
-        })
-      )
-    )
-    return options[Math.floor(random() * options.length)]
+  const genes = range(SLOTS).map((slot) => {
+    const found = FOUND.find((gene) => gene.slot === slot)
+    let [cases, controls] = found ? [found.cases, found.controls] : [0, 0]
+    while (!found) {
+      const rate = mix(2, 5, random()) / OUT_OF
+      cases = count(rate * PATIENTS, random)
+      controls = count(rate * CONTROLS, random)
+      if (cases > 1 && cases < 8) break
+    }
+    return {
+      name: found?.name,
+      people: [(cases / PATIENTS) * OUT_OF, (controls / CONTROLS) * OUT_OF],
+      passes: fisher(cases, controls) * TESTED < 0.05,
+    }
   })
 
-  const hits = HITS.map((gene) => {
-    for (;;) {
-      const cases = count(gene.cases, random)
-      const controls = count(gene.controls, random)
-      const strength = evidence(cases, controls)
-      const close = Math.abs(cases - gene.cases) <= 2 && Math.abs(controls - gene.controls) <= 3
-      if (close && (gene.passes ? strength > CUTOFF : strength > 4.5 && strength < CUTOFF))
-        return { solid: strength > CUTOFF, people: Math.round((OUT_OF * cases) / PATIENTS) }
-    }
+  // When each variant leaves the reader. Reading starts slowly and gets faster.
+  const falls = [0, 1].flatMap((group) => {
+    const tiles = shuffle(
+      genes.flatMap((gene, slot) => range(Math.round(gene.people[group])).map(() => slot)),
+      random
+    )
+    const height = range(SLOTS).fill(0)
+    return tiles.map((slot, i) => {
+      const person = (i + 0.35 + 0.3 * random()) / tiles.length
+      return { group, slot, level: height[slot]++, letter: letter(), start: READ[group] + READING[group] * Math.pow(person, 0.62) }
+    })
+  })
+
+  const strip = range(400).map(letter)
+  const variants = FOUND.map((gene) => {
+    const shared = shuffle(range(gene.variants), random).slice(0, gene.shared)
+    return range(gene.variants).map((i) => ({ letter: letter(), shared: shared.includes(i), rank: shared.includes(i) ? shared.filter((j) => j < i).length : i - shared.filter((j) => j < i).length }))
   })
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-  const [axonFrom, axonTo] = NEURON.axon
-  const [muscleFrom, muscleTo] = NEURON.muscle
-  /** The cell body with its branches, open where the axon leaves, and the thin ends of the branches. */
-  const { body, tips } = (() => {
-    const r = NEURON.body
-    const point = (angle: number, far: number) => `${n1(far * Math.cos((angle * Math.PI) / 180))} ${n1(far * Math.sin((angle * Math.PI) / 180))}`
-    const branches = [[108, 34], [146, 41], [180, 39], [214, 41], [252, 34]]
-    let d = `M${point(9, r + 3)}Q${point(14, r)} ${point(24, r)}`
-    let ends = ''
-    branches.forEach(([angle, far]) => {
-      d += `A${r} ${r} 0 0 1 ${point(angle - 12, r)}Q${point(angle - 4, r + 2)} ${point(angle - 2, far)}L${point(angle + 2, far)}Q${point(angle + 4, r + 2)} ${point(angle + 12, r)}`
-      ends += `M${point(angle - 1, far)}Q${point(angle - 2, far + 4)} ${point(angle - 11, far + 9)}M${point(angle + 1, far)}Q${point(angle + 2, far + 4)} ${point(angle + 11, far + 9)}`
-    })
-    return { body: `${d}A${r} ${r} 0 0 1 ${point(336, r)}Q${point(346, r)} ${point(351, r + 3)}`, tips: ends }
-  })()
-
-  /** The muscle, `half` thick and drawn shorter while it contracts. */
-  function muscle(half: number, squeeze: number): { outline: string; bands: string } {
-    const from = muscleFrom
-    const to = mix(muscleTo, muscleTo - 9, squeeze)
-    const h = half * (1 + 0.22 * squeeze)
-    // A spindle of two equal curves; the control points lie a third higher than the curve.
-    const [a, b] = [mix(from, to, 0.2), mix(from, to, 0.8)]
-    const side = (up: number) => `C${n1(up < 0 ? a : b)} ${n1((up * h * 4) / 3)} ${n1(up < 0 ? b : a)} ${n1((up * h * 4) / 3)} ${n1(up < 0 ? to : from)} 0`
-    const outline = `M${n1(from)} 0${side(-1)}${side(1)}z`
-    const bands = range(7)
-      .map((i) => {
-        const t = 0.14 + 0.12 * i
-        const x = (1 - t) ** 3 * from + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3 * to
-        const tall = 4 * t * (1 - t) * h - 1.2
-        return tall > 0 ? `M${n1(x)} ${n1(-tall)}V${n1(tall)}` : ''
-      })
-      .join('')
-    return { outline, bands }
-  }
-
-  /** A neuron and its muscle in their own units. `age` is the time that the cell has lived. */
-  function neuron(cell: Cell, age: number): string {
-    const steps = Math.floor(LIFE * RATE)
-    const f = clamp(age * RATE, 0, steps)
-    const k = Math.min(steps - 1, Math.floor(f))
-    const part = f - k
-    const health = mix(cell.health[k], cell.health[k + 1], part)
-    // A signal every 1.3 seconds. In a worn cell it fades out before it reaches the muscle.
-    const beat = (age % 1.3) / 0.7
-    const reach = clamp((health - 0.15) / 0.55)
-    const squeeze = reach >= 1 ? Math.max(0, Math.sin(2 * Math.PI * clamp((age % 1.3) - 0.66, 0, 0.5))) : 0
-    const { outline, bands } = muscle(NEURON.half * mix(0.3, 1, health), squeeze)
-    const tint = health > 0.6 ? COLOR.soft : COLOR.dim
-
-    const fine: Array<[number, number]> = []
-    const damaged: Array<[number, number]> = []
-    range(PROTEINS).forEach((i) => {
-      const [a, b] = [k * PROTEINS + i, (k + 1) * PROTEINS + i]
-      const at: [number, number] = [mix(cell.x[a], cell.x[b], part), mix(cell.y[a], cell.y[b], part)]
-      ;(cell.bad[a] ? damaged : fine).push(at)
-    })
-    const rings = cell.cleared
-      .map(({ step, x, y }) => ({ since: (f - step) / RATE, x, y }))
-      .filter(({ since }) => since > -0.4 && since < 0.25)
-      .map(({ since, x, y }) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(since < 0 ? 5.5 : 5.5 * (1 - since / 0.25))}" fill="none" stroke="${COLOR.ink}" stroke-width="1.1"/>`)
-      .join('')
-    const axon = `M${axonFrom + 2} -4.2C${axonFrom + 12} -2 ${axonFrom + 22} -2 ${axonFrom + 34} -2H${axonTo}M${axonFrom + 2} 4.2C${axonFrom + 12} 2 ${axonFrom + 22} 2 ${axonFrom + 34} 2H${axonTo}`
-    const signal = beat < Math.max(0.15, Math.min(1, reach)) ? mix(axonFrom + 6, axonTo, beat) : 0
+  /** A tile with one DNA letter, its middle at x, y. */
+  function tile(x: number, y: number, size: number, text: string, color: string, solid = 0.24): string {
     return (
-      (health < 0.9 ? line(muscle(NEURON.half, 0).outline, COLOR.dim, 0.8, 'stroke-dasharray="2 3"') : '') +
-      area(body, COLOR.faint, 'fill-opacity="0.35"') +
-      line(body, tint, 1.3) +
-      line(tips, tint, 1.2) +
-      line(axon, tint, 1.1, health < 0.5 ? 'stroke-dasharray="5 4"' : '') +
-      area(outline, tint, `fill-opacity="0.28" stroke="${tint}" stroke-width="1.2"`) +
-      line(bands, tint, 0.9, 'opacity="0.7"') +
-      dots(fine, SIZE * 0.82, COLOR.soft) +
-      dots(damaged, SIZE, COLOR.pink) +
-      rings +
-      (signal ? dots([[signal, 0]], 3.6, COLOR.ink) : '')
+      area(box(x - size / 2, y - size / 2, size, size), color, `fill-opacity="${solid}"`) +
+      label(x, y + 0.27 * size, text, { anchor: 'middle', color, extra: `style="font-size:${n1(0.76 * size)}px"` })
     )
   }
 
-  const place = (x: number, y: number, scale: number, markup: string) =>
-    `<g transform="translate(${n1(x)} ${n1(y)}) scale(${scale.toFixed(3)})">${markup}</g>`
+  const person = (x: number, y: number, color: string) =>
+    `<g transform="translate(${n1(x)} ${n1(y)})" fill="${color}"><circle cy="-4.5" r="3.6"/><path d="M-6.5 7a6.5 6.5 0 0 1 13 0z"/></g>`
 
-  const rowTop = (row: number, time: number) => mix(ROW.tops[row], ROW.tops[Math.max(0, row - 1)], phase(time, RESULT, RESULT + 0.9))
+  const slotX = (slot: number) => STREET.left + STREET.step * (slot + 0.5)
 
-  /** The healthy cell: large at first, then the top row. */
-  function healthy(time: number): string {
-    const small = phase(time, SMALL, SMALL + 1.1)
-    const shown = phase(time, 0, 0.5) * (1 - phase(time, RESULT - 0.4, RESULT + 0.2))
+  /** The reader and the stream of letters. */
+  function reader(time: number): string {
+    const shown = phase(time, 0, 0.4) * (1 - phase(time, MARK - 0.7, MARK - 0.2))
     if (shown <= 0) return ''
-    const near = 1 - phase(time, SMALL - 0.3, SMALL + 0.2)
-    const [x, y] = [mix(BIG.x, ROW.x, small), mix(BIG.y, ROW.tops[0] + ROW.middle, small)]
-    const scale = mix(BIG.scale, 1, small)
-    const dot = (cx: number, cy: number, color: string) => dots([[cx, cy]], 4, color)
-    return fade(
-      shown,
-      place(x, y, scale, neuron(cells[0], time)) +
-        fade(
-          near,
-          label(20, 40, { en: 'Motor neuron', ko: '운동신경세포' }, { color: COLOR.ink }) +
-            label(460, 40, { en: 'Muscle', ko: '근육' }, { anchor: 'end', color: COLOR.ink }) +
-            label(250, 112, { en: 'Signal', ko: '신호' }, { anchor: 'middle' }) +
-            line(arrow([225, 121], [277, 121], 5), COLOR.soft, 1.1) +
-            fade(
-              phase(time, 1.4, 1.9),
-              dot(26, 236, COLOR.soft) + label(38, 240, { en: 'Protein', ko: '단백질' }) + dot(26, 258, COLOR.pink) + label(38, 262, { en: 'Damaged protein', ko: '망가진 단백질' }, { color: COLOR.pink })
-            ) +
-            fade(
-              phase(time, 2.4, 2.9),
-              `<circle cx="216" cy="258" r="5.5" fill="none" stroke="${COLOR.ink}" stroke-width="1.2"/>` + label(230, 262, { en: 'Cleared away by the cell', ko: '세포가 치우는 중' }, { color: COLOR.ink })
-            )
-        ) +
-        fade(
-          phase(time, SMALL + 0.9, SMALL + 1.4),
-          label(ROW.title, ROW.tops[0] + 26, { en: 'No variant', ko: '변이 없음' }, { color: COLOR.ink }) +
-            label(SIDE.left, ROW.tops[0] + ROW.middle + 4, { en: 'Damaged proteins cleared', ko: '망가진 단백질을 바로 치움' })
-        )
-    )
-  }
-
-  const TITLES: Bilingual[] = [
-    { en: 'SOD1 variant: proteins clump', ko: 'SOD1 변이: 뭉치는 단백질' },
-    { en: 'TBK1 variant: weak clean-up', ko: 'TBK1 변이: 느려진 청소' },
-    { en: 'CDK15 variant: suggestive, role unknown', ko: 'CDK15 변이: 암시적 신호, 아직 모르는 역할' },
-  ]
-
-  /** The start of the gene, in which one letter changes. */
-  function letters(row: number, since: number, y: number): string {
-    const variant = variants[row]
-    const turned = phase(since, CHANGE, CHANGE + 0.5)
-    const size = 'style="font-size:17px"'
-    return CELLS[row].codons
-      .join('')
-      .split('')
-      .map((base, i) => {
-        const x = SIDE.left + SIDE.letter * (i + 0.5)
-        const text = (letter: string, color: string, dy = 0) => label(x, y + dy, letter, { anchor: 'middle', color, extra: size })
-        if (i !== variant.letter) return text(base, COLOR.soft)
-        return (
-          fade(1 - turned, text(base, COLOR.soft)) +
-          fade(turned, area(box(x - 8.5, y - 16, 17, 21), COLOR.pink, 'fill-opacity="0.22"') + text(variant.base, COLOR.pink, -10 * (1 - turned)))
-        )
-      })
-      .join('')
-  }
-
-  function sick(row: number, time: number): string {
-    const since = Math.min(time, END) - STARTS[row]
-    if (since <= 0) return ''
-    const top = rowTop(row, time)
-    const middle = top + ROW.middle
-    const notes: Bilingual[] = [
-      { en: 'Unstable proteins stick', ko: '불안정한 단백질이' },
-      { en: 'Damaged proteins', ko: '망가진 단백질이' },
-    ]
-    const rest: Bilingual[] = [
-      { en: 'together', ko: '서로 달라붙음' },
-      { en: 'pile up', ko: '치워지지 않고 쌓임' },
-    ]
-    return fade(
-      phase(since, 0, 0.5),
-      place(ROW.x, middle, 1, neuron(cells[row], since)) +
-        label(ROW.title, top + 26, TITLES[row - 1], { color: COLOR.ink }) +
-        fade(
-          1 - phase(time, RESULT - 0.4, RESULT + 0.1),
-          letters(row, since, middle - 14) +
-            fade(phase(since, CHANGE + 0.8, CHANGE + 1.3), label(SIDE.left, middle + 14, notes[row - 1], { color: COLOR.pink }) + label(SIDE.left, middle + 31, rest[row - 1], { color: COLOR.pink }))
-        )
-    )
-  }
-
-  /** The neuron of CDK15: nobody knows yet what a variant does there. */
-  function unknown(time: number): string {
-    const shown = phase(time, COUNTED[2] - 0.7, COUNTED[2] - 0.2)
-    if (shown <= 0) return ''
-    const top = ROW.tops[2]
-    const dashed = 'stroke-dasharray="3 4"'
-    return fade(
-      shown,
-      place(
-        ROW.x,
-        top + ROW.middle,
-        1,
-        line(body + tips, COLOR.dim, 1.2, dashed) + line(`M${axonFrom + 4} 0H${axonTo}`, COLOR.dim, 1.2, dashed) + line(muscle(NEURON.half, 0).outline, COLOR.dim, 1.2, dashed)
-      ) +
-        label(ROW.x, top + ROW.middle + 9, '?', { anchor: 'middle', color: COLOR.ink, extra: 'style="font-size:26px"' }) +
-        label(ROW.title, top + 26, TITLES[2], { color: COLOR.ink })
-    )
-  }
-
-  const person = (x: number, y: number, style: string) =>
-    `<g transform="translate(${n1(x)} ${n1(y)}) scale(0.92)" ${style}><circle cy="-4.5" r="3.6"/><path d="M-6.5 7a6.5 6.5 0 0 1 13 0z"/></g>`
-
-  function people(time: number): string {
-    let out = fade(
-      phase(time, RESULT + 0.3, RESULT + 0.8),
-      label(SIDE.left, 20, { en: 'With a rare damaging', ko: '해로운 rare variant가' }) + label(SIDE.left, 36, { en: 'variant, per 1,000', ko: '있는 사람(1,000명당)' })
-    )
-    hits.forEach(({ solid, people: n }, g) => {
-      const start = COUNTED[g]
-      if (time < start) return
-      const y = ROW.tops[g] + ROW.middle
-      const seen = range(n).filter((i) => time >= start + 0.08 * i)
-      const style = solid ? `fill="${COLOR.pink}"` : `fill="none" stroke="${COLOR.pink}" stroke-width="1.3"`
-      out +=
-        label(SIDE.left, y, { en: `ALS patients: ${seen.length}`, ko: `ALS 환자 ${seen.length}명` }, { color: COLOR.pink }) +
-        seen.map((i) => person(SIDE.left + SIDE.icon * (i + 0.5), y + 15, style)).join('') +
-        fade(phase(time, start + 0.7, start + 1.1), label(SIDE.left, y + 38, { en: 'Controls: fewer than 1', ko: '대조군 1명 미만' }))
+    const group = time < READ[1] - 0.4 ? 0 : 1
+    const u = clamp((time - READ[group]) / READING[group])
+    const people = Math.round(OUT_OF * Math.pow(u, 1 / 0.62))
+    const moved = READER.speed * (time + 3 * Math.pow(u, 2))
+    const first = Math.floor(moved)
+    let letters = ''
+    range(READER.count + 2).forEach((i) => {
+      const x = READER.middle + READER.step * (i - (READER.count + 1) / 2 - (moved - first))
+      const edge = clamp((226 - Math.abs(x - READER.middle)) / 40)
+      if (edge <= 0) return
+      letters += label(x, READER.y + 6, strip[(first + i) % strip.length], { anchor: 'middle', color: COLOR.soft, extra: `style="font-size:16px" opacity="${edge.toFixed(2)}"` })
     })
-    return out
+    const names: Bilingual[] = [
+      { en: 'Reading ALS patients', ko: 'ALS 환자의 유전자 읽기' },
+      { en: 'Reading East Asian controls', ko: '동아시아 대조군의 유전자 읽기' },
+    ]
+    const n = people.toLocaleString('en-US')
+    return fade(
+      shown,
+      person(21, 17, group ? COLOR.soft : COLOR.pink) +
+        label(35, 22, names[group], { color: COLOR.ink }) +
+        label(466, 22, { en: `${n} of 1,000`, ko: `1,000명 중 ${n}명` }, { anchor: 'end' }) +
+        letters +
+        area(box(READER.middle - 11, READER.y - 13, 22, 26), 'none', `stroke="${COLOR.ink}" stroke-width="1.4"`)
+    )
+  }
+
+  /** Genes in a row, with the variants of patients above and those of controls below. */
+  function street(time: number): string {
+    const shown = phase(time, 0.1, 0.6) * (1 - phase(time, TURN - 0.1, TURN + 0.5))
+    if (shown <= 0) return ''
+    const marked = phase(time, MARK, MARK + 0.6)
+    const middle = (STREET.up + STREET.down) / 2
+    let back = ''
+    let front = ''
+    genes.forEach(({ name }, slot) => {
+      back += area(box(slotX(slot) - 15, name ? middle - 8 : middle - 3, 30, name ? 16 : 6), name ? COLOR.bg : COLOR.faint)
+    })
+    falls.forEach(({ group, slot, level, letter: text, start }) => {
+      if (time < start) return
+      const color = group ? COLOR.soft : COLOR.pink
+      const down = phase(time, start, start + FALL)
+      const x = slotX(slot) + (level % 2 ? 0.5 : -0.5) * STREET.pitch
+      const row = (Math.floor(level / 2) + 0.5) * STREET.pitch
+      const y = group ? STREET.down + row : STREET.up - row
+      const drawn = tile(mix(READER.middle, x, down), mix(READER.y + 24, y, down * down), STREET.tile, text, color)
+      if (genes[slot].passes) front += drawn
+      else back += drawn
+    })
+    genes.forEach(({ name, passes }, slot) => {
+      if (!name) return
+      const x = slotX(slot)
+      front += label(x, middle + 4.5, name, { anchor: 'middle', color: COLOR.ink })
+      if (passes)
+        front += fade(
+          marked,
+          area(box(x - 26, STREET.up - 90, 52, 152), 'none', `stroke="${COLOR.pink}" stroke-width="1.4" rx="4"`) +
+            label(x, STREET.up - 73, { en: `${Math.round(genes[slot].people[0])}`, ko: `${Math.round(genes[slot].people[0])}명` }, { anchor: 'middle', color: COLOR.pink, extra: 'style="font-size:16px"' }) +
+            label(x, STREET.down + 22, { en: '< 1', ko: '1명' }, { anchor: 'middle', color: COLOR.ink }) +
+            label(x, STREET.down + 36, { en: '', ko: '미만' }, { anchor: 'middle', color: COLOR.ink })
+        )
+    })
+    return fade(
+      shown,
+      label(14, STREET.up - 24, { en: 'Patients', ko: 'ALS 환자' }, { color: COLOR.pink }) +
+        label(14, STREET.up - 8, { en: 'of 1,000', ko: '1,000명' }) +
+        label(14, STREET.down + 16, { en: 'Controls', ko: '대조군' }, { color: COLOR.ink }) +
+        label(14, STREET.down + 32, { en: 'of 1,000', ko: '1,000명' }) +
+        fade(1 - 0.72 * marked, back) +
+        front +
+          fade(
+          1 - marked,
+          label(14, 270, { en: 'Tile: a person with a rare damaging variant in that gene', ko: '타일 하나: 그 유전자에 해로운 rare variant가 있는 사람' }) +
+            label(14, 288, { en: 'Genes without a name are simulated examples.', ko: '이름이 없는 유전자는 모의로 만든 예시' })
+        ) +
+        fade(marked, label(240, 288, { en: 'Compared: 1,141 patients and 19,850 controls', ko: '비교한 사람: 환자 1,141명, 대조군 19,850명' }, { anchor: 'middle' })) +
+        fade(marked, label(240, 40, { en: 'Only these two pass the strict threshold', ko: '엄격한 통계 기준을 넘은 두 유전자' }, { anchor: 'middle', color: COLOR.ink }) + label(240, 57, { en: 'among about 15,000 genes', ko: '(유전자 약 1만 5천 개 중)' }, { anchor: 'middle' }))
+    )
+  }
+
+  /** The two genes: people with a variant, and their variants looked up in European data. */
+  function table(time: number): string {
+    const shown = phase(time, TURN + 0.2, TURN + 0.8)
+    if (shown <= 0) return ''
+    const europe = phase(time, EUROPE, EUROPE + 0.6)
+    const done = phase(time, CHECK + 2.7, CHECK + 3.2)
+    let out = fade(
+      europe,
+      area(box(TABLE.shared - 24, 62, 108, 192), COLOR.faint, `fill-opacity="0.45" stroke="${COLOR.dim}" stroke-width="1"`) +
+        label(TABLE.shared - 24, 28, { en: 'In European', ko: '유럽 자료에도' }, { color: COLOR.ink }) +
+        fade(1 - done, label(TABLE.shared - 24, 46, { en: 'data?', ko: '있을까?' }, { color: COLOR.ink })) +
+        fade(done, label(TABLE.shared - 24, 46, { en: 'data: 5', ko: '있음: 5개' }, { color: COLOR.ink }))
+    )
+    out +=
+      label(TABLE.text, 28, { en: 'Two genes stand out', ko: '통계 기준을 넘은 두 유전자' }, { color: COLOR.ink }) +
+      label(TABLE.text, 46, { en: 'with a variant, per 1,000', ko: '1,000명 중 변이가 있는 사람' }) +
+      fade(1 - europe, label(TABLE.only - 18, 28, { en: 'Variants found', ko: '환자에게서 찾은' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'in patients: 16', ko: '변이 16개' }, { color: COLOR.pink })) +
+      fade(done, label(TABLE.only - 18, 28, { en: 'Not in European', ko: '유럽 자료에' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'data: 11', ko: '없음: 11개' }, { color: COLOR.pink }))
+    const order = [1, 0] // SOD1 first
+    order.forEach((g, row) => {
+      const y = TABLE.rows[row]
+      const { name, slot } = FOUND[g]
+      const [cases, controls] = genes[slot].people
+      const bar = (at: number, value: number, color: string, text: Bilingual) =>
+        area(box(TABLE.bars, at - 9, value * TABLE.unit, 10), color) + label(TABLE.bars + value * TABLE.unit + 5, at, text, { color })
+      out +=
+        label(TABLE.text, y - 22, name, { color: COLOR.ink, extra: 'style="font-size:18px"' }) +
+        label(TABLE.text, y + 4, { en: 'Patients', ko: 'ALS 환자' }, { color: COLOR.pink }) +
+        bar(y + 4, cases, COLOR.pink, { en: `${Math.round(cases)}`, ko: `${Math.round(cases)}명` }) +
+        label(TABLE.text, y + 26, { en: 'Controls', ko: '대조군' }) +
+        bar(y + 26, controls, COLOR.soft, { en: 'under 1', ko: '1명 미만' })
+      variants[g].forEach((variant, i) => {
+        const seen = phase(time, VARIANTS + 0.08 * (i + 8 * row), VARIANTS + 0.4 + 0.08 * (i + 8 * row))
+        if (seen <= 0) return
+        const looked = CHECK + 0.15 * (i + 8 * row)
+        const at = phase(time, looked, looked + 0.55)
+        const from = [TABLE.only + TABLE.pitch * (i % 4), y - 15 + TABLE.pitch * Math.floor(i / 4)]
+        const columns = variant.shared ? 2 : 3
+        const left = variant.shared ? TABLE.shared : TABLE.only
+        const to = [left + TABLE.pitch * (variant.rank % columns), y - 15 + TABLE.pitch * Math.floor(variant.rank / columns)]
+        const color = variant.shared && at > 0.5 ? COLOR.ink : COLOR.pink
+        out += fade(seen, tile(mix(from[0], to[0], at), mix(from[1], to[1], at), TABLE.tile, variant.letter, color))
+      })
+    })
+    return fade(shown, out + line('M14 161H178', COLOR.faint) + label(14, 288, { en: 'Tile: a variant. Its letter and order are made up.', ko: '타일 하나: 변이 하나(글자와 순서는 임의)' }))
   }
 
   return {
     seconds: END,
-    draw: (time) => healthy(time) + sick(1, time) + sick(2, time) + unknown(time) + people(time),
+    draw: (time) => street(time) + reader(time) + table(time),
     caption(time) {
-      if (time < STARTS[1] - 0.2) return { en: 'A motor neuron moves a muscle and clears damaged proteins', ko: '근육을 움직이고 망가진 단백질을 치우는 운동신경세포' }
-      if (time < STARTS[2]) return { en: 'SOD1 variant: clumps wear the cell down and the signal fades', ko: 'SOD1 변이: 뭉친 단백질이 쌓이면서 약해지는 신호' }
-      if (time < RESULT) return { en: 'TBK1 variant: slower clean-up, and proteins pile up', ko: 'TBK1 변이: 청소가 느려지면서 쌓이는 단백질' }
-      return { en: 'SOD1 and TBK1 variants: more frequent in people with ALS', ko: 'ALS 환자에게 더 많은 SOD1과 TBK1의 rare variant' }
+      if (time < READ[1] - 0.4) return { en: 'Rare damaging variants in the genes of ALS patients', ko: 'ALS 환자의 유전자에서 찾은 해로운 rare variant' }
+      if (time < MARK) return { en: 'The same search in people of East Asian ancestry', ko: '동아시아 대조군의 유전자에서 찾은 해로운 rare variant' }
+      if (time < TURN) return { en: 'SOD1 and TBK1: far more variants in ALS patients', ko: 'ALS 환자에게 유난히 많은 SOD1과 TBK1의 변이' }
+      if (time < CHECK + 2.7) return { en: 'The Korean variants looked up in European data', ko: '한국인 환자의 변이를 유럽 자료와 맞대어 본 결과' }
+      return { en: 'Same two genes, but 11 of 16 variants not in European data', ko: '같은 두 유전자, 변이 16개 중 11개는 유럽 자료에 없음' }
     },
   }
 }
