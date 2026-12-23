@@ -3,6 +3,7 @@ import { create as alzheimer } from './alzheimer'
 import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
+import { create as brainatlas } from './brainatlas'
 import { create as dosage } from './dosage'
 import { create as doubling } from './doubling'
 import { create as familial } from './familial'
@@ -32,6 +33,7 @@ const SIMULATIONS = {
   lungcancer,
   regulators,
   doubling,
+  brainatlas,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
