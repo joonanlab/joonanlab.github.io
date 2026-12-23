@@ -633,13 +633,13 @@
   {
     "title": "Co-occurrence of rare variants implicates gene pairs in cytoskeletal pathways and is associated with increased severity in autism spectrum disorder",
     "authors": "Lee H∗, Ko K, Kim S, Lee GH, Kim SW, Lee J, Song DY, Bong G, Han JH, Lee J, Kim YR, Lee Y, Kim E, Børglum AD, Grove J, Kim SH, Sun W, Yoo HJ†, An JY†",
-    "authors_full": "Lee Hyeji, Ko Kahee, Kim Seoyeon, Lee Ganghee, Kim Soo-Whee, Lee Jihae, Song Da-Yea, Bong Guiyoung, Han Jae Hyun, Lee Jeewon, Kim Ye Rim, Lee Yoojeong, Kim Eunjoon, Børglum Anders D., Grove Jakob, Kim So Hyun, Sun Woong, Yoo Hee Jeong, An Joon-Yong",
+    "authors_full": "Lee Hyeji, Ko Kahee, Kim Seoyeon, Lee Ganghee, Kim Soowhee, Lee Jihae, Song Da-Yea, Bong Guiyoung, Han Jae Hyun, Lee Jeewon, Kim Ye Rim, Lee Yoojeong, Kim Eunjoon, Børglum Anders D., Grove Jakob, Kim So Hyun, Sun Woong, Yoo Hee Jeong, An Joon-Yong",
     "journal": "Genome Biology",
     "year": 2026,
     "date": "2026 Mar",
-    "vol": null,
-    "issue": null,
-    "page": "",
+    "vol": 27,
+    "issue": 1,
+    "page": "147",
     "doi": "10.1186/s13059-026-04041-x",
     "link": {
       "url": "https://link.springer.com/article/10.1186/s13059-026-04041-x",
@@ -940,10 +940,10 @@
     "authors_full": "Ryu Y, Chang E, Park H, Cho S-Y, An JY",
     "journal": "International Journal of Medical Sciences",
     "year": 2025,
-    "date": "2025",
-    "vol": null,
-    "issue": null,
-    "page": "",
+    "date": "2025 Aug",
+    "vol": 22,
+    "issue": 15,
+    "page": "3815-3827",
     "doi": "10.7150/ijms.115609",
     "link": {
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12492183/",
@@ -1147,6 +1147,33 @@
     ]
   },
   {
+    "title": "RNA N6-methyladenosine-binding protein YTHDFs redundantly attenuate cancer immunity by downregulating IFN-γ signaling in gastric cancer",
+    "authors": "Jang D∗, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY†, Cho SY†",
+    "authors_full": "Jang D, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY, Cho SY",
+    "journal": "Advanced Science",
+    "year": 2025,
+    "date": "2025 Jan",
+    "vol": 12,
+    "issue": 3,
+    "page": "2410806",
+    "doi": "10.1002/advs.202410806",
+    "link": {
+      "url": "https://doi.org/10.1002/advs.202410806",
+      "display": "Jang et al., (2025), Advanced Science"
+    },
+    "highlight": 0,
+    "type": "article",
+    "corresponding": 1,
+    "members": {
+      "chanwoong": 2,
+      "seoyeon": 3,
+      "joonan": 16
+    },
+    "tags": [
+      "Cancer"
+    ]
+  },
+  {
     "title": "Whole genome sequencing analysis identifies sex differences of familial pattern contributing to phenotypic diversity in autism",
     "image": "Kim2024_Sexbias.png",
     "authors": "Kim SW∗, Lee HJ∗, Song DY, Lee GH, Ji JE, Park JW, Han JH, Lee JW, Byun HJ, Son JH, Kim YR, Lee YJ, Kim JW, Jung A, Lee JH, Kim EH, Kim SH, Lee JH, Satterstrom FK, Girirajan S, Børglum AD, Grove J, Kim EJ†, Werling DM†, Yoo HJ†, An JY†",
@@ -1297,33 +1324,6 @@
       "NeuralCircuit",
       "Autism",
       "Noncoding"
-    ]
-  },
-  {
-    "title": "RNA N6-methyladenosine-binding protein YTHDFs redundantly attenuate cancer immunity by downregulating IFN-γ signaling in gastric cancer",
-    "authors": "Jang D∗, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY†, Cho SY†",
-    "authors_full": "Jang D, Hwa C, Kim S, Oh J, Shin S, Lee SJ, Kim J, Lee SE, Yang Y, Kim D, Lee S, Jung HR, Oh Y, Kim K, Lee HS, An JY, Cho SY",
-    "journal": "Advanced Science",
-    "year": 2024,
-    "date": "2024",
-    "vol": null,
-    "issue": null,
-    "page": "",
-    "doi": "10.1002/advs.202410806",
-    "link": {
-      "url": "https://doi.org/10.1002/advs.202410806",
-      "display": "Jang et al., (2024), Advanced Science"
-    },
-    "highlight": 0,
-    "type": "article",
-    "corresponding": 1,
-    "members": {
-      "chanwoong": 2,
-      "seoyeon": 3,
-      "joonan": 16
-    },
-    "tags": [
-      "Cancer"
     ]
   },
   {
@@ -2168,14 +2168,14 @@
   {
     "title": "Whole-Genome and RNA Sequencing Reveal Variation and Transcriptomic Coordination in the Developing Human Prefrontal Cortex",
     "image": "Werling2020.jpg",
-    "authors": "Werling DM, Pochareddy S, Choi J, An JY, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa AMM, ..., Sanders SJ, Sestan N",
+    "authors": "Werling DM∗, Pochareddy S∗, Choi J∗, An JY∗, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa AMM, ..., Sanders SJ†, Sestan N†",
     "authors_full": "Werling DM, Pochareddy S, Choi J, An JY, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa AMM, Tebbenkamp ATN, Kaur N, Gulden FO, Breen MS, Liang L, Gilson MC, Zhao X, Dong S, Klei L, Cicek AE, Buxbaum JD, Adle-Biassette H, Thomas JL, Aldinger KA, O'Day DR, Glass IA, Zaitlen NA, Talkowski ME, Roeder K, State MW, Devlin B, Sanders SJ, Sestan N",
     "journal": "Cell Reports",
     "year": 2020,
     "date": "2020 Apr",
     "vol": 31,
     "issue": 1,
-    "page": "",
+    "page": "107489",
     "doi": "10.1016/j.celrep.2020.03.053",
     "link": {
       "url": "https://doi.org/10.1016/j.celrep.2020.03.053",
@@ -2195,14 +2195,14 @@
   {
     "title": "An integrative analysis of non-coding regulatory DNA variations associated with autism spectrum disorder",
     "image": "Williams2019.jpg",
-    "authors": "Williams SM, An JY, Edson J, Watts M, Murigneux V, Whitehouse AJO, Jackson CJ, Bellgrove MA, Cristino AS, Claudianos C",
+    "authors": "Williams SM∗, An JY∗, Edson J, Watts M, Murigneux V, Whitehouse AJO, Jackson CJ, Bellgrove MA, Cristino AS†, Claudianos C†",
     "authors_full": "Williams SM, An JY, Edson J, Watts M, Murigneux V, Whitehouse AJO, Jackson CJ, Bellgrove MA, Cristino AS, Claudianos C",
     "journal": "Molecular Psychiatry",
     "year": 2019,
     "date": "2019 Nov",
     "vol": 24,
     "issue": 11,
-    "page": "",
+    "page": "1707-1719",
     "doi": "10.1038/s41380-018-0049-x",
     "link": {
       "url": "https://doi.org/10.1038/s41380-018-0049-x",
@@ -2255,7 +2255,7 @@
     "date": "2018 Dec",
     "vol": 362,
     "issue": 6420,
-    "page": "",
+    "page": "eaat6576",
     "doi": "10.1126/science.aat6576",
     "link": {
       "url": "https://doi.org/10.1126/science.aat6576",
@@ -2379,14 +2379,14 @@
   {
     "title": "An analytical framework for whole-genome sequence association studies and its implications for autism spectrum disorder",
     "image": "Werling2018.jpg",
-    "authors": "Werling DM, Brand H, An JY, Stone MR, Zhu L, Glessner JT, Collins RL, Dong S, Layer RM, Markenscoff-Papadimitriou E, Farrell A, Schwartz GB, Wang HZ, Currall BB, Zhao X, Dea J, Duhn C, Erdman CA, Gilson MC, Yadav R, Handsaker RE, Kashin S, Klei L, Mandell JD, Nowakowski TJ, Liu Y, Pochareddy S, Smith L, Walker MF, Waterman MJ, He X, Kriegstein AR, Rubenstein JL, Sestan N, McCarroll SA, Neale BM, Coon H, Willsey AJ, Buxbaum JD, Daly MJ, State MW, Quinlan AR, Marth GT, Roeder K, Devlin B, Talkowski ME, Sanders SJ",
+    "authors": "Werling DM∗, Brand H∗, An JY∗, Stone MR∗, Zhu L∗, Glessner JT, Collins RL, Dong S, Layer RM, Markenscoff-Papadimitriou E, Farrell A, Schwartz GB, Wang HZ, Currall BB, Zhao X, Dea J, Duhn C, Erdman CA, Gilson MC, Yadav R, Handsaker RE, Kashin S, Klei L, Mandell JD, Nowakowski TJ, Liu Y, Pochareddy S, Smith L, Walker MF, Waterman MJ, He X, Kriegstein AR, Rubenstein JL, Sestan N, McCarroll SA, Neale BM, Coon H, Willsey AJ, Buxbaum JD, Daly MJ, State MW, Quinlan AR, Marth GT, Roeder K, Devlin B†, Talkowski ME†, Sanders SJ†",
     "authors_full": "Werling DM, Brand H, An JY, Stone MR, Zhu L, Glessner JT, Collins RL, Dong S, Layer RM, Markenscoff-Papadimitriou E, Farrell A, Schwartz GB, Wang HZ, Currall BB, Zhao X, Dea J, Duhn C, Erdman CA, Gilson MC, Yadav R, Handsaker RE, Kashin S, Klei L, Mandell JD, Nowakowski TJ, Liu Y, Pochareddy S, Smith L, Walker MF, Waterman MJ, He X, Kriegstein AR, Rubenstein JL, Sestan N, McCarroll SA, Neale BM, Coon H, Willsey AJ, Buxbaum JD, Daly MJ, State MW, Quinlan AR, Marth GT, Roeder K, Devlin B, Talkowski ME, Sanders SJ",
     "journal": "Nature Genetics",
     "year": 2018,
     "date": "2018 Apr",
     "vol": 50,
     "issue": 5,
-    "page": "",
+    "page": "727-736",
     "doi": "10.1038/s41588-018-0107-y",
     "link": {
       "url": "https://doi.org/10.1038/s41588-018-0107-y",
@@ -2555,21 +2555,21 @@
     ]
   },
   {
-    "title": "Towards a molecular characterization of autism spectrum disorders - an exome sequencing and systems approach",
+    "title": "Towards a molecular characterization of autism spectrum disorders: an exome sequencing and systems approach",
     "image": "An2014.jpg",
-    "authors": "An JY∗, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C",
-    "authors_full": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C",
+    "authors": "An JY∗, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJO, Claudianos C†",
+    "authors_full": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJO, Claudianos C",
     "journal": "Translational Psychiatry",
     "year": 2014,
     "date": "2014 Jun",
     "vol": 4,
-    "issue": null,
-    "page": "",
+    "issue": 6,
+    "page": "e394",
     "doi": "10.1038/tp.2014.38",
     "link": {
       "url": "https://doi.org/10.1038/tp.2014.38",
       "display": "An et al., (2014), Translational Psychiatry",
-      "display_full": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJ, Claudianos C, (2014), Towards a molecular characterization of autism spectrum disorders - an exome sequencing and systems approach., Translational Psychiatry"
+      "display_full": "An JY, Cristino AS, Zhao Q, Edson J, Williams SM, Ravine D, Wray J, Marshall VM, Hunt A, Whitehouse AJO, Claudianos C, (2014), Towards a molecular characterization of autism spectrum disorders: an exome sequencing and systems approach., Translational Psychiatry"
     },
     "highlight": 0,
     "type": "article",
@@ -2583,14 +2583,14 @@
   },
   {
     "title": "Neurodevelopmental and neuropsychiatric disorders represent an interconnected molecular system",
-    "authors": "Cristino AS, Williams SM, Hawi Z, An JY, Bellgrove MA, Schwartz CE, Costa Lda F, Claudianos C",
+    "authors": "Cristino AS†, Williams SM, Hawi Z, An JY, Bellgrove MA, Schwartz CE, Costa Lda F, Claudianos C†",
     "authors_full": "Cristino AS, Williams SM, Hawi Z, An JY, Bellgrove MA, Schwartz CE, Costa Lda F, Claudianos C",
     "journal": "Molecular Psychiatry",
     "year": 2014,
     "date": "2014 Mar",
     "vol": 19,
     "issue": 3,
-    "page": "",
+    "page": "294-301",
     "doi": "10.1038/mp.2013.16",
     "link": {
       "url": "https://doi.org/10.1038/mp.2013.16",
