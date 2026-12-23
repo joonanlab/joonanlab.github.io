@@ -37,8 +37,9 @@
     "vol": null,
     "issue": null,
     "page": "",
+    "doi": "10.1186/s13073-026-01858-w",
     "link": {
-      "url": "",
+      "url": "https://doi.org/10.1186/s13073-026-01858-w",
       "display": "Kwon et al., (2026), Genome Medicine (Accepted)",
       "display_full": "Kwon N, Lee H, Kim YS, Kim C, Kim H, Oh KW, Kim SH, An JY, Kim YE, (2026), Novel genetic risk factors identified for amyotrophic lateral sclerosis using exome sequencing in East Asian population, Genome Medicine (Accepted)"
     },
