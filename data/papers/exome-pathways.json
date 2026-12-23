@@ -1,0 +1,16 @@
+{
+  "doi": "10.1038/tp.2014.38",
+  "scene": "exomepathways",
+  "title": "Different variants, shared pathways in autism",
+  "title_ko": "자폐인 자녀의 서로 다른 변이가 모이는 공통 경로",
+  "question": "If autistic children carry different variants, do those variants have anything in common?",
+  "question_ko": "자폐인 자녀마다 지닌 변이가 다르다면 그 변이들 사이에 공통점이 있을까요?",
+  "body": [
+    "Hundreds of rare genetic variants may play a part in autism, and one autistic person often carries different variants from another. Studying one gene at a time therefore leaves much unexplained. We read the parts of DNA that carry the instructions for making proteins in 40 Australian families, with 48 autistic children and 80 parents. Most of the children's variants came from their parents, but some were new: we found 44 new variants in 28 of the children. From all of these we kept the variants that are rare among people and that computer programs predict will harm a protein. Many proteins work together, and a group of proteins that do a job together is called a pathway. For each child we asked whether the variants from the mother, those from the father and the new ones fell in the same pathway.",
+    "In 4 of the 48 children, the variants met in the L1CAM pathway. This pathway helps young nerve cells move to their places, send out their long fibers in the right direction and connect to each other. The four children each had a different combination of variants, yet all four combinations led to this one pathway. In some other children the variants met in other pathways, including ones important for the growth of the brain and for the connections between nerve cells. We also compared the genes with a map of proteins made from genes already linked to autism. The genes with new variants overlapped with this map more than expected by chance. So did the genes with variants passed on by parents who had some mild autistic traits themselves. This was a small study, and meeting in one pathway does not prove that the variants cause autism. We did not test in cells what the variants do. Our method also misses changes in which a large piece of DNA is lost or repeated, and variants in the switches that lie between genes. The results cannot tell us whether one person is autistic."
+  ],
+  "body_ko": [
+    "자폐에는 사람들에게 드물게 나타나는 유전변이 수백 가지가 관여할 수 있고 자폐인마다 지닌 변이도 서로 다릅니다. 그래서 유전자를 하나씩 살펴보는 방법으로는 설명하지 못하는 부분이 많습니다. 우리는 호주의 40가족에서 자폐인 자녀 48명과 부모 80명의 DNA 가운데 단백질을 만드는 정보가 담긴 부분을 읽었습니다. 자녀가 지닌 변이는 대부분 부모에게서 물려받은 것이었지만 새로 생긴 변이도 자녀 28명에게서 44개를 찾았습니다. 이렇게 찾은 변이 가운데 사람들에게 드물게 나타나고 컴퓨터 프로그램이 단백질을 망가뜨릴 것으로 예측한 변이를 골랐습니다. 많은 단백질은 여럿이 함께 일하며 한 가지 일을 함께 하는 단백질의 묶음을 경로라고 부릅니다. 우리는 어머니에게서 온 변이, 아버지에게서 온 변이, 새로 생긴 변이가 같은 경로에 모이는지 자녀마다 살펴보았습니다.",
+    "48명 가운데 4명은 변이가 L1CAM 경로에 모여 있었습니다. L1CAM 경로는 어린 신경세포가 제자리로 옮겨 가고 긴 가지를 알맞은 방향으로 뻗어 다른 신경세포와 연결되도록 돕습니다. 네 자녀가 지닌 변이의 조합은 저마다 달랐지만 네 조합 모두 L1CAM 경로로 이어졌습니다. 다른 자녀 가운데에는 변이가 다른 경로에 모인 경우도 있었고 그중에는 뇌의 발달과 신경세포의 연결에 중요한 경로도 있었습니다. 우리는 이미 자폐와 관련이 있다고 알려진 유전자로 만든 단백질 지도와도 비교했습니다. 새로 생긴 변이가 있는 유전자는 우연히 겹칠 때보다 이 지도와 더 많이 겹쳤습니다. 자폐 특성이 약하게 있는 부모가 물려준 변이의 유전자도 마찬가지였습니다. 규모가 작은 연구이고 변이가 한 경로에 모였다고 해서 자폐의 원인이라고 말할 수는 없습니다. 변이가 실제로 어떤 일을 하는지 세포에서 시험하지도 않았습니다. DNA의 큰 조각이 없어지거나 반복되는 변화와 유전자 사이의 스위치에 생긴 변이는 이 방법으로 찾을 수 없습니다. 이 결과를 보고 한 사람이 자폐인지 알 수도 없습니다."
+  ]
+}

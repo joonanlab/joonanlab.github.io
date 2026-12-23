@@ -26,6 +26,7 @@ import { create as virtualcell } from './virtual-cell'
 import { create as vpa } from './vpa'
 import { create as ythdf } from './ythdf'
 import { create as wgsframework } from './wgsframework'
+import { create as exomepathways } from './exomepathways'
 
 /** The four research areas (keys are their ids) and the scenes made for single papers. */
 const SIMULATIONS = {
@@ -56,6 +57,7 @@ const SIMULATIONS = {
   regvariants,
   promoterrisk,
   wgsframework,
+  exomepathways,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
