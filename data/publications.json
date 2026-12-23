@@ -750,8 +750,8 @@
     "year": 2025,
     "date": "2025 Aug 20",
     "vol": 17,
-    "issue": 93,
-    "page": "1-13",
+    "issue": 1,
+    "page": "93",
     "doi": "10.1186/s13073-025-01532-7",
     "link": {
       "url": "https://genomemedicine.biomedcentral.com/articles/10.1186/s13073-025-01532-7",
@@ -781,7 +781,7 @@
     "date": "2025 May",
     "vol": 16,
     "issue": 1,
-    "page": "1-18",
+    "page": "4870",
     "doi": "10.1038/s41467-025-59949-y",
     "link": {
       "url": "https://www.nature.com/articles/s41467-025-59949-y",
@@ -1156,7 +1156,7 @@
     "date": "2024 Sep",
     "vol": 16,
     "issue": 1,
-    "page": "1-18",
+    "page": "114",
     "doi": "10.1186/s13073-024-01385-6",
     "link": {
       "url": "https://genomemedicine.biomedcentral.com/articles/10.1186/s13073-024-01385-6",
@@ -1273,19 +1273,19 @@
   {
     "title": "Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes",
     "image": "Darbandi2024.png",
-    "authors": "Darbandi SF, An JY∗, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ, Rubenstein JLR",
+    "authors": "Fazel Darbandi S, An JY∗, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ, Rubenstein JLR",
     "authors_full": "Siavash Fazel Darbandi, Joon-Yong An, Kenneth Lim, Nicholas F Page, Lindsay Liang, David M Young, Athena R Ypsilanti, Matthew W State, Alex S Nord, Stephan J Sanders, John LR Rubenstein",
     "journal": "Cell Reports",
     "year": 2024,
     "date": "2024 Jun",
     "vol": 43,
     "issue": 6,
-    "page": "1-1",
+    "page": "114329",
     "doi": "10.1016/j.celrep.2024.114329",
     "link": {
       "url": "https://www.cell.com/cell-reports/fulltext/S2211-1247(24)00657-0",
-      "display": "Darbandi et al., (2024), Cell Reports",
-      "display_full": "Darbandi et al., (2024), Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes., Cell Reports"
+      "display": "Fazel Darbandi et al., (2024), Cell Reports",
+      "display_full": "Fazel Darbandi et al., (2024), Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes., Cell Reports"
     },
     "highlight": 1,
     "type": "article",
@@ -1333,9 +1333,9 @@
     "journal": "Clinical and Translational Medicine",
     "year": 2024,
     "date": "2024",
-    "vol": null,
-    "issue": null,
-    "page": "",
+    "vol": 14,
+    "issue": 8,
+    "page": "e1796",
     "doi": "10.1002/ctm2.1796",
     "link": {
       "url": "https://pubmed.ncbi.nlm.nih.gov/39148143/",
@@ -1353,21 +1353,21 @@
     ]
   },
   {
-    "title": "An integrative single-cell atlas to explore the cellular and temporal specificity of neurological disorder genes during human brain development",
+    "title": "An integrative single-cell atlas for exploring the cellular and temporal specificity of genes related to neurological disorders during human brain development",
     "image": "BTS2024.png",
     "authors": "Kim S∗, Lee J∗, Koh IG, Ji J, Kim HJ, Kim E, Park J, Park JE, An JY†",
     "authors_full": "Kim S, Lee J, Koh IG, Ji J, Kim HJ, Kim E, Park J, Park JE, An JY",
     "journal": "Experimental & Molecular Medicine",
     "year": 2024,
     "date": "2024 Oct",
-    "vol": 1,
-    "issue": 1,
-    "page": "1-1",
+    "vol": 56,
+    "issue": 10,
+    "page": "2271-2282",
     "doi": "10.1038/s12276-024-01328-6",
     "link": {
       "url": "https://www.nature.com/articles/s12276-024-01328-6",
       "display": "Kim et al., (2024), Experimental & Molecular Medicine",
-      "display_full": "Kim et al., (2024), An integrative single-cell atlas to explore the cellular and temporal specificity of neurological disorder genes during human brain development., Experimental & Molecular Medicine"
+      "display_full": "Kim et al., (2024), An integrative single-cell atlas for exploring the cellular and temporal specificity of genes related to neurological disorders during human brain development., Experimental & Molecular Medicine"
     },
     "highlight": 0,
     "type": "article",
@@ -1391,9 +1391,9 @@
     "journal": "Psychiatry and Clinical Neurosciences",
     "year": 2024,
     "date": "2024 May",
-    "vol": 1,
-    "issue": 1,
-    "page": "1-1",
+    "vol": 78,
+    "issue": 7,
+    "page": "405-415",
     "doi": "10.1111/pcn.13676",
     "link": {
       "url": "https://onlinelibrary.wiley.com/doi/10.1111/pcn.13676",
