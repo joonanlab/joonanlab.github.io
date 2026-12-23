@@ -5,6 +5,7 @@ import { create as annflux } from './annflux'
 import { create as annq } from './annq'
 import { create as autism } from './autism'
 import { create as brainatlas } from './brainatlas'
+import { create as brainvar } from './brainvar'
 import { create as cwas } from './cwas'
 import { create as dosage } from './dosage'
 import { create as doubling } from './doubling'
@@ -48,6 +49,7 @@ const SIMULATIONS = {
   genepairs,
   igf2bp,
   ythdf,
+  brainvar,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
