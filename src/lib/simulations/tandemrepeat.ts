@@ -2,6 +2,9 @@
  * Rare tandem repeat expansions in autism, after Kim et al. (2024), Psychiatry and Clinical
  * Neurosciences.
  *
+ * The scene opens on the letters of one place: CAG units are added one by one and push the rest
+ * of the DNA along, and then the view draws back until each unit is one small box.
+ *
  * Every person has a number of repeats at each place in a synthetic genome, and a few people
  * have far more. As in the paper, DBSCAN runs on the repeat counts of one place at a time and
  * the people it leaves out as noise carry a rare expansion. Rare expansions are then counted
@@ -19,7 +22,18 @@ const PEOPLE = 80
 const PLACES = 9
 /** People drawn one by one at the first place. */
 const SHOWN = 8
+/** The person with the long repeat at the first place, and a neighbour with a usual one. */
+const CARRIER = 5
+const NEIGHBOUR = 4
 const UNIT = 'CAG'
+const PAIR: Record<string, string> = { A: 'T', T: 'A', C: 'G', G: 'C' }
+/** Letters before and after the repeat. */
+const FLANK = ['GAT', 'TCA']
+/** Units in the neighbour's repeat, and units added letter by letter to the other one. */
+const USUAL = 4
+const ADDED = 5
+/** The letters of two people: top of each row, width of one letter and height of both strands. */
+const STRAND = { left: 14, right: 466, top: [82, 190], step: 13.6, h: 37 }
 
 const COUNT = { left: 92, right: 466, max: 46 }
 const PERSON = { top: 72, row: 23, h: 11 }
@@ -49,12 +63,17 @@ const BIN = 5.4
 const SHARE = 20
 
 /** Start times in seconds. */
-const GATHER = 6
-const SCAN = 9.2
-const COMPARE = 13.6
-const LAYER = 16.9
-const PHENOTYPE = 20.8
-const END = 26.4
+const SECOND = 2.2
+const ADD = 3.1
+const ADD_STEP = 0.6
+const ZOOM = 6.7
+const FAR = 7.9
+const GATHER = 10.6
+const SCAN = 13.8
+const COMPARE = 18.2
+const LAYER = 21.5
+const PHENOTYPE = 25.4
+const END = 31
 
 const X = (count: number) => mix(COUNT.left, COUNT.right, count / COUNT.max)
 
@@ -100,10 +119,11 @@ export function create(random: Random): Scene {
   // One or two people with a long repeat at the first place and at most of the others.
   const carriers = [1, ...shuffle([0, 0, 1, 1, 1, 2, 2, 1], random)]
   const places = range(PLACES).map((place) => {
-    const usual = 6 + 6 * random()
+    const usual = place ? 6 + 6 * random() : USUAL + 0.6
     const width = 0.7 + 0.5 * random()
     const counts = range(PEOPLE).map((i) => {
-      const carrier = place === 0 ? i === 5 : i < carriers[place]
+      if (place === 0 && i === NEIGHBOUR) return USUAL
+      const carrier = place === 0 ? i === CARRIER : i < carriers[place]
       return Math.max(2, Math.round(usual + (carrier ? 22 + 11 * random() : width * clamp(normal(random), -2.4, 2.4))))
     })
     return { counts, rare: outliers(counts), lift: counts.map(() => random() - 0.5) }
@@ -127,7 +147,7 @@ export function create(random: Random): Scene {
   const window = (time: number, from: number, to: number) => phase(time, from, from + 0.5) * (1 - phase(time, to - 0.4, to))
 
   /** A run of repeat units, `shown` of which may be a fraction. */
-  function units(x: number, y: number, step: number, h: number, shown: number): string {
+  function boxes(x: number, y: number, step: number, h: number, shown: number): string {
     let d = ''
     for (let i = 0; i < shown; i++) d += box(x + i * step, y, (step - 1.6) * Math.min(1, shown - i), h)
     return d
@@ -136,50 +156,105 @@ export function create(random: Random): Scene {
   const rowY = (person: number) => PERSON.top + person * PERSON.row
   const placeY = (place: number) => PLACE.top + place * PLACE.row
 
-  function people(time: number): string {
-    const [first] = places
-    const step = (COUNT.right - COUNT.left) / COUNT.max
-    const gone = phase(time, GATHER, GATHER + 0.7)
-    let usual = ''
-    let rare = ''
-    let icons = ''
-    range(SHOWN).forEach((i) => {
-      const y = rowY(i)
-      const start = 1.4 + 0.12 * i
-      const grown = Math.min(first.counts[i], 16 * Math.max(0, time - start))
-      const d = units(COUNT.left, y, step, PERSON.h, grown)
-      if (first.rare[i]) rare += d
-      else usual += d
-      icons += `<circle cx="66" cy="${n1(y + 1.5)}" r="3.6"/><path d="M58.500 ${n1(y + 13)}a7.500 6.500 0 0 1 15 0z"/>`
+  const person = (x: number, y: number) =>
+    `<circle cx="${n1(x)}" cy="${n1(y + 1.5)}" r="3.6"/><path d="M${n1(x - 7.5)} ${n1(y + 13)}a7.500 6.500 0 0 1 15 0z"/>`
+
+  /**
+   * The repeats of two people, first as the letters of both DNA strands and then, as the view
+   * draws back, as rows of boxes among the other people.
+   */
+  function strands(time: number): string {
+    const far = phase(time, ZOOM, FAR)
+    const near = 1 - phase(time, ZOOM, ZOOM + 0.6)
+    const step = mix(3 * STRAND.step, (COUNT.right - COUNT.left) / COUNT.max, far)
+    const letter = step / 3
+    const left = mix(STRAND.left + 3 * STRAND.step, COUNT.left, far)
+    const h = mix(STRAND.h, PERSON.h, far)
+    const size = `style="font-size:${n1(1.15 * letter)}px"`
+    // The DNA opens first, and then a new unit drops into the gap.
+    const units = range(USUAL + ADDED).map((k) => {
+      const start = ADD + ADD_STEP * (k - USUAL)
+      return k < USUAL ? { gap: 1, in: 1 } : { gap: phase(time, start, start + 0.3), in: phase(time, start + 0.15, start + 0.5) }
     })
-    const known = phase(time, 4.7, 5.2)
-    return fade(
-      1 - gone,
-      fade(phase(time, 0.9, 1.4), `<g fill="${COLOR.soft}">${icons}</g>`) +
-        area(usual + rare, COLOR.soft) +
-        fade(known, area(rare, COLOR.pink)) +
-        fade(known, label(COUNT.right, rowY(5) - 6, { en: 'Much longer than in others', ko: '다른 사람보다 훨씬 긴 반복' }, { anchor: 'end', color: COLOR.pink }))
-    )
+
+    /** Both strands of a short piece of DNA. */
+    const pairs = (text: string, x: number, y: number, top: string, bottom: string) =>
+      text
+        .split('')
+        .map((base, i) => {
+          const at = x + (i + 0.5) * letter
+          return (
+            label(at, y + 0.4 * h, base, { anchor: 'middle', color: top, extra: size }) +
+            label(at, y + 0.93 * h, PAIR[base], { anchor: 'middle', color: bottom, extra: size }) +
+            line(`M${n1(at)} ${n1(y + 0.47 * h)}v${n1(0.08 * h)}`, COLOR.dim)
+          )
+        })
+        .join('')
+
+    const names: Bilingual[] = [
+      { en: 'Most people', ko: '대부분의 사람' },
+      { en: 'One person', ko: '한 사람' },
+    ]
+    const strand = (row: number) => {
+      const y = mix(STRAND.top[row], rowY(row ? CARRIER : NEIGHBOUR), far)
+      const more = row ? Math.min(first.counts[CARRIER] - USUAL - ADDED, 22 * Math.max(0, time - FAR + 0.2)) : 0
+      let tiles = ''
+      let text = ''
+      let x = left
+      units.slice(0, row ? USUAL + ADDED : USUAL).forEach((unit, k) => {
+        const isNew = k >= USUAL
+        const lit = row ? 1 : phase(time, 0.6 + 0.25 * k, 0.9 + 0.25 * k)
+        const top = y - 0.8 * h * (1 - unit.in)
+        const at = x - 0.5 * step * (1 - unit.gap)
+        if (unit.in > 0) {
+          tiles += area(box(at, top, step - 1.6, h), isNew ? COLOR.pink : COLOR.soft, `opacity="${(unit.in * lit * mix(0.24, 1, far)).toFixed(2)}"`)
+          if (near > 0) text += fade(unit.in, pairs(UNIT, at - 0.8, top, isNew ? COLOR.pink : COLOR.ink, isNew ? COLOR.pink : COLOR.soft))
+        }
+        x += step * unit.gap
+      })
+      const count = row ? units.filter((unit) => unit.in > 0.5).length : range(USUAL).filter((k) => time > 0.75 + 0.25 * k).length
+      const end = x + 3 * letter
+      const rails = `M${STRAND.left} ${n1(y - 3)}H${n1(end)}M${STRAND.left} ${n1(y + h + 3)}H${n1(end)}`
+      return (
+        `<g fill="${COLOR.soft}">${person(mix(STRAND.left + 8, 66, far), mix(y - 28, y, far))}</g>` +
+        tiles +
+        (more > 0 ? area(boxes(x, y, step, h, more), COLOR.pink) : '') +
+        fade(
+          near,
+          line(rails, COLOR.dim) +
+            pairs(FLANK[0], STRAND.left, y, COLOR.dim, COLOR.dim) +
+            text +
+            pairs(FLANK[1], x, y, COLOR.dim, COLOR.dim) +
+            fade(1 - phase(time, ZOOM, ZOOM + 0.25), label(STRAND.left + 24, y - 14, names[row], { color: COLOR.ink })) +
+            (count ? label(STRAND.right, y - 14, `${UNIT} × ${count}`, { anchor: 'end', color: count > USUAL ? COLOR.pink : COLOR.ink, extra: 'style="font-size:17px"' }) : '')
+        )
+      )
+    }
+    return strand(0) + fade(phase(time, SECOND, SECOND + 0.6), strand(1))
   }
 
-  function sequence(time: number): string {
-    const shown = window(time, 0.1, GATHER + 0.3)
-    if (shown <= 0) return ''
-    const letters = `TG${UNIT.repeat(5)}TC`.split('')
-    const step = 14.5
-    const cells = letters
-      .map((l, i) => {
-        const repeat = i >= 2 && i < 17
-        return `<text class="sim-label" x="${n1(COUNT.left + 7 + i * step)}" y="42" text-anchor="middle" fill="${repeat ? COLOR.ink : COLOR.dim}">${l}</text>`
-      })
-      .join('')
-    const frames = range(5).map((k) => box(COUNT.left + (2 + 3 * k) * step + 0.5, 29, 3 * step - 2.5, 18)).join('')
+  const [first] = places
+
+  function people(time: number): string {
+    const gone = phase(time, GATHER, GATHER + 0.7)
+    if (gone >= 1) return ''
+    const step = (COUNT.right - COUNT.left) / COUNT.max
+    let bars = ''
+    let icons = ''
+    range(SHOWN).forEach((i) => {
+      if (i === CARRIER || i === NEIGHBOUR) return
+      const y = rowY(i)
+      bars += boxes(COUNT.left, y, step, PERSON.h, Math.min(first.counts[i], 16 * Math.max(0, time - FAR - 0.08 * i)))
+      icons += person(66, y)
+    })
+    const seen = phase(time, FAR - 0.1, FAR + 0.3)
+    const known = phase(time, FAR + 1.2, FAR + 1.7)
     return fade(
-      shown,
-      cells +
-        area(frames, 'none', `stroke="${COLOR.dim}"`) +
-        label(COUNT.left, 18, { en: 'The same letters again and again', ko: '같은 글자가 되풀이되는 DNA' }) +
-        label(8, 42, 'DNA', { color: COLOR.ink })
+      1 - gone,
+      fade(seen, `<g fill="${COLOR.soft}">${icons}</g>` + area(box(COUNT.left, 31, 6.5, PERSON.h), COLOR.soft) + label(COUNT.left + 13, 41, `= ${UNIT}`)) +
+        area(bars, COLOR.soft) +
+        strands(time) +
+        fade(known, label(COUNT.right, rowY(CARRIER) - 6, { en: 'Much longer than in others', ko: '다른 사람보다 훨씬 긴 반복' }, { anchor: 'end', color: COLOR.pink }))
     )
   }
 
@@ -299,7 +374,7 @@ export function create(random: Random): Scene {
       const y = BASE[g]
       const color = g ? COLOR.pink : COLOR.soft
       const top = y - (g ? 66 : 92)
-      out += area(units(14, top - 9, 6.6, 9, g ? 17 : 5), color) + label(g ? 134 : 55, top, groupNames[g], { color: g ? COLOR.pink : COLOR.ink })
+      out += area(boxes(14, top - 9, 6.6, 9, g ? 17 : 5), color) + label(g ? 134 : 55, top, groupNames[g], { color: g ? COLOR.pink : COLOR.ink })
       scores.forEach(({ left, right, groups }) => {
         const { points, mean: center } = groups[g]
         const start = PHENOTYPE + 0.6 + 1.5 * g
@@ -321,8 +396,10 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => sequence(time) + people(time) + genome(time) + compare(time) + phenotype(time),
+    draw: (time) => people(time) + genome(time) + compare(time) + phenotype(time),
     caption(time) {
+      if (time < ADD - 0.3) return { en: 'DNA letters: at this place CAG is repeated', ko: 'DNA 글자: CAG가 되풀이되는 자리' }
+      if (time < ZOOM + 0.6) return { en: 'Expansion: extra CAGs make the DNA longer', ko: '반복서열 확장: CAG가 더해져 길어지는 DNA' }
       if (time < GATHER) return { en: 'One place in the genome: repeat numbers differ between people', ko: '유전체의 한 자리: 사람마다 다른 반복 횟수' }
       if (time < COMPARE) return { en: 'Many places searched for repeats far longer than in other people', ko: '여러 자리에서 찾는 유난히 긴 반복서열' }
       if (time < LAYER) return { en: 'Rare expansions in genes: slightly more in autistic children', ko: '유전자 안의 드문 확장: 자폐인 자녀에게 조금 더 많음' }
