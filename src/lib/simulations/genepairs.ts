@@ -1,265 +1,187 @@
 /**
- * Rare variants in two genes of the same person, after Lee et al. (2026), Genome Biology.
+ * The oligogenic model behind the study of Lee et al. (2026), Genome Biology: two rare variants
+ * with incomplete penetrance, one from each parent, meet in one child and in one pathway.
  *
- * 1. A child inherits a rare variant in TIAM2 from one parent and one in WDR19 from the other.
- *    For each pair in the paper, at least 60% of the cases in autistic people came from both
- *    parents in this way. The DNA letters are made up.
- * 2. Two simulated groups have the same number of carriers for each gene. In people without
- *    autism the two variants are dealt out independently. In autistic people, carriers of the
- *    first are more likely to get the second as well, which is the pattern of the paper.
- * 3. As in the paper, the number of people with both variants is compared with the number
- *    expected by chance: share with the first x share with the second x number of people.
+ * Every person has the same pathway: two genes, one after the other, that keep up the
+ * cytoskeleton of a cell. Each parent carries a variant in one of the genes and is not autistic.
+ * The child inherits both. Which filaments of a cell are left is drawn at random; how many is
+ * set by the cell experiment of the paper (Fig. 4), where 34.6% of the cells had a cilium, 22.9%
+ * and 21.2% after lowering one gene of a pair, and 9.0% after lowering both. The experiment
+ * lowered genes in cells grown in a dish, so the amounts in people are an assumption. That the
+ * pair leads to autism is the hypothesis, not a result.
  *
- * TIAM2 and WDR19 are one of the 162 pairs, and the one tested in cells. Carriers are far more
- * frequent here than in reality, so that single people can be drawn. Each group is the middle
- * one of many simulated groups, ordered by the number of people with both variants.
+ * The bars at the end are published numbers: carriers of variants in both genes of any pair
+ * among 16,241 autistic people and 36,752 people without autism of European ancestry.
  */
 import {
-  COLOR, HALO, area, box, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, arrow, area, box, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 
-const GENES = ['TIAM2', 'WDR19']
-const PEOPLE = 72
-const CARRIERS = 12
-/** How much likelier a carrier of the first variant gets the second: autistic, not autistic. */
-const TOGETHER = [12, 1]
-const REPEATS = 301
-const EXPECTED = (CARRIERS / PEOPLE) * (CARRIERS / PEOPLE) * PEOPLE
+/** Part of the pathway that is left: no variant, the first gene, the second gene, both. */
+const LEFT = { first: 22.9 / 34.6, second: 21.2 / 34.6, both: 9 / 34.6 }
+const FILAMENTS = 34
 
-/** The two groups side by side. */
-const PANEL = { x: [10, 252], width: 218 }
-const GRID = { columns: 12, top: 25, dx: PANEL.width / 12, dy: 23, size: 1.3 }
-const COUNT_Y = [180, 198]
-/** Rows under the groups: people with both variants, then the number expected by chance. */
-const ROW = { both: 208, chance: 236, from: 96, step: 15 }
-
-/** The family: left edge and first line of the DNA of father, mother and child. */
-const STEP = 11.5
-const HOME = [
-  { x: 14, y: 100 },
-  { x: 324, y: 100 },
-  { x: 169, y: 232 },
+/** Left edge and middle height of the three rows: father, mother, child. */
+const ROWS = [
+  { x: 10, y: 58 },
+  { x: 252, y: 58 },
+  { x: 131, y: 184 },
 ]
-const CENTRE = 71
-const LINE = 23
-const BIG = 3.4
+/** Places in a row: person, the two genes, cell. */
+const PERSON = 18
+const GENE = [66, 108]
+const CELL = 184
+const RADIUS = 32
+const FLOW = 9
+
+const SHARES = [6, 0.8]
+const BAR = { x: 172, y: [264, 281], perPercent: 34 }
 
 /** Start times in seconds. */
-const PASS = 1.6
-const MEET = 3.1
-const MOVE = 5
-const GROUPS = 5.2
-const SINGLE = [7.6, 9.8]
-const PAIR = 12.2
-const LINED = 13.8
-const CHANCE = 16
-const NOTE = 18.2
-const END = 20.4
-
-interface Group {
-  first: Set<number>
-  second: Set<number>
-  both: number[]
-}
-
-/** Deals out both variants; `weight` favours people who already carry the first one. */
-function deal(weight: number, random: Random): Group {
-  const first = new Set(shuffle(range(PEOPLE), random).slice(0, CARRIERS))
-  const second = new Set<number>()
-  while (second.size < CARRIERS) {
-    const person = Math.floor(random() * PEOPLE)
-    if (random() * weight < (first.has(person) ? weight : 1)) second.add(person)
-  }
-  return { first, second, both: [...first].filter((p) => second.has(p)).sort((a, b) => a - b) }
-}
-
-function typical(weight: number, random: Random): Group {
-  const groups = range(REPEATS).map(() => deal(weight, random))
-  return groups.sort((a, b) => a.both.length - b.both.length)[(REPEATS - 1) / 2]
-}
-
-/** Half of a person, or a whole one, 9 x 15 units at size 1. The top of the head is at (x, y). */
-function person(x: number, y: number, size: number, side: 'left' | 'right' | 'whole'): string {
-  const u = (v: number) => n1(v * size)
-  const half = (s: 1 | -1) => {
-    const turn = s > 0 ? 1 : 0
-    return (
-      `M${n1(x)} ${n1(y)}a${u(2.7)} ${u(2.7)} 0 0 ${turn} 0 ${u(5.4)}z` +
-      `M${n1(x)} ${n1(y + 6.2 * size)}h${u(1.5 * s)}a${u(3)} ${u(3)} 0 0 ${turn} ${u(3 * s)} ${u(3)}v${u(5.8)}h${u(-4.5 * s)}z`
-    )
-  }
-  if (side !== 'whole') return half(side === 'left' ? -1 : 1)
-  return (
-    `M${n1(x)} ${n1(y)}a${u(2.7)} ${u(2.7)} 0 0 1 0 ${u(5.4)}a${u(2.7)} ${u(2.7)} 0 0 1 0 ${u(-5.4)}z` +
-    `M${n1(x - 1.5 * size)} ${n1(y + 6.2 * size)}h${u(3)}a${u(3)} ${u(3)} 0 0 1 ${u(3)} ${u(3)}v${u(5.8)}h${u(-9)}v${u(-5.8)}a${u(3)} ${u(3)} 0 0 1 ${u(3)} ${u(-3)}z`
-  )
-}
+const PARENTS = 2.6
+const CHILD = 6.2
+const PASS = 7
+const ARRIVE = 8.8
+const NAME = 10.6
+const PROOF = 13.4
+const END = 17.2
 
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
+/** Head and shoulders, 27 x 45 units, centred on (x, y). */
+function figure(x: number, y: number): string {
+  return (
+    `M${n1(x)} ${n1(y - 22)}a8 8 0 0 1 0 16a8 8 0 0 1 0 -16z` +
+    `M${n1(x - 4.5)} ${n1(y - 3)}h9a9 9 0 0 1 9 9v17h-27v-17a9 9 0 0 1 9 -9z`
+  )
+}
+
 export function create(random: Random): Scene {
-  const groups = TOGETHER.map((weight) => typical(weight, random))
-  /** Order in which the carriers light up. */
-  const orders = groups.map((g) => [shuffle([...g.first], random), shuffle([...g.second], random)])
-
-  const spot = (group: number, p: number): [number, number] => [
-    PANEL.x[group] + ((p % GRID.columns) + 0.5) * GRID.dx,
-    GRID.top + Math.floor(p / GRID.columns) * GRID.dy,
-  ]
-  /** The child of the first part is one of the autistic people with both variants. */
-  const child = groups[0].both[Math.floor(groups[0].both.length / 2)]
-
-  /** Usual letters of each gene, the place of the variant and its new letter. */
-  const dna = GENES.map(() => {
-    const usual = shuffle([...'ACGTACGT'], random)
-    const at = 2 + Math.floor(random() * (usual.length - 4))
-    const others = [...'ACGT'].filter((l) => l !== usual[at])
-    return { usual, at, changed: others[Math.floor(3 * random())] }
+  /** Filaments run from beside the nucleus to the edge, slightly bent, as microtubules do. */
+  const cells = ROWS.map(({ x, y }) => {
+    const turn = 2 * Math.PI * random()
+    const filaments = range(FILAMENTS).map((i) => {
+      const angle = turn + (2 * Math.PI * (i + 0.5 * (random() - 0.5))) / FILAMENTS
+      const bend = angle + 0.5 * (random() - 0.5)
+      const reach = RADIUS * (0.88 + 0.07 * random())
+      const at = (r: number, a: number) => `${n1(x + CELL + r * Math.cos(a))} ${n1(y + r * Math.sin(a))}`
+      return `M${at(9.5, angle)}Q${at(21, bend)} ${at(reach, angle)}`
+    })
+    return { filaments, order: shuffle(range(FILAMENTS), random) }
   })
 
-  /** One gene as letters. The changed letter sits in a box. */
-  function gene(g: number, x: number, y: number, carrier: boolean, color: string): string {
-    const { usual, at, changed } = dna[g]
-    const left = x + 50
-    return (
-      (carrier ? area(box(left + at * STEP - 0.5, y - 12, STEP + 1, 16), color) : '') +
-      usual
-        .map((l, i) =>
-          label(left + (i + 0.5) * STEP, y, carrier && i === at ? changed : l, {
-            anchor: 'middle',
-            color: carrier && i === at ? COLOR.bg : COLOR.soft,
-            extra: carrier && i === at ? 'font-weight="700"' : '',
-          })
-        )
-        .join('')
-    )
+  /** How far each of the two variants has taken effect in a row, from 0 to 1. */
+  function hits(who: number, time: number): [number, number] {
+    const own = phase(time, PARENTS, PARENTS + 1)
+    const got = phase(time, ARRIVE, ARRIVE + 1)
+    return who === 2 ? [got, got] : who ? [0, own] : [own, 0]
   }
 
-  function family(time: number): string {
-    const shown = 1 - phase(time, MOVE, MOVE + 0.5)
-    if (shown <= 0) return ''
-    const names: Bilingual[] = [
-      { en: 'Father', ko: '아버지' },
-      { en: 'Mother', ko: '어머니' },
-      { en: 'Autistic child', ko: '자폐인 자녀' },
-    ]
-    // Down first and then sideways, so that the letters pass below the child.
-    const down = phase(time, PASS, PASS + 0.9)
-    const across = phase(time, PASS + 0.5, PASS + 1.4)
-    const met = phase(time, MEET, MEET + 0.5)
-    let out = line('M85 134V182H206M395 134V182H274', COLOR.dim, 1, 'stroke-dasharray="3 4"')
-    HOME.forEach(({ x, y }, who) => {
-      const centre = x + CENTRE
-      const head = y - 78
-      if (who < 2) {
-        out +=
-          area(person(centre, head, BIG, 'whole'), COLOR.dim) +
-          area(person(centre, head, BIG, who ? 'right' : 'left'), COLOR.ink) +
-          label(who ? centre - 24 : centre + 24, head + 24, names[who], { anchor: who ? 'end' : 'start', color: COLOR.ink }) +
-          label(who ? centre - 24 : centre + 24, head + 42, { en: `${GENES[who]} variant`, ko: `${GENES[who]} 변이` }, { anchor: who ? 'end' : 'start' })
-      } else {
-        out += label(centre + 24, head + 18, names[2], { color: COLOR.ink }) + fade(met, label(centre + 40, head + 48, { en: 'Both variants', ko: '두 변이 모두' }, { color: COLOR.pink, extra: HALO }))
-      }
-      GENES.forEach((name, g) => {
-        const row = y + g * LINE
-        out += fade(who < 2 ? 1 : phase(time, PASS + 1.1, PASS + 1.5), label(x, row, name, { color: COLOR.ink }))
-        // The parents keep their own copy; the child's comes from the parent with the variant.
-        if (who < 2) out += gene(g, x, row, who === g, COLOR.ink)
-        else {
-          const from = HOME[g]
-          const [gx, gy] = [mix(from.x, x, across), mix(from.y + g * LINE, row, down)]
-          if (time > PASS) out += gene(g, gx, gy, true, COLOR.ink) + fade(met, gene(g, gx, gy, true, COLOR.pink))
-        }
-      })
-    })
-    return fade(shown, out)
-  }
-
-  /** The child, first large and then one person in the autistic group. */
-  function first(time: number): string {
-    if (time >= LINED) return ''
-    const moved = phase(time, MOVE, MOVE + 1.2)
-    const [tx, ty] = spot(0, child)
-    const x = mix(HOME[2].x + CENTRE, tx, moved)
-    const y = mix(HOME[2].y - 78, ty, moved)
-    const size = mix(BIG, GRID.size, moved)
-    const met = phase(time, MEET, MEET + 0.5)
-    return (
-      area(person(x, y, size, 'whole'), COLOR.dim) +
-      fade(met, area(person(x, y, size, 'whole'), COLOR.pink))
-    )
-  }
-
-  function people(time: number): string {
-    const seen = phase(time, GROUPS, GROUPS + 0.8)
-    if (seen <= 0) return ''
-    const titles: Bilingual[] = [
-      { en: `${PEOPLE} autistic people`, ko: `자폐인 ${PEOPLE}명` },
-      { en: `${PEOPLE} people without autism`, ko: `자폐가 없는 사람 ${PEOPLE}명` },
-    ]
-    const paired = phase(time, PAIR, PAIR + 0.6)
+  function row(who: number, time: number): string {
+    const { x, y } = ROWS[who]
+    const [one, two] = hits(who, time)
+    const middle = mix(1, LEFT.first, one)
+    const last = who === 2 ? mix(1, LEFT.both, one) : mix(middle, LEFT.second, two)
+    const ends = [x + PERSON + 18, x + GENE[0], x + GENE[1], x + CELL - RADIUS]
+    const widths = [1, middle, last]
+    // Stripes move along the path towards the cell.
+    const moving = Number.isFinite(time) ? n1(-((26 * time) % 12)) : '0'
     let out = ''
-    groups.forEach((group, k) => {
-      const x = PANEL.x[k]
-      const isBoth = new Set(group.both)
-      const all = range(PEOPLE).filter((p) => k || p !== child || time >= LINED)
-      out += label(x, 15, titles[k], { color: COLOR.ink })
-      out += area(all.filter((p) => time < LINED || !isBoth.has(p)).map((p) => person(...spot(k, p), GRID.size, 'whole')).join(''), COLOR.faint)
-
-      orders[k].forEach((order, g) => {
-        const start = SINGLE[g]
-        const known = phase(time, start - 0.4, start)
-        if (known <= 0) return
-        const side = g ? 'right' : 'left'
-        const lit = order.filter((_, i) => time >= start + (1.3 * i) / CARRIERS)
-        const drawn = lit.filter((p) => !isBoth.has(p) || (paired < 1 && (k || p !== child)))
-        out += area(drawn.map((p) => person(...spot(k, p), GRID.size, side)).join(''), COLOR.ink)
-        const y = COUNT_Y[g]
-        out += fade(
-          known,
-          area(person(x + 5, y - 12, 1, 'whole'), COLOR.faint) +
-            area(person(x + 5, y - 12, 1, side), COLOR.ink) +
-            label(x + 17, y, { en: `${GENES[g]} variant: ${lit.length}`, ko: `${GENES[g]} 변이 ${lit.length}명` }, { color: COLOR.ink })
-        )
-      })
-
-      // People with both variants turn pink and line up below; an outline keeps their place.
-      if (paired > 0) {
-        const where = group.both.map((p, i): [number, number] => {
-          const t = phase(time, LINED + 0.08 * i, LINED + 0.08 * i + 0.9)
-          const [px, py] = spot(k, p)
-          return [mix(px, x + ROW.from + (i + 0.5) * ROW.step, t), mix(py, ROW.both, t)]
-        })
-        if (time >= LINED) {
-          out += area(group.both.map((p) => person(...spot(k, p), GRID.size, 'whole')).join(''), 'none', `stroke="${COLOR.pink}" stroke-width="0.7" opacity="0.75"`)
-        }
-        out += fade(paired, area(where.map(([px, py]) => person(px, py, GRID.size, 'whole')).join(''), COLOR.pink))
-        out += fade(phase(time, LINED + 0.4, LINED + 0.9), label(x, ROW.both + 15, { en: `Both: ${group.both.length}`, ko: `둘 다 ${group.both.length}명` }, { color: COLOR.pink }))
-      }
-      const slots = range(Math.round(EXPECTED)).map((i) => person(x + ROW.from + (i + 0.5) * ROW.step, ROW.chance, GRID.size, 'whole')).join('')
-      out += fade(
-        phase(time, CHANCE, CHANCE + 0.6),
-        label(x, ROW.chance + 15, { en: `By chance: ${Math.round(EXPECTED)}`, ko: `우연이면 ${Math.round(EXPECTED)}명` }) +
-          area(slots, 'none', `stroke="${COLOR.soft}" stroke-width="1" stroke-dasharray="2 1.4"`)
-      )
+    widths.forEach((w, i) => {
+      const d = `M${n1(ends[i])} ${y}H${n1(ends[i + 1])}`
+      out += `<path d="${d}" fill="none" stroke="${COLOR.faint}" stroke-width="${FLOW + 3}"/>`
+      out += `<path d="${d}" fill="none" stroke="${COLOR.soft}" stroke-width="${n1(FLOW * w)}" stroke-dasharray="8 4" stroke-dashoffset="${moving}"/>`
     })
+    GENE.forEach((g, i) => {
+      const hit = i ? two : one
+      out +=
+        `<circle cx="${n1(x + g)}" cy="${y}" r="9" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.6"/>` +
+        fade(hit, `<circle cx="${n1(x + g)}" cy="${y}" r="9.8" fill="${COLOR.pink}"/>`)
+    })
+
+    const { filaments, order } = cells[who]
+    const kept = Math.round(FILAMENTS * last)
+    out +=
+      `<circle cx="${n1(x + CELL)}" cy="${y}" r="${RADIUS}" fill="${COLOR.bg}" stroke="${COLOR.dim}" stroke-width="1.4"/>` +
+      line(order.slice(kept).map((i) => filaments[i]).join(''), COLOR.faint, 0.8) +
+      line(order.slice(0, kept).map((i) => filaments[i]).join(''), COLOR.ink, 1.5) +
+      `<circle cx="${n1(x + CELL)}" cy="${y}" r="7.5" fill="${COLOR.dim}"/>`
+    const both = who === 2 ? one : 0
+    return out + area(figure(x + PERSON, y), COLOR.soft) + fade(both, area(figure(x + PERSON, y), COLOR.pink))
+  }
+
+  function parents(time: number): string {
+    const known = phase(time, PARENTS + 1, PARENTS + 1.6)
+    const names: Bilingual[] = [{ en: 'Father', ko: '아버지' }, { en: 'Mother', ko: '어머니' }]
+    return ROWS.slice(0, 2)
+      .map(
+        ({ x, y }, who) =>
+          row(who, time) +
+          label(x + 4, 16, names[who], { color: COLOR.ink }) +
+          label(x + (GENE[0] + GENE[1]) / 2, y - 18, { en: 'Two genes', ko: '두 유전자' }, { anchor: 'middle' }) +
+          label(x + 218, 16, { en: 'Cytoskeleton', ko: '세포골격' }, { anchor: 'end' }) +
+          fade(known, label(x + 4, 108, { en: 'One variant, not autistic', ko: '변이 하나, 자폐 없음' }, { color: COLOR.ink }))
+      )
+      .join('')
+  }
+
+  function child(time: number): string {
+    const seen = phase(time, CHILD, CHILD + 0.7)
+    if (seen <= 0) return ''
+    const { x, y } = ROWS[2]
+    const met = phase(time, ARRIVE + 0.8, ARRIVE + 1.4)
+    let out = row(2, time)
+    // Each variant goes down from the parent to the same gene of the child.
+    ;[0, 1].forEach((who) => {
+      const from: [number, number] = [ROWS[who].x + GENE[who], 118]
+      const to: [number, number] = [x + GENE[who], y - 13]
+      const down = phase(time, PASS, PASS + 0.7)
+      const along = phase(time, PASS + 0.6, ARRIVE)
+      out += line(arrow(from, to, 6), COLOR.dim, 1.2, 'stroke-dasharray="3 4"')
+      if (time > PASS && time < ARRIVE + 1) {
+        out += `<circle cx="${n1(mix(from[0], to[0], along))}" cy="${n1(mix(mix(ROWS[who].y, from[1], down), y, along))}" r="9.8" fill="${COLOR.pink}"/>`
+      }
+    })
+    out += label(x - 4, y + 5, { en: 'Autistic child', ko: '자폐인 자녀' }, { anchor: 'end', color: COLOR.ink })
+    out += fade(met, label(x + (GENE[0] + GENE[1]) / 2, y + 47, { en: 'Two variants, one pathway', ko: '두 변이가 같은 경로에' }, { anchor: 'middle', color: COLOR.pink }))
     out += fade(
-      phase(time, NOTE, NOTE + 0.6),
-      label(240, 288, { en: '162 such pairs were found, rich in genes of the cell skeleton', ko: '논문이 찾은 유전자 쌍은 162개, 세포의 뼈대(세포골격) 유전자가 많음' }, { anchor: 'middle' })
+      phase(time, NAME, NAME + 0.6),
+      label(364, y - 10, 'Oligogenic', { color: COLOR.ink, extra: 'font-weight="700"' }) +
+        label(364, y + 9, { en: 'A few variants', ko: '몇 개의 변이가' }) +
+        label(364, y + 26, { en: 'acting together', ko: '함께 작용' })
     )
     return fade(seen, out)
   }
 
+  function proof(time: number): string {
+    const seen = phase(time, PROOF, PROOF + 0.6)
+    if (seen <= 0) return ''
+    const grown = phase(time, PROOF + 0.4, PROOF + 1.4)
+    const names: Bilingual[] = [{ en: 'Autistic people', ko: '자폐인' }, { en: 'People without autism', ko: '자폐가 없는 사람' }]
+    return fade(
+      seen,
+      SHARES.map((share, i) => {
+        const y = BAR.y[i]
+        const width = share * BAR.perPercent * grown
+        return (
+          label(BAR.x - 8, y + 4, names[i], { anchor: 'end', color: i ? COLOR.soft : COLOR.ink }) +
+          area(box(BAR.x, y - 6, width, 11), i ? COLOR.soft : COLOR.pink) +
+          label(BAR.x + width + 7, y + 4, `${share.toFixed(1)}%`, { color: i ? COLOR.soft : COLOR.ink })
+        )
+      }).join('') + label(470, BAR.y[1] + 4, { en: 'European ancestry', ko: '유럽계 참여자' }, { anchor: 'end' })
+    )
+  }
+
   return {
     seconds: END,
-    draw: (time) => family(time) + people(time) + first(time),
+    draw: (time) => parents(time) + child(time) + proof(time),
     caption(time) {
-      if (time < MOVE) return { en: 'One rare variant from each parent, both in the same child', ko: '부모에게서 하나씩 물려받아 한 아이에게 함께 있는 두 변이' }
-      if (time < SINGLE[0] - 0.4) return { en: 'Each figure is one person', ko: '사람 그림 하나가 한 사람' }
-      if (time < PAIR) return { en: 'Each gene by itself: as many carriers in both groups', ko: '유전자를 하나씩 보면 변이가 있는 사람 수는 두 집단이 같음' }
-      if (time < CHANCE) return { en: 'Variants in both genes of one person: more often in autism', ko: '두 유전자에 변이가 함께 있는 사람은 자폐인에게 더 많음' }
-      return { en: 'Both together more often than chance, only in autistic people', ko: '자폐인에게서만 우연히 예상되는 수보다 자주 함께 있는 두 변이' }
+      if (time < PARENTS) return { en: 'Two genes in one pathway keep up the skeleton of a cell', ko: '같은 경로에서 세포의 뼈대(세포골격)를 유지하는 두 유전자' }
+      if (time < CHILD) return { en: 'Incomplete penetrance: a variant, but no autism', ko: 'Incomplete penetrance: 변이가 있어도 자폐가 나타나지 않는 부모' }
+      if (time < NAME) return { en: 'One variant from each parent, meeting in the same pathway', ko: '부모에게서 하나씩 와서 자녀의 같은 경로에 모이는 두 변이' }
+      if (time < PROOF) return { en: 'Hypothesis: together, two weak variants are linked to autism', ko: '가설: 하나로는 약한 두 변이가 함께 있을 때 자폐와 관련됨' }
+      return { en: 'People with both variants: a larger share in autism', ko: '두 변이가 함께 있는 사람의 비율은 자폐인에게서 더 높음' }
     },
   }
 }
