@@ -1238,21 +1238,21 @@
     ]
   },
   {
-    "title": "Estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data",
+    "title": "CWAS-Plus: estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data",
     "image": "Kim2024_CWAS.png",
     "authors": "Kim Y∗, Jeong M∗, Koh IG, Kim C, Lee H, Kim JH, Yurko R, Kim IB, Park J, Werling DM, Sanders SJ, An JY†",
     "authors_full": "Kim Y, Jeong M, Koh IG, Kim C, Lee H, Kim JH, Yurko R, Kim IB, Park J, Werling DM, Sanders SJ, An JY",
     "journal": "Briefings in Bioinformatics",
     "year": 2024,
-    "date": "2024 Jun",
-    "vol": 1,
-    "issue": 1,
-    "page": "1-1",
-    "doi": "10.1101/2024.04.15.24305828",
+    "date": "2024 Jul 5",
+    "vol": 25,
+    "issue": 4,
+    "page": "bbae323",
+    "doi": "10.1093/bib/bbae323",
     "link": {
       "url": "https://academic.oup.com/bib/article/25/4/bbae323/7706421",
       "display": "Kim et al., (2024), Briefings in Bioinformatics",
-      "display_full": "Kim et al., (2024), Estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data., Briefings in Bioinformatics"
+      "display_full": "Kim et al., (2024), CWAS-Plus: estimating category-wide association of rare noncoding variation from whole-genome sequencing data with cell-type-specific functional data., Briefings in Bioinformatics"
     },
     "highlight": 1,
     "type": "article",
