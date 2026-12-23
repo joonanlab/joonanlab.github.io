@@ -1,0 +1,333 @@
+/**
+ * Rare tandem repeat expansions in autism, after Kim et al. (2024), Psychiatry and Clinical
+ * Neurosciences.
+ *
+ * Every person has a number of repeats at each place in a synthetic genome, and a few people
+ * have far more. As in the paper, DBSCAN runs on the repeat counts of one place at a time and
+ * the people it leaves out as noise carry a rare expansion. Rare expansions are then counted
+ * in simulated autistic children and siblings; the ratios between the two groups are the odds
+ * ratios of the paper (1.09 in protein-coding genes, 1.23 in genes active early in layer 2/3
+ * neurons). Last, scores are drawn for autistic children with and without an expansion in a
+ * switch of layer 4 neurons, around the published group means (SRS 71.9 and 76.5, VABS 68.0
+ * and 62.7). Every person here is simulated.
+ */
+import {
+  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+} from './core'
+
+const PEOPLE = 80
+const PLACES = 9
+/** People drawn one by one at the first place. */
+const SHOWN = 8
+const UNIT = 'CAG'
+
+const COUNT = { left: 92, right: 466, max: 46 }
+const PERSON = { top: 72, row: 23, h: 11 }
+const PLACE = { top: 48, row: 23.5 }
+
+/** Children per group. The counts are drawn as the number of expansions in 25 children. */
+const CHILDREN = 4000
+const DRAWN = 25
+/** Rare expansions per child without autism, and the ratio in autistic children. */
+const GENES = [
+  { rate: 4, ratio: 1.09 },
+  { rate: 1.6, ratio: 1.23 },
+]
+const BAR = { left: 232, step: 6.4, lines: 3 }
+const GROUP_Y = [
+  [72, 104],
+  [194, 226],
+]
+
+const SCORES = [
+  { means: [71.9, 76.5], sd: 10, from: 40, to: 108, left: 14, right: 226 },
+  { means: [68, 62.7], sd: 15, from: 17, to: 119, left: 254, right: 466 },
+]
+const GROUPS = [90, 50]
+const BASE = [150, 252]
+const BIN = 5.4
+const SHARE = 20
+
+/** Start times in seconds. */
+const GATHER = 6
+const SCAN = 9.2
+const COMPARE = 13.6
+const LAYER = 16.9
+const PHENOTYPE = 20.8
+const END = 26.4
+
+const X = (count: number) => mix(COUNT.left, COUNT.right, count / COUNT.max)
+
+/** DBSCAN on one row of numbers: true for the values that belong to no cluster. */
+function outliers(values: number[]): boolean[] {
+  const center = mean(values)
+  const eps = 4 * Math.sqrt(mean(values.map((v) => (v - center) ** 2)))
+  // The spread itself grows with an outlier, so the neighbourhood is wide, as in the paper.
+  const near = values.map((v) => values.filter((w) => Math.abs(v - w) <= eps).length)
+  const cores = values.filter((_, i) => near[i] >= Math.log2(values.length))
+  return values.map((v) => cores.every((c) => Math.abs(c - v) > eps))
+}
+
+/** Number of rare events in one child (Knuth). */
+function poisson(rate: number, random: Random): number {
+  const limit = Math.exp(-rate)
+  let count = 0
+  for (let p = random(); p > limit; p *= random()) count++
+  return count
+}
+
+/**
+ * Standard normal draws, one from each of n equal shares of the distribution. A small group
+ * drawn this way keeps the mean and the spread of a large one.
+ */
+function spread(n: number, random: Random): number[] {
+  const many = range(n * SHARE).map(() => normal(random)).sort((a, b) => a - b)
+  return range(n).map((i) => clamp(many[i * SHARE + Math.floor(random() * SHARE)], -2.3, 2.3))
+}
+
+/** Rows of dots stacked over an axis: the height of each dot in its bin. */
+function stack(values: number[], x: (v: number) => number): Array<[number, number]> {
+  const used = new Map<number, number>()
+  return values.map((v) => {
+    const bin = Math.round(x(v) / BIN)
+    const level = used.get(bin) ?? 0
+    used.set(bin, level + 1)
+    return [bin * BIN, level]
+  })
+}
+
+export function create(random: Random): Scene {
+  // One or two people with a long repeat at the first place and at most of the others.
+  const carriers = [1, ...shuffle([0, 0, 1, 1, 1, 2, 2, 1], random)]
+  const places = range(PLACES).map((place) => {
+    const usual = 6 + 6 * random()
+    const width = 0.7 + 0.5 * random()
+    const counts = range(PEOPLE).map((i) => {
+      const carrier = place === 0 ? i === 5 : i < carriers[place]
+      return Math.max(2, Math.round(usual + (carrier ? 22 + 11 * random() : width * clamp(normal(random), -2.4, 2.4))))
+    })
+    return { counts, rare: outliers(counts), lift: counts.map(() => random() - 0.5) }
+  })
+
+  const burden = GENES.map(({ rate, ratio }) =>
+    [rate, rate * ratio].map((r) => Math.round(DRAWN * mean(range(CHILDREN).map(() => poisson(r, random)))))
+  )
+
+  const scores = SCORES.map(({ means, sd, from, to, left, right }) => {
+    const x = (v: number) => mix(left, right, (v - from) / (to - from))
+    const groups = GROUPS.map((n, g) => {
+      const values = spread(n, random).map((z) => means[g] + sd * z)
+      return { points: stack(shuffle(values, random), x), mean: x(mean(values)) }
+    })
+    return { left, right, groups }
+  })
+
+  const fade = (opacity: number, markup: string) =>
+    opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
+  const window = (time: number, from: number, to: number) => phase(time, from, from + 0.5) * (1 - phase(time, to - 0.4, to))
+
+  /** A run of repeat units, `shown` of which may be a fraction. */
+  function units(x: number, y: number, step: number, h: number, shown: number): string {
+    let d = ''
+    for (let i = 0; i < shown; i++) d += box(x + i * step, y, (step - 1.6) * Math.min(1, shown - i), h)
+    return d
+  }
+
+  const rowY = (person: number) => PERSON.top + person * PERSON.row
+  const placeY = (place: number) => PLACE.top + place * PLACE.row
+
+  function people(time: number): string {
+    const [first] = places
+    const step = (COUNT.right - COUNT.left) / COUNT.max
+    const gone = phase(time, GATHER, GATHER + 0.7)
+    let usual = ''
+    let rare = ''
+    let icons = ''
+    range(SHOWN).forEach((i) => {
+      const y = rowY(i)
+      const start = 1.4 + 0.12 * i
+      const grown = Math.min(first.counts[i], 16 * Math.max(0, time - start))
+      const d = units(COUNT.left, y, step, PERSON.h, grown)
+      if (first.rare[i]) rare += d
+      else usual += d
+      icons += `<circle cx="66" cy="${n1(y + 1.5)}" r="3.6"/><path d="M58.500 ${n1(y + 13)}a7.500 6.500 0 0 1 15 0z"/>`
+    })
+    const known = phase(time, 4.7, 5.2)
+    return fade(
+      1 - gone,
+      fade(phase(time, 0.9, 1.4), `<g fill="${COLOR.soft}">${icons}</g>`) +
+        area(usual + rare, COLOR.soft) +
+        fade(known, area(rare, COLOR.pink)) +
+        fade(known, label(COUNT.right, rowY(5) - 6, { en: 'Much longer than in others', ko: '다른 사람보다 훨씬 긴 반복' }, { anchor: 'end', color: COLOR.pink }))
+    )
+  }
+
+  function sequence(time: number): string {
+    const shown = window(time, 0.1, GATHER + 0.3)
+    if (shown <= 0) return ''
+    const letters = `TG${UNIT.repeat(5)}TC`.split('')
+    const step = 14.5
+    const cells = letters
+      .map((l, i) => {
+        const repeat = i >= 2 && i < 17
+        return `<text class="sim-label" x="${n1(COUNT.left + 7 + i * step)}" y="42" text-anchor="middle" fill="${repeat ? COLOR.ink : COLOR.dim}">${l}</text>`
+      })
+      .join('')
+    const frames = range(5).map((k) => box(COUNT.left + (2 + 3 * k) * step + 0.5, 29, 3 * step - 2.5, 18)).join('')
+    return fade(
+      shown,
+      cells +
+        area(frames, 'none', `stroke="${COLOR.dim}"`) +
+        label(COUNT.left, 18, { en: 'The same letters again and again', ko: '같은 글자가 되풀이되는 DNA' }) +
+        label(8, 42, 'DNA', { color: COLOR.ink })
+    )
+  }
+
+  function genome(time: number): string {
+    const shown = 1 - phase(time, COMPARE - 0.5, COMPARE)
+    if (time < GATHER || shown <= 0) return ''
+    const usual: Array<[number, number]> = []
+    const rare: Array<[number, number]> = []
+    let rows = ''
+    places.forEach(({ counts, rare: noise, lift }, p) => {
+      const start = p ? GATHER + 0.9 + 0.14 * p : GATHER
+      const seen = phase(time, start, start + 0.5)
+      if (seen <= 0) return
+      const y = placeY(p)
+      rows += fade(seen, line(`M${COUNT.left} ${n1(y)}H${COUNT.right}`, COLOR.faint) + label(82, y + 4, { en: `Place ${p + 1}`, ko: `자리 ${p + 1}` }, { anchor: 'end' }))
+      const scanned = time >= SCAN + 0.32 * p + 0.2
+      counts.forEach((count, i) => {
+        // At the first place the end of each person's repeat becomes a dot.
+        const from = p === 0 && i < SHOWN ? rowY(i) + PERSON.h / 2 : y
+        const at: [number, number] = [X(count + 0.7 * lift[i]), mix(from, y + 11 * lift[(i + 7) % PEOPLE], phase(time, start, start + 0.9))]
+        if (seen >= 0.5 || (p === 0 && i < SHOWN)) (scanned && noise[i] ? rare : usual).push(at)
+      })
+      const looking = clamp((time - SCAN - 0.32 * p) / 0.4)
+      if (looking > 0 && looking < 1) rows += area(box(COUNT.left, y - 9, (COUNT.right - COUNT.left) * looking, 18), COLOR.ink, 'fill-opacity="0.12"')
+    })
+    return fade(
+      shown,
+      fade(phase(time, GATHER + 0.5, GATHER + 1), label(COUNT.right, 24, { en: 'More repeats →', ko: '반복 횟수가 많음 →' }, { anchor: 'end' }) + label(COUNT.left, 24, { en: 'Each dot: a person', ko: '점 하나: 한 사람' })) +
+        rows +
+        dots(usual, 2, COLOR.soft, 'opacity="0.75"') +
+        dots(rare, 3.8, COLOR.pink) +
+        fade(
+          phase(time, SCAN + 0.6, SCAN + 1.1),
+          dots([[COUNT.left + 4, 270]], 3.8, COLOR.pink) + label(COUNT.left + 15, 274, { en: 'Rare expansion', ko: '드문 확장' }, { color: COLOR.pink })
+        )
+    )
+  }
+
+  /** Neurons in the layers of the cortex. */
+  const neurons = [0, 1, 2].map((layer) =>
+    range(3).flatMap((row) =>
+      range(5).map((k): [number, number] => [24 + 19 * k + 5 * (random() - 0.5) + (row % 2) * 6, 66 + 62 * layer + 19 * row + 4 * (random() - 0.5)])
+    )
+  )
+
+  function cortex(time: number): string {
+    const lit = phase(time, LAYER, LAYER + 0.6)
+    const cells = (layer: number, color: string, extra = '') => {
+      const body = neurons[layer].map(([x, y]) => `M${n1(x)} ${n1(y - 4)}l4.200 8h-8.400z`).join('')
+      const fibre = neurons[layer].map(([x, y]) => `M${n1(x)} ${n1(y - 4)}v-6`).join('')
+      return `<g ${extra}>${area(body, color)}${line(fibre, color, 1)}</g>`
+    }
+    return (
+      area(box(10, 48, 112, 186), 'none', `stroke="${COLOR.faint}"`) +
+      line('M10 110H122M10 172H122', COLOR.faint, 1, 'stroke-dasharray="3 4"') +
+      fade(lit, area(box(10, 48, 112, 62), COLOR.ink, 'fill-opacity="0.14"')) +
+      cells(0, COLOR.dim) +
+      fade(lit, cells(0, COLOR.ink)) +
+      cells(1, COLOR.dim) +
+      cells(2, COLOR.dim) +
+      label(10, 38, { en: 'Cortex', ko: '대뇌피질' }) +
+      fade(
+        lit,
+        line('M122 79H136V172H145', COLOR.soft) +
+          area(box(10, 246, 9, 9), COLOR.ink) +
+          label(24, 255, { en: 'Upper layers', ko: '위쪽 층' }, { color: COLOR.ink })
+      )
+    )
+  }
+
+  function compare(time: number): string {
+    const shown = window(time, COMPARE, PHENOTYPE)
+    if (shown <= 0) return ''
+    const heads: Bilingual[] = [
+      { en: 'Rare expansions in genes', ko: '유전자 안의 드문 확장' },
+      { en: 'Genes active in the upper layers', ko: '위쪽 층에서 활발한 유전자' },
+    ]
+    const names: Bilingual[] = [
+      { en: 'Siblings', ko: '형제자매' },
+      { en: 'Autistic', ko: '자폐인 자녀' },
+    ]
+    let out = cortex(time)
+    burden.forEach((counts, k) => {
+      const start = k ? LAYER + 0.3 : COMPARE + 0.4
+      const seen = phase(time, start, start + 0.5)
+      if (seen <= 0) return
+      let part = label(150, GROUP_Y[k][0] - 18, heads[k], { color: COLOR.ink })
+      counts.forEach((count, g) => {
+        const y = GROUP_Y[k][g]
+        const drawn = Math.round(count * clamp((time - start - 0.3) / 1.6))
+        const at = range(drawn).map((i): [number, number] => [BAR.left + Math.floor(i / BAR.lines) * BAR.step, y + (i % BAR.lines) * BAR.step])
+        part += label(222, y + 11, names[g], { anchor: 'end' }) + dots(at, 2.4, COLOR.pink, g ? '' : 'opacity="0.6"')
+      })
+      const edge = BAR.left + (counts[0] / BAR.lines) * BAR.step - BAR.step / 2 + 0.4
+      part += fade(phase(time, start + 2, start + 2.4), line(`M${n1(edge)} ${GROUP_Y[k][0] - 7}V${GROUP_Y[k][1] + 21}`, COLOR.ink, 1, 'stroke-dasharray="2 3"'))
+      out += fade(seen, part)
+    })
+    return fade(
+      shown,
+      out + label(466, 290, { en: 'Same number of children in each group', ko: '두 집단에서 같은 수의 자녀를 비교' }, { anchor: 'end' })
+    )
+  }
+
+  function phenotype(time: number): string {
+    const shown = phase(time, PHENOTYPE, PHENOTYPE + 0.5)
+    if (shown <= 0) return ''
+    const titles: Bilingual[] = [
+      { en: 'Social difficulties', ko: '사회적 어려움' },
+      { en: 'Everyday living skills', ko: '일상생활 능력' },
+    ]
+    const groupNames: Bilingual[] = [
+      { en: 'Autistic, no rare expansion', ko: '드문 확장이 없는 자폐인 자녀' },
+      { en: 'Autistic, with a rare expansion', ko: '드문 확장이 있는 자폐인 자녀' },
+    ]
+    let out = ''
+    GROUPS.forEach((n, g) => {
+      const y = BASE[g]
+      const color = g ? COLOR.pink : COLOR.soft
+      const top = y - (g ? 66 : 92)
+      out += area(units(14, top - 9, 6.6, 9, g ? 17 : 5), color) + label(g ? 134 : 55, top, groupNames[g], { color: g ? COLOR.pink : COLOR.ink })
+      scores.forEach(({ left, right, groups }) => {
+        const { points, mean: center } = groups[g]
+        const start = PHENOTYPE + 0.6 + 1.5 * g
+        const at = points.filter((_, i) => time >= start + (1.2 * i) / n).map(([x, level]): [number, number] => [x, y - 4 - level * BIN])
+        out += line(`M${left} ${y}H${right}`, COLOR.dim) + dots(at, 2.3, color, g ? '' : 'opacity="0.8"')
+        const marked = phase(time, start + 1.3, start + 1.7)
+        out += fade(marked, line(`M${n1(center)} ${y + 5}V${y - 48}`, COLOR.ink, 2))
+        if (g) {
+          const usual = groups[0].mean
+          out += fade(marked, line(`M${n1(usual)} ${y - 48}V${y + 5}`, COLOR.soft, 1, 'stroke-dasharray="2 3"') + line(arrow([usual, y + 10], [center, y + 10], 4), COLOR.ink, 1.4))
+        }
+      })
+    })
+    scores.forEach(({ left, right }, k) => {
+      out += label(left, 22, titles[k], { color: COLOR.ink, extra: HALO }) + label(right, 282, { en: 'Higher →', ko: '높음 →' }, { anchor: 'end' })
+    })
+    return fade(shown, out + label(14, 282, { en: 'Line: average', ko: '세로선: 평균' }))
+  }
+
+  return {
+    seconds: END,
+    draw: (time) => sequence(time) + people(time) + genome(time) + compare(time) + phenotype(time),
+    caption(time) {
+      if (time < GATHER) return { en: 'One place in the genome: repeat numbers differ between people', ko: '유전체의 한 자리: 사람마다 다른 반복 횟수' }
+      if (time < COMPARE) return { en: 'Many places searched for repeats far longer than in other people', ko: '여러 자리에서 찾는 유난히 긴 반복서열' }
+      if (time < LAYER) return { en: 'Rare expansions in genes: slightly more in autistic children', ko: '유전자 안의 드문 확장: 자폐인 자녀에게 조금 더 많음' }
+      if (time < PHENOTYPE) return { en: 'Genes active early in upper-layer neurons: a clearer difference', ko: '발달 초기 위쪽 층 신경세포에서 활발한 유전자: 더 뚜렷한 차이' }
+      return { en: 'Rare expansion in a DNA switch: different averages, large overlap', ko: 'DNA 스위치의 드문 확장: 평균은 다르지만 많이 겹치는 점수' }
+    },
+  }
+}
