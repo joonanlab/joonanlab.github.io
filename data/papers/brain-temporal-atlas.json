@@ -1,0 +1,16 @@
+{
+  "doi": "10.1038/s12276-024-01328-6",
+  "scene": "brainatlas",
+  "title": "A map of brain cells from before birth to old age",
+  "title_ko": "태아부터 노년까지의 뇌세포 지도",
+  "question": "In which brain cells, and at what age, are the genes linked to autism and brain diseases most active?",
+  "question_ko": "자폐와 뇌 질환에 관련된 유전자는 어떤 뇌세포에서 언제 가장 활발할까요?",
+  "body": [
+    "Many genes have been linked to autism, Alzheimer's disease and Parkinson's disease. To understand what these genes do, we need to know in which cells they are active, and when. The brain has many types of cells, and it keeps changing from before birth into old age. Earlier data sets often included only a few people or covered only part of this time. So we brought together the data of eight published studies. These studies had measured gene activity cell by cell in 114 brain samples from 80 people, taken after death at ages from 7 weeks of pregnancy to 90 years. Each study had measured the cells in its own way, so we corrected for the differences and placed 393,060 cells on one map. On this map, called BTS (brain transcriptome at the single-cell level), similar cells lie close together.",
+    "We then looked for the cells in which the genes linked to each condition were especially active. Genes linked to autism and developmental delay stood out in neurons, the cells that pass on signals. Genes linked to Alzheimer's disease stood out in the immune cells of the brain (microglia), and those linked to Parkinson's disease in the cells that make myelin, the insulation around nerve fibers, and in their precursors. The timing also differed from gene to gene. While progenitor cells turned into one major type of neuron, most of the genes linked to autism and developmental delay were most active early on, but FOXP2 was most active at the end, especially after birth. Other autism genes, such as GRIN2B and SCN2A, became more active in neurons during the last three months of pregnancy. These results tell us which cells to study and at what age, but they do not prove that the genes cause a condition there. Brain samples from newborns and young children are still scarce, and most samples from after birth come from the cortex, the outer layer of the brain. More samples are needed to fill these gaps."
+  ],
+  "body_ko": [
+    "지금까지 자폐, 알츠하이머병, 파킨슨병과 관련된 유전자가 많이 알려졌습니다. 이 유전자들이 하는 일을 이해하려면 어떤 세포에서 언제 활발한지 알아야 합니다. 뇌에는 여러 종류의 세포가 있고 뇌는 태어나기 전부터 노년까지 계속 변합니다. 그런데 이전에는 조사한 사람이 적거나 일부 시기만 다룬 자료가 많았습니다. 그래서 우리는 이미 발표된 연구 8편의 자료를 한데 모았습니다. 임신 7주부터 90세까지 80명의 사후 뇌 시료 114개에서 세포 하나하나의 유전자 활동을 측정한 자료입니다. 연구마다 측정한 방식이 달라서 그 차이를 보정한 뒤 세포 393,060개를 지도 하나에 놓았습니다. BTS(brain transcriptome at the single-cell level)라고 이름 붙인 이 지도에서는 비슷한 세포끼리 가까이 모입니다.",
+    "그다음 관련 유전자가 특히 활발한 세포를 찾았습니다. 자폐와 발달지연 관련 유전자는 신호를 전하는 신경세포에서 두드러졌습니다. 알츠하이머병 관련 유전자는 뇌의 면역세포(microglia)에서, 파킨슨병 관련 유전자는 신경섬유를 감싸는 수초를 만드는 세포와 그 전구세포에서 두드러졌습니다. 활발한 시기도 유전자마다 달랐습니다. 전구세포가 한 종류의 주요 신경세포로 자라는 동안 자폐와 발달지연 관련 유전자는 대부분 초기에 가장 활발했지만 FOXP2는 마지막 단계, 특히 태어난 뒤에 가장 활발했습니다. GRIN2B와 SCN2A 같은 다른 자폐 유전자는 임신 마지막 석 달 동안 신경세포에서 활동이 늘었습니다. 이 결과는 어떤 세포를 어느 시기에 연구해야 하는지 알려 주지만 그 유전자가 원인이라고 증명하지는 않습니다. 신생아와 어린아이의 뇌 시료는 아직 부족하고 태어난 뒤의 시료는 대부분 뇌의 바깥층인 대뇌피질에서 나왔습니다. 이런 빈 부분을 채우려면 시료를 더 모아야 합니다."
+  ]
+}
