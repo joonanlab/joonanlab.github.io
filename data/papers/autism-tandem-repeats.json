@@ -1,0 +1,16 @@
+{
+  "doi": "10.1111/pcn.13676",
+  "scene": "tandemrepeat",
+  "title": "Unusually long DNA repeats and autism",
+  "title_ko": "유난히 길어진 DNA 반복서열과 자폐",
+  "question": "Are DNA repeats that have grown unusually long linked to autism?",
+  "question_ko": "DNA에서 되풀이되는 서열이 유난히 길어지면 자폐와 관련이 있을까요?",
+  "body": [
+    "Our DNA has many places where a short sequence is repeated again and again. The repeated unit is one to six letters long, and the number of repeats differs from person to person. These places change much more easily than the rest of the genome, so now and then a repeat is far longer in one person than in others. Some of these long repeats are known to cause neurological diseases, but little was known about their role in autism, and earlier studies had looked mainly at people of European ancestry. We read the genomes of 634 Korean families with autistic children and found 12,929 places where a repeat had grown longer. At each place we compared the number of repeats across people and picked out those that were unusually long in only a few of them. We call these rare expansions. Family members without autism have them too, and each person had about 14 on average.",
+    "We then compared 555 autistic children with 195 brothers and sisters without autism. The autistic children had slightly more rare expansions inside genes. The difference was clearer in genes that are active early in brain development in neurons of the upper layers of the cortex, the outer part of the brain. We also looked at the DNA switches that turn genes on and off. Some autistic children had a rare expansion in a switch used by neurons in the middle layer of the cortex. On average they had more social difficulties and lower scores for everyday living skills than autistic children without one. These are differences between group averages, so an expansion cannot tell us what one person will be like. The effect of these expansions appears to be small, and we could not link any single place in the genome to autism. That may take data from at least 10,000 people with and without autism. In data from people of European ancestry we saw only a weak signal, in neurons of a different layer, so the result still needs to be confirmed in larger studies."
+  ],
+  "body_ko": [
+    "DNA에는 짧은 서열이 여러 번 되풀이되는 자리가 많습니다. 되풀이되는 단위는 한 글자에서 여섯 글자이고 몇 번 되풀이되는지는 사람마다 다릅니다. 이런 자리는 유전체의 다른 곳보다 훨씬 쉽게 변하기 때문에 가끔 한 사람의 반복서열이 다른 사람들보다 훨씬 길어져 있기도 합니다. 길어진 반복서열 가운데 일부는 신경질환의 원인으로 알려져 있습니다. 하지만 자폐와 어떤 관련이 있는지는 거의 알려지지 않았고 앞선 연구는 주로 유럽계 사람들을 조사했습니다. 우리는 자폐인 자녀가 있는 한국인 634가족의 유전체를 읽고 반복서열이 길어진 자리 12,929곳을 찾았습니다. 자리마다 사람들의 반복 횟수를 비교해서 몇 사람에게서만 유난히 길어진 반복서열을 골랐습니다. 이런 반복서열을 드문 확장이라고 부르겠습니다. 드문 확장은 자폐가 없는 가족에게도 있으며 한 사람에게 평균 14개 정도 있었습니다.",
+    "그다음 자폐인 자녀 555명과 자폐가 없는 형제자매 195명을 비교했습니다. 유전자 안에 있는 드문 확장은 자폐인 자녀에게 조금 더 많았습니다. 뇌의 바깥 부분인 대뇌피질에서 위쪽 층 신경세포가 발달 초기에 활발하게 쓰는 유전자만 보면 차이가 더 뚜렷했습니다. 유전자를 켜고 끄는 DNA 스위치도 살펴보았습니다. 자폐인 자녀 가운데 일부는 대뇌피질 가운데층의 신경세포가 쓰는 스위치에 드문 확장이 있었습니다. 이들은 드문 확장이 없는 자폐인 자녀보다 평균적으로 사회적 어려움이 더 크고 일상생활 능력 점수가 더 낮았습니다. 집단 사이의 평균 차이이므로 드문 확장이 있는지만 보고 한 사람의 특성을 알 수는 없습니다. 드문 확장의 영향은 작아 보이며 자폐와 관련된 자리를 한 곳도 확정하지는 못했습니다. 자리를 확정하려면 자폐인과 자폐가 없는 사람 적어도 1만 명의 자료가 필요할 수 있습니다. 유럽계 사람들의 자료에서는 다른 층의 신경세포에서 약한 신호만 보였기 때문에 더 큰 연구로 다시 확인해야 합니다."
+  ]
+}
