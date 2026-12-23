@@ -1,0 +1,16 @@
+{
+  "doi": "10.64898/2026.09.01.748703",
+  "scene": "annflux",
+  "title": "An AI that predicts how cells change",
+  "title_ko": "세포가 변하는 길을 예측하는 AI",
+  "question": "When a gene is altered or a drug is added, how does a cell change over time?",
+  "question_ko": "유전자를 바꾸거나 약물을 처리하면 세포는 시간이 지나면서 어떻게 변할까요?",
+  "body": [
+    "When we alter a gene or add a drug, the activity of many other genes in the cell changes. Knowing these responses helps us understand disease and look for treatments. But there are far too many genes, drugs and combinations to test them all. There is a second problem. Measuring the gene activity of a single cell destroys it, so we cannot follow the same cell as it changes. Most AI models so far have predicted only what cells look like at the end.",
+    "We built AnnFlux to learn how cells move from one state to another. Picture a map on which similar cells lie close together. For each gene or drug, AnnFlux learns the direction and speed at which cells move across this map. It also uses what is already known about genes and drugs, so it can make predictions for ones it was not trained on. In lung cancer cells followed for seven days, we left out the measurements from day 1, and AnnFlux reconstructed the state of the cells on that day closely. For gene pairs that were not used in training, its predictions of how the cells were spread were closer to the measurements than those of the other AI models we compared. AnnFlux was not the best on every test, and for now it has to be trained separately for each data set. Its predictions can help decide which experiments to do first, and those experiments still have to confirm them."
+  ],
+  "body_ko": [
+    "유전자를 바꾸거나 약물을 처리하면 세포 안에 있는 다른 유전자들의 활동도 달라집니다. 이런 반응을 알면 질병을 이해하고 치료법을 찾는 데 도움이 됩니다. 하지만 유전자와 약물, 그 조합은 너무 많아서 모두 실험할 수 없습니다. 어려운 점이 하나 더 있습니다. 세포 하나의 유전자 활동을 측정하면 그 세포는 파괴되기 때문에 같은 세포가 변해 가는 모습을 계속 지켜볼 수 없습니다. 지금까지 나온 AI 모델은 대부분 변화가 끝난 뒤의 세포 상태만 예측했습니다.",
+    "우리가 만든 AnnFlux는 세포가 한 상태에서 다른 상태로 움직이는 과정을 학습합니다. 비슷한 세포끼리 가까이 놓은 지도를 떠올리면 쉽습니다. AnnFlux는 유전자나 약물마다 세포가 이 지도에서 어느 방향으로 얼마나 빨리 움직이는지 학습합니다. 유전자와 약물에 대해 이미 알려진 정보도 함께 쓰기 때문에 학습에 없던 유전자나 약물의 효과도 예측할 수 있습니다. 폐암 세포를 7일 동안 관찰한 자료에서 1일째 측정값을 빼고 학습했을 때에도 그날의 세포 상태를 실제와 가깝게 예측했습니다. 학습에 쓰지 않은 유전자 조합에서는 세포들이 퍼져 있는 모습을 비교한 다른 AI 모델보다 실제에 더 가깝게 예측했습니다. 모든 평가에서 가장 정확했던 것은 아니며 아직은 자료마다 모델을 따로 학습해야 합니다. AnnFlux의 예측은 어떤 실험을 먼저 할지 정하는 데 도움이 되고 실제로 맞는지는 실험으로 확인해야 합니다."
+  ]
+}
