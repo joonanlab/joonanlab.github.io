@@ -981,6 +981,31 @@ html[lang="ko"] .area-name {
   }
 }
 
+.pub-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+/* A page that explains one paper: question, animation, text, link to the paper. */
+.paper-page {
+  display: grid;
+  gap: 36px;
+}
+
+.paper-page .t-h1 {
+  margin-bottom: 0;
+}
+
+.paper-source {
+  display: grid;
+  gap: 6px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
 .pub-flag {
   font-size: 0.75rem;
   font-weight: 600;

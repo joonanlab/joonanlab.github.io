@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import type { ResearchArea } from '@/lib/data'
+import type { SceneId } from '@/lib/simulations'
 import { HEIGHT, WIDTH, type Bilingual, type Scene } from '@/lib/simulations/core'
 import { L } from '@/components/site/L'
 
@@ -28,7 +28,7 @@ function setPaused(value: boolean) {
 }
 
 interface Props {
-  id: ResearchArea['id']
+  id: SceneId
   /** Finished picture and caption, written at build time. They also serve visitors without JavaScript. */
   still: string
   stillCaption: Bilingual
@@ -56,7 +56,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
     const text = caption.current
     if (!stage || !text) return
 
-    let make: ((id: ResearchArea['id'], seed: number) => Scene) | null = null
+    let make: ((id: SceneId, seed: number) => Scene) | null = null
     let scene: Scene | null = null
     let clock = 0
     let finished = false

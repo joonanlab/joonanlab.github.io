@@ -1,0 +1,16 @@
+{
+  "doi": "10.64898/2026.08.22.746387",
+  "scene": "nocap",
+  "title": "Autism candidate genes from an AI virtual cell",
+  "title_ko": "AI 가상세포로 고른 자폐 후보 유전자",
+  "question": "With thousands of genes to choose from, which should be studied first to understand autism?",
+  "question_ko": "수많은 유전자 가운데 무엇을 먼저 연구해야 자폐를 이해할 수 있을까요?",
+  "body": [
+    "Genes linked to autism are usually found by comparing the DNA of tens of thousands of autistic people and their families. Most of the changes behind these links are rare, so many genes stay uncertain even in very large studies. We turned to brain organoids, small clusters of cells grown from human stem cells that reproduce some features of the early developing brain. We gathered data on about 3.6 million organoid cells from 40 published studies. Some of those studies altered one gene at a time and measured how the activity of the other genes in the cell changed. An AI model learned from these measurements and then predicted the response to altering each of 19,424 genes, most of which had no experimental data.",
+    "When we grouped genes with similar predicted responses, the genes already known for autism gathered in two groups. One group is tied to synapses, the junctions where nerve cells pass signals. The other is active early in brain development, in the cells that give rise to nerve cells, and is tied to the system that tags proteins for breakdown or control. In data from about 90,000 people in families affected by autism, new and damaging DNA changes in these two groups were more common in autistic children than in their siblings without autism. We then picked 343 candidate genes whose predicted responses resemble those of known autism genes. They are a list of what to test next. Experiments still have to show whether each one plays a part in autism, and the list cannot be used for diagnosis or treatment."
+  ],
+  "body_ko": [
+    "자폐와 관련된 유전자는 보통 자폐인과 가족 수만 명의 유전체를 비교해서 찾습니다. 그런데 자폐와 관련된 유전변이는 대부분 드물어서 아주 많은 사람을 조사해도 관련이 있는지 확실하지 않은 유전자가 많습니다. 우리는 사람의 줄기세포를 길러 초기 뇌의 일부 특징을 재현한 뇌 오가노이드에 주목했습니다. 이미 발표된 연구 40편에서 오가노이드 세포 약 360만 개의 자료를 모았습니다. 이 가운데에는 유전자를 하나씩 바꾸고 세포 안 다른 유전자들의 활동이 어떻게 달라지는지 측정한 자료도 있습니다. AI 모델은 이 자료를 학습한 뒤 유전자 19,424개를 하나씩 바꾸었을 때의 반응을 예측했습니다. 이 가운데 대부분은 실험 자료가 없던 유전자입니다.",
+    "예측한 반응이 비슷한 유전자끼리 묶어 보니 이미 알려진 자폐 유전자가 두 그룹에 많이 모여 있었습니다. 한 그룹은 신경세포가 신호를 주고받는 시냅스와 관련이 있습니다. 다른 그룹은 뇌 발달 초기에 신경세포를 만드는 세포에서 활발하고 단백질에 표시를 붙여 분해하거나 조절하는 과정과 관련이 있습니다. 자폐인이 있는 가족 약 9만 명의 자료를 보면 이 두 그룹의 유전자를 손상하는 새로운 유전변이가 자폐인에게서 자폐가 없는 형제자매보다 더 많이 나타났습니다. 우리는 알려진 자폐 유전자와 예측 반응이 비슷한 유전자 343개를 새로운 후보로 골랐습니다. 이 목록은 다음에 무엇을 실험할지 정하는 데 쓰입니다. 후보 유전자가 실제로 자폐와 관련이 있는지는 실험으로 확인해야 하며 진단이나 치료에 쓸 수 있는 목록은 아닙니다."
+  ]
+}

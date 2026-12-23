@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useLang } from '@/contexts/LangContext'
 import type { Publication } from '@/lib/data'
 import { Authors } from '@/components/home/PubRow'
@@ -18,7 +19,11 @@ const TYPE_LABEL: Partial<Record<Publication['type'], { en: string; ko: string }
 export type PublicationListItem = Pick<
   Publication,
   'title' | 'authors' | 'journal' | 'year' | 'status' | 'type' | 'tags' | 'highlight'
-> & { link: { url: string } }
+> & {
+  link: { url: string }
+  /** Slug of the page that explains the paper, if it has one. */
+  page?: string
+}
 
 export function PublicationList({ publications }: { publications: PublicationListItem[] }) {
   const { lang } = useLang()
@@ -123,7 +128,11 @@ export function PublicationList({ publications }: { publications: PublicationLis
                           </>
                         )}
                       </span>
-                      {pub.link.url ? (
+                      {pub.page ? (
+                        <Link href={`/publications/${pub.page}`} className="row-link">
+                          {title}
+                        </Link>
+                      ) : pub.link.url ? (
                         <a href={pub.link.url} target="_blank" rel="noopener noreferrer" className="row-link">
                           {title}
                         </a>
@@ -133,6 +142,16 @@ export function PublicationList({ publications }: { publications: PublicationLis
                       <span className="pub-authors">
                         <Authors authors={pub.authors} />
                       </span>
+                      {pub.page && (
+                        <span className="pub-links">
+                          <Link href={`/publications/${pub.page}`} className="text-link">
+                            <L en="Plain-language summary" ko="쉬운 설명" />
+                          </Link>
+                          <a href={pub.link.url} target="_blank" rel="noopener noreferrer" className="text-link">
+                            <L en="Original paper ↗" ko="논문 원문 ↗" />
+                          </a>
+                        </span>
+                      )}
                     </div>
                     {(visibleTopics.length > 0 || pub.highlight === 1) && (
                       <div className="pub-entry-side">

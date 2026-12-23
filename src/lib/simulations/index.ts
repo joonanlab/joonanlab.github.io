@@ -1,13 +1,16 @@
-import type { ResearchArea } from '../data'
 import { seeded, type Scene } from './core'
 import { create as autism } from './autism'
 import { create as multiomics } from './multiomics'
+import { create as nocap } from './nocap'
 import { create as noncoding } from './noncoding'
 import { create as virtualcell } from './virtual-cell'
 
-const SIMULATIONS = { virtualcell, noncoding, autism, multiomics }
+/** The four research areas (keys are their ids) and the scenes made for single papers. */
+const SIMULATIONS = { virtualcell, noncoding, autism, multiomics, nocap }
 
-/** A new scene for a research area. The same seed always gives the same scene. */
-export function createScene(id: ResearchArea['id'], seed: number): Scene {
+export type SceneId = keyof typeof SIMULATIONS
+
+/** A new scene. The same seed always gives the same scene. */
+export function createScene(id: SceneId, seed: number): Scene {
   return SIMULATIONS[id](seeded(seed))
 }

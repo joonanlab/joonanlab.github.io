@@ -140,6 +140,24 @@ reportDuplicates('publications.json title', publications.map((p) => letters(Stri
 reportDuplicates('publications.json doi', publications.map((p) => p.doi?.toLowerCase()).filter(Boolean))
 reportDuplicates('publications.json link', publications.map((p) => p.link?.url).filter(Boolean))
 
+// ----- Paper pages -----
+
+const paperPages = fs.readdirSync(path.join(root, 'data/papers')).filter((f) => f.endsWith('.json'))
+const pageDois = paperPages.map((file) => {
+  const where = `papers/${file}`
+  const page = readJSON(where) ?? {}
+  requireText(where, page, ['doi', 'scene', 'title', 'title_ko', 'question', 'question_ko'])
+  if (!/^[a-z0-9-]+\.json$/.test(file)) error(where, 'the file name may hold only a-z, 0-9 and "-"')
+  if (!publications.some((p) => p.doi === page.doi && p.link?.url)) error(where, `no linked paper in publications.json has the DOI "${page.doi}"`)
+  if (!fs.existsSync(path.join(root, 'src/lib/simulations', `${page.scene}.ts`))) error(where, `scene "${page.scene}" does not exist`)
+  for (const field of ['body', 'body_ko']) {
+    if (!Array.isArray(page[field]) || !page[field].length || !page[field].every(isText)) error(where, `"${field}" must be a list of paragraphs`)
+  }
+  if (page.body?.length !== page.body_ko?.length) error(where, '"body" and "body_ko" have different numbers of paragraphs')
+  return page.doi
+})
+reportDuplicates('papers doi', pageDois)
+
 // ----- News -----
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

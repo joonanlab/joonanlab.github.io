@@ -3,6 +3,7 @@ import path from 'path'
 import matter from 'gray-matter'
 import { remark } from 'remark'
 import html from 'remark-html'
+import type { SceneId } from './simulations'
 
 // ===== Types =====
 
@@ -90,6 +91,22 @@ export interface Publication {
   type: 'article' | 'preprint' | 'review' | 'conference'
 }
 
+/** A page that explains one paper to the general public: data/papers/<slug>.json. */
+export interface PaperPage {
+  slug: string
+  /** The paper in publications.json. */
+  doi: string
+  /** The animation in src/lib/simulations. */
+  scene: SceneId
+  title: string
+  title_ko: string
+  question: string
+  question_ko: string
+  /** Paragraphs. */
+  body: string[]
+  body_ko: string[]
+}
+
 export interface NewsItem {
   date: string
   headline: string
@@ -167,6 +184,13 @@ export function getAlumni(): AlumniMember[] {
 
 export function getPublications(): Publication[] {
   return readJSON<Publication[]>('publications.json')
+}
+
+export function getPaperPages(): PaperPage[] {
+  return fs
+    .readdirSync(path.join(dataDir, 'papers'))
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => ({ ...readJSON<Omit<PaperPage, 'slug'>>(`papers/${f}`), slug: f.replace('.json', '') }))
 }
 
 export function getNews(): NewsItem[] {
