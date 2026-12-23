@@ -1208,7 +1208,7 @@
   {
     "title": "Proteogenomic analysis reveals non-small cell lung cancer subtypes predicting chromosome instability, and tumor microenvironment",
     "image": "Song2024_multiomics.png",
-    "authors": "Song KJ∗, Choi SH∗, Kim KN∗, Hwang HS∗, Chang EH, Park JS, Shim SB, Choi SW, Heo YJ, An WJ, Yang DY, Cho KC, Ji WJ, Choi CM, Lee JC, Kim HR, Yoo JY, Ahn HS, Lee GH, Hwa CW, Kim SY, Kim KG, Kim MS, Paek EO, Na SJ†, Jang SJ†, An JY†, Kim KP†",
+    "authors": "Song KJ∗, Choi SH∗, Kim KN∗, Hwang HS∗, Chang EH, Park JS, Shim SB, Choi SW, Heo YJ, An WJ, Yang DY, Cho KC, Ji WJ, Choi CM, Lee JC, Kim HR, Yoo JY, Ahn HS, Lee GH, Hwa CW, Kim SY, Kim KG, Kim MS, Paek EO, Na SJ, Jang SJ, An JY, Kim KP†",
     "authors_full": "Kyu Jin Song, Seunghyuk Choi, Kwoneel Kim, Hee Sang Hwang, Eunhyong Chang, Ji Soo Park, Seok Bo Shim, Seunghwan Choi, Yong Jin Heo, Woo Ju An, Dae Yeol Yang, Kyung-Cho Cho, Wonjun Ji, Chang-Min Choi, Jae Cheol Lee, Hyeong-ryul Kim, Jiyoung Yoo, Hee-Sung Ahn, Gang-Hee Lee, Chanwoong Hwa, Seoyeon Kim, Kyunggon Kim, Min-Sik Kim, Eunok Paek, Seungjin Na, Se Jin Jang, Joon-Yong An, Kwang Pyo Kim",
     "journal": "Nature Communications",
     "year": 2024,
@@ -1224,7 +1224,7 @@
     },
     "highlight": 1,
     "type": "article",
-    "corresponding": 1,
+    "corresponding": 0,
     "members": {
       "eunhyong": 5,
       "seunghwan": 8,
@@ -1300,7 +1300,7 @@
   {
     "title": "Five autism-associated transcriptional regulators target shared loci proximal to brain-expressed genes",
     "image": "Darbandi2024.png",
-    "authors": "Fazel Darbandi S, An JY∗, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ, Rubenstein JLR",
+    "authors": "Fazel Darbandi S∗, An JY∗, Lim K, Page NF, Liang L, Young DM, Ypsilanti AR, State MW, Nord AS, Sanders SJ†, Rubenstein JLR†",
     "authors_full": "Siavash Fazel Darbandi, Joon-Yong An, Kenneth Lim, Nicholas F Page, Lindsay Liang, David M Young, Athena R Ypsilanti, Matthew W State, Alex S Nord, Stephan J Sanders, John LR Rubenstein",
     "journal": "Cell Reports",
     "year": 2024,
@@ -1579,10 +1579,10 @@
     "authors_full": "Park G, Jang WE, Kim S, Gonzales EL, Ji J, Choi S, Kim YJ, Park JH, Mohammad HB, Bang G, Kang M, Kim SB, Jeon SJ, Kim JY, Kim KP, Shin CY, An JY, Kim MS, Lee YS",
     "journal": "Experimental & Molecular Medicine",
     "year": 2023,
-    "date": "2023",
-    "vol": null,
-    "issue": null,
-    "page": "",
+    "date": "2023 Aug",
+    "vol": 55,
+    "issue": 8,
+    "page": "1783-1794",
     "doi": "10.1038/s12276-023-01065-2",
     "link": {
       "url": "https://doi.org/10.1038/s12276-023-01065-2",
