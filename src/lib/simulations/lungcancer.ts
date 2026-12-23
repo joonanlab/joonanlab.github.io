@@ -1,55 +1,58 @@
 /**
  * Lung cancer subtypes from protein signals, after Song et al. (2024), Nature Communications.
  *
- * Synthetic tumors have a look under the microscope (adenocarcinoma or squamous) and twenty
- * protein signals. As in the paper, the signals alone are factorized (NMF, rank five) and a
- * tumor belongs to its strongest component; its place in the picture follows its membership
- * during the iterations. A component is named after the signals that weigh most in it. The
- * survival curves are Kaplan-Meier estimates from synthetic follow-up times, in which the
- * hypoxic group has a higher rate of death, as the paper found in its Korean patients.
+ * A heatmap of synthetic tumors (columns) and twenty protein signals (rows). The tumors first
+ * stand in the two types seen under the microscope. As in the paper, the signals alone are
+ * factorized (NMF, rank five) and a tumor belongs to its strongest component; the lower rows
+ * show the memberships during the iterations. Columns and rows are then sorted by component,
+ * and a component is named after the signals that weigh most in it. The survival curves are
+ * Kaplan-Meier estimates from synthetic follow-up times, in which the hypoxic group has a
+ * higher rate of death, as the paper found in its Korean patients.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 
 const TUMORS = 200
-const SHOWN = 75
+const SHOWN = 50
 const RANK = 5
 const PER_PROGRAM = 4
 const SIGNALS = RANK * PER_PROGRAM
 const STOPS = [0, 2, 4, 7, 11, 17, 26, 40, 60] // iterations that are drawn
 
-/** Groups in the order of the paper, with the share of squamous tumors and the place in the picture. */
-const GROUPS: Array<{ name: Bilingual; squamous: number; at: [number, number] }> = [
-  { name: { en: 'Metabolic', ko: '대사형' }, squamous: 0.1, at: [46, 126] },
-  { name: { en: 'Alveolar-like', ko: '폐포 유사형' }, squamous: 0.12, at: [74, 226] },
-  { name: { en: 'Proliferative', ko: '증식형' }, squamous: 0.66, at: [204, 126] },
-  { name: { en: 'Hypoxic', ko: '저산소형' }, squamous: 0.42, at: [125, 66] },
-  { name: { en: 'Immunogenic', ko: '면역형' }, squamous: 0.3, at: [176, 226] },
+/** Groups in the order of the paper, with the share of squamous tumors. */
+const GROUPS: Array<{ name: Bilingual; squamous: number }> = [
+  { name: { en: 'Metabolic', ko: '대사형' }, squamous: 0.1 },
+  { name: { en: 'Alveolar-like', ko: '폐포 유사형' }, squamous: 0.12 },
+  { name: { en: 'Proliferative', ko: '증식형' }, squamous: 0.66 },
+  { name: { en: 'Hypoxic', ko: '저산소형' }, squamous: 0.42 },
+  { name: { en: 'Immunogenic', ko: '면역형' }, squamous: 0.3 },
 ]
+const METABOLIC = 0
 const ALVEOLAR = 1
 const HYPOXIC = 3
 const LOOKS: Bilingual[] = [
   { en: 'Adenocarcinoma', ko: '선암' },
   { en: 'Squamous cell carcinoma', ko: '편평상피암' },
 ]
+const LOOK_COLOR = [COLOR.dim, COLOR.ink]
 
-const PILE = { left: 18, columns: 15, step: 14.6, row: 22, top: [74, 204] }
-const DOT = 3.9
-const APART = 9.6
-/** The groups form in the middle of the picture and then make room for the curves. */
-const MIDDLE = 115
-const DETAIL = { icon: 274, left: 298, right: 464, base: [104, 180, 256], h: 48 }
-const PLOT = { left: 292, right: 462, top: 66, bottom: 226 }
+/** The heatmap is wide at first and then makes room for the curves. */
+const MAP = { left: 112, wide: 354, narrow: 172, gap: 4 }
+const LOOK = { top: 28, h: 8 }
+const SIGNAL = { top: 44, row: 6.9, gap: 2 }
+const MEMBER = { top: 204, row: 14.4 }
+const PLOT = { left: 320, right: 466, top: 62, bottom: 226 }
 const YEARS = 10
+const LEVELS = 9
 
 /** Start times in seconds. */
-const CLOSER = [2.8, 4.9, 7.6]
-const MIX = 10.6
-const SORT = 11.8
-const NAMES = 16.4
-const SURVIVAL = 18.8
-const END = 23.2
+const READ = 3
+const FACTORIZE = 6.4
+const SORT = 10.6
+const NAMES = 14
+const SURVIVAL = 17.8
+const END = 22.4
 
 type Matrix = number[][]
 type Point = [number, number]
@@ -120,151 +123,124 @@ function simulate(random: Random) {
     const death = -Math.log(1 - random()) / (state === HYPOXIC ? 0.12 : 0.042)
     return {
       squamous: random() < GROUPS[state].squamous,
-      signals: range(SIGNALS).map((i) => Math.max(0.04, (Math.floor(i / PER_PROGRAM) === state ? 0.82 : 0.24) + 0.13 * normal(random))),
+      signals: range(SIGNALS).map((i) => Math.max(0.04, (Math.floor(i / PER_PROGRAM) === state ? 0.82 : 0.24) + 0.16 * normal(random))),
       patient: { time: Math.min(follow, death), died: death < follow },
     }
   })
   const { W, kept } = factorize(range(SIGNALS).map((i) => tumors.map((t) => t.signals[i])), random)
   // The signals that weigh most in a component give its name.
-  const weight = (k: number, program: number) =>
-    mean(range(PER_PROGRAM).map((i) => W[program * PER_PROGRAM + i][k])) / mean(W.map((row) => row[k]))
-  const named = range(RANK).map((k) => strongest(range(RANK).map((program) => weight(k, program))))
+  const share = W.map((row) => row.map((v, k) => v / mean(W.map((other) => other[k]))))
+  const named = range(RANK).map((k) =>
+    strongest(range(RANK).map((program) => mean(range(PER_PROGRAM).map((i) => share[program * PER_PROGRAM + i][k]))))
+  )
   const member = kept.map((stop) => stop.map((shares) => range(RANK).map((g) => (named.includes(g) ? shares[named.indexOf(g)] : 0))))
   const group = member[member.length - 1].map(strongest)
+  const signalGroup = share.map((row) => named[strongest(row)])
   const curves = [false, true].map((own) => survival(tumors.filter((_, i) => (group[i] === HYPOXIC) === own).map((t) => t.patient)))
 
   const size = (g: number, look?: boolean) => range(SHOWN).filter((i) => group[i] === g && (look === undefined || tumors[i].squamous === look)).length
   const clear =
     new Set(named).size === RANK &&
-    range(RANK).every((g) => size(g) >= 10 && size(g) <= 20) &&
-    size(HYPOXIC, true) >= 4 &&
-    size(HYPOXIC, false) >= 4 &&
-    size(ALVEOLAR, false) >= 1 &&
+    range(RANK).every((g) => size(g) >= 7 && size(g) <= 14) &&
+    size(HYPOXIC, true) >= 3 &&
+    size(HYPOXIC, false) >= 3 &&
+    [METABOLIC, ALVEOLAR].every((g) => size(g, true) <= 2) &&
     [3, 6, YEARS].every((t) => alive(curves[0], t) - alive(curves[1], t) > 0.1) &&
     alive(curves[1], YEARS) > 0.15 // room for its label above the axis
-  return { tumors, member, group, curves, clear }
+  return { tumors, member, group, signalGroup, curves, clear }
 }
 
-/** Moves dots apart until none overlap. */
-function spread(points: Point[]) {
-  let moved = true
-  for (let step = 0; step < 60 && moved; step++) {
-    moved = false
-    for (let i = 0; i < points.length; i++)
-      for (let j = 0; j < i; j++) {
-        const dx = points[i][0] - points[j][0]
-        const dy = points[i][1] - points[j][1]
-        if (dx * dx + dy * dy >= APART * APART - 0.1) continue
-        const d = Math.sqrt(dx * dx + dy * dy) || 0.01
-        moved = true
-        const push = (APART - d) / (2 * d)
-        points[i][0] += dx * push
-        points[i][1] += dy * push
-        points[j][0] -= dx * push
-        points[j][1] -= dy * push
-      }
-  }
-}
+/** Place of every item when the items stand in the given order. */
+const places = (order: number[]) => order.map((_, i) => order.indexOf(i))
 
 export function create(random: Random): Scene {
   let sim = simulate(random)
   // Another set of tumors when the factorization merges groups or chance hides the difference.
   for (let i = 0; i < 100 && !sim.clear; i++) sim = simulate(random)
-  const { tumors, member, group, curves } = sim
+  const { tumors, member, group, signalGroup, curves } = sim
   const shown = range(SHOWN)
-
-  const taken = [0, 0]
-  const piles = shown.map((i): Point => {
-    const look = tumors[i].squamous ? 1 : 0
-    const place = taken[look]++
-    return [PILE.left + (place % PILE.columns) * PILE.step, PILE.top[look] + Math.floor(place / PILE.columns) * PILE.row]
-  })
-  let before: Point[] = []
-  let offset = shown.map((): Point => [6 * normal(random), 6 * normal(random)])
-  const stops = member.map((shares) => {
-    const targets = shown.map((i): Point => {
-      const pull = shares[i].map((v) => v ** 2.4)
-      const total = pull.reduce((a, b) => a + b, 0)
-      return [0, 1].map((axis) => GROUPS.reduce((s, g, k) => s + (g.at[axis] * pull[k]) / total, 0)) as Point
-    })
-    if (before.length) offset = before
-    const points = targets.map(([x, y], i): Point => [x + 0.8 * offset[i][0], y + 0.8 * offset[i][1]])
-    spread(points)
-    before = points.map(([x, y], i): Point => [x - targets[i][0], y - targets[i][1]])
-    return points
-  })
-
-  // Two tumors that look the same, and a third that looks different but has the signals of the first.
   const last = member[member.length - 1]
-  const clearest = (g: number, squamous: boolean) =>
-    shown.filter((i) => group[i] === g && tumors[i].squamous === squamous).sort((a, b) => last[b][g] - last[a][g])[0] ?? 0
-  const chosen = [clearest(HYPOXIC, false), clearest(ALVEOLAR, false), clearest(HYPOXIC, true)]
-  // A and C end in the same group: the upper one has its letter above, the lower one below.
-  const height = chosen.map((i) => stops[stops.length - 1][i][1])
-  const above = [height[0] <= height[2], true, height[2] < height[0]]
 
+  // Columns: first by type, then by group (and by type within a group).
+  const look = shown.map((i) => (tumors[i].squamous ? 1 : 0))
+  const typed = places([...shown].sort((a, b) => look[a] - look[b] || a - b))
+  const grouped = places([...shown].sort((a, b) => group[a] - group[b] || look[a] - look[b] || last[b][group[b]] - last[a][group[a]]))
+  // Rows: first mixed, then by the component in which the signal weighs most.
+  const mixed = shuffle(range(SIGNALS), random)
+  const sorted = places(range(SIGNALS).sort((a, b) => signalGroup[a] - signalGroup[b] || a - b))
+
+  const level = (v: number) => clamp(Math.floor(v * LEVELS), 0, LEVELS - 1)
+  const signals = range(SIGNALS).map((s) => shown.map((i) => level(tumors[i].signals[s] / 1.1)))
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-  const square = (x: number, y: number, r: number) => box(x - r, y - r, 2 * r, 2 * r)
-  const shapes = (which: number[], at: Point[], color: string) =>
-    dots(which.filter((i) => !tumors[i].squamous).map((i) => at[i]), DOT, color) +
-    area(which.filter((i) => tumors[i].squamous).map((i) => square(at[i][0], at[i][1], DOT - 0.4)).join(''), color)
 
-  function places(time: number): Point[] {
-    const f = clamp((time - SORT) / (NAMES - 0.4 - SORT)) * (stops.length - 1)
-    const k = Math.min(stops.length - 2, Math.floor(f))
-    const joined = phase(time, MIX, SORT)
-    const middle = MIDDLE * (1 - phase(time, SURVIVAL - 0.8, SURVIVAL))
-    return shown.map((i) => {
-      const x = mix(stops[k][i][0], stops[k + 1][i][0], f - k) + middle
-      const y = mix(stops[k][i][1], stops[k + 1][i][1], f - k)
-      return [mix(piles[i][0], x, joined), mix(piles[i][1], y, joined)]
+  /** Left edges of the columns and their width. */
+  function columns(time: number) {
+    const width = mix(MAP.wide, MAP.narrow, phase(time, SURVIVAL - 1, SURVIVAL))
+    const cell = (width - (RANK - 1) * MAP.gap) / SHOWN
+    const x = shown.map((i) => {
+      const late = (grouped[i] / SHOWN) * 0.9
+      const before = typed[i] * cell + (look[i] ? (RANK - 1) * MAP.gap : 0)
+      return MAP.left + mix(before, grouped[i] * cell + group[i] * MAP.gap, phase(time, SORT + late, SORT + late + 1.2))
     })
+    return { x, w: cell - Math.min(1, cell * 0.16) }
   }
 
-  function tumorDots(time: number): string {
-    const at = places(time)
-    const seen = shown.filter((i) => time >= 0.2 + (1.5 * i) / SHOWN)
-    const pink = phase(time, SURVIVAL - 0.6, SURVIVAL)
-    const own = shown.filter((i) => group[i] === HYPOXIC)
-    // The three chosen tumors stand out until the groups have formed.
-    const others = 1 - 0.5 * phase(time, CLOSER[0], CLOSER[0] + 0.4) * (1 - phase(time, NAMES - 0.6, NAMES - 0.1))
-    const bright = chosen.filter((_, n) => time >= CLOSER[n])
-    let out =
-      others < 1
-        ? fade(others, shapes(seen.filter((i) => !bright.includes(i)), at, COLOR.ink)) + shapes(bright, at, COLOR.ink)
-        : shapes(seen, at, COLOR.ink) + fade(pink, shapes(own, at, COLOR.pink))
-    chosen.forEach((i, n) => {
-      const ring = phase(time, CLOSER[n], CLOSER[n] + 0.4) * (1 - phase(time, NAMES - 0.6, NAMES - 0.1))
-      if (ring <= 0) return
-      const [x, y] = at[i]
-      out += fade(
-        ring,
-        label(x, above[n] ? y - 11 : y + 20, 'ABC'[n], { anchor: 'middle', color: COLOR.pink, extra: HALO }) +
-          `<circle cx="${n1(x)}" cy="${n1(y)}" r="7.4" fill="none" stroke="${COLOR.pink}" stroke-width="1.6"/>`
-      )
-    })
-    return out
+  function heatmap(time: number): string {
+    const { x, w } = columns(time)
+    const seen = shown.filter((i) => time >= 0.2 + (1.6 * typed[i]) / SHOWN)
+    const settle = phase(time, SORT + 1.6, SORT + 2.8)
+    const y = range(SIGNALS).map((s) => SIGNAL.top + mix(mixed[s] * SIGNAL.row, sorted[s] * SIGNAL.row + signalGroup[s] * SIGNAL.gap, settle))
+    const f = clamp((time - FACTORIZE - 0.6) / (SORT - 1 - FACTORIZE)) * (member.length - 1)
+    const k = Math.min(member.length - 2, Math.floor(f))
+    const started = phase(time, FACTORIZE, FACTORIZE + 0.5)
+
+    const part = (which: number[]) => {
+      const cells = range(LEVELS).map(() => '')
+      const shares = range(LEVELS).map(() => '')
+      for (const i of which) {
+        for (let s = 0; s < SIGNALS; s++) cells[signals[s][i]] += box(x[i], y[s], w, SIGNAL.row - 0.8)
+        if (started > 0)
+          for (let g = 0; g < RANK; g++)
+            shares[level(mix(member[k][i][g], member[k + 1][i][g], f - k))] += box(x[i], MEMBER.top + g * MEMBER.row, w, MEMBER.row - 1.4)
+      }
+      const paint = (paths: string[], color: string) =>
+        paths.map((d, l) => area(d, color, `opacity="${(0.07 + (0.93 * l) / (LEVELS - 1)).toFixed(2)}"`)).join('')
+      return paint(cells, COLOR.pink) + fade(started, paint(shares, COLOR.ink))
+    }
+    const looks = LOOK_COLOR.map((color, l) => area(seen.filter((i) => look[i] === l).map((i) => box(x[i], LOOK.top, w, LOOK.h)).join(''), color)).join('')
+    // At the end the hypoxic group stands out. The types keep their colors.
+    const others = 1 - 0.5 * phase(time, SURVIVAL - 0.6, SURVIVAL)
+    if (others === 1) return looks + part(seen)
+    return looks + fade(others, part(seen.filter((i) => group[i] !== HYPOXIC))) + part(seen.filter((i) => group[i] === HYPOXIC))
   }
 
-  /** The protein signals of the three chosen tumors. */
-  function closer(time: number): string {
-    const width = (DETAIL.right - DETAIL.left) / SIGNALS
-    let out = label(DETAIL.left, 34, { en: 'Protein signals', ko: '단백질 신호' }, { extra: `opacity="${phase(time, CLOSER[0], CLOSER[0] + 0.4).toFixed(2)}"` })
-    chosen.forEach((i, n) => {
-      const base = DETAIL.base[n]
-      const bars = tumors[i].signals
-        .map((v, k) => box(DETAIL.left + k * width, base, width - 2, -DETAIL.h * Math.min(1.15, v) * phase(time, CLOSER[n] + 0.3 + 0.03 * k, CLOSER[n] + 0.9 + 0.03 * k)))
-        .join('')
-      out += fade(
-        phase(time, CLOSER[n], CLOSER[n] + 0.4),
-        (tumors[i].squamous ? area(square(DETAIL.icon, base - 11, 9), COLOR.ink) : dots([[DETAIL.icon, base - 11]], 10, COLOR.ink)) +
-          label(DETAIL.icon, base - 28, 'ABC'[n], { anchor: 'middle', color: COLOR.pink }) +
-          line(`M${DETAIL.left} ${base + 1.5}H${DETAIL.right - 2}`, COLOR.dim) +
-          area(bars, COLOR.ink)
+  function names(time: number): string {
+    const row = (g: number) => MEMBER.top + (g + 0.5) * MEMBER.row + 3.6
+    const byGroup = phase(time, NAMES, NAMES + 0.6)
+    const focus = time >= SURVIVAL - 0.4
+    return (
+      label(MAP.left - 10, SIGNAL.top + 11, { en: 'Protein signals', ko: '단백질 신호' }, { anchor: 'end' }) +
+      fade(phase(time, FACTORIZE, FACTORIZE + 0.5) * (1 - byGroup), label(MAP.left - 10, row(0), { en: 'Five patterns', ko: '다섯 패턴' }, { anchor: 'end' })) +
+      fade(
+        byGroup,
+        GROUPS.map((g, k) =>
+          label(MAP.left - 10, row(k), g.name, { anchor: 'end', color: !focus ? COLOR.ink : k === HYPOXIC ? COLOR.pink : COLOR.soft })
+        ).join('')
       )
-    })
-    return out
+    )
+  }
+
+  /** The two types: above their columns at first, below the heatmap once the columns are mixed. */
+  function types(time: number): string {
+    const key = (at: number, l: number) => area(box(at, 285, 9, 9), LOOK_COLOR[l]) + label(at + 15, 294, LOOKS[l])
+    return (
+      fade(
+        1 - phase(time, SORT - 0.4, SORT),
+        label(MAP.left, LOOK.top - 9, LOOKS[0], { color: COLOR.ink }) +
+          label(MAP.left + MAP.wide, LOOK.top - 9, LOOKS[1], { anchor: 'end', color: COLOR.ink })
+      ) + fade(phase(time, SORT, SORT + 0.5), key(MAP.left, 0) + key(MAP.left + 140, 1))
+    )
   }
 
   function curvesPlot(time: number): string {
@@ -287,36 +263,15 @@ export function create(random: Random): Scene {
     )
   }
 
-  function draw(time: number): string {
-    const sorted = 1 - phase(time, MIX - 0.2, MIX + 0.3)
-    const middle = MIDDLE * (1 - phase(time, SURVIVAL - 0.8, SURVIVAL))
-    let out = fade(sorted, LOOKS.map((name, look) => label(PILE.left - DOT, PILE.top[look] - 30, name, { color: COLOR.ink })).join('') + closer(time))
-    out += tumorDots(time)
-    out += fade(
-      phase(time, NAMES, NAMES + 0.6),
-      GROUPS.map((g, k) => {
-        const own = k === HYPOXIC && time >= SURVIVAL - 0.4
-        const dotsOf = shown.filter((i) => group[i] === k).map((i) => stops[stops.length - 1][i])
-        const x = mean(dotsOf.map((p) => p[0]))
-        const top = Math.min(...dotsOf.map((p) => p[1]))
-        return label(x + middle, top - 10, g.name, { anchor: 'middle', color: own ? COLOR.pink : COLOR.ink, extra: HALO })
-      }).join('')
-    )
-    out += fade(
-      phase(time, SORT, SORT + 0.5),
-      dots([[22, 285]], DOT, COLOR.ink) + label(31, 290, LOOKS[0]) + area(square(170, 285, DOT - 0.4), COLOR.ink) + label(179, 290, LOOKS[1])
-    )
-    return out + fade(phase(time, SURVIVAL, SURVIVAL + 0.5), curvesPlot(time))
-  }
-
   return {
     seconds: END,
-    draw,
+    draw: (time) => types(time) + names(time) + heatmap(time) + fade(phase(time, SURVIVAL, SURVIVAL + 0.5), curvesPlot(time)),
     caption(time) {
-      if (time < CLOSER[1]) return { en: 'Lung tumors sorted by how they look under a microscope', ko: '현미경으로 본 모양에 따라 나눈 폐 종양' }
-      if (time < CLOSER[2]) return { en: 'A and B: the same look, different protein signals', ko: '모양은 같지만 단백질 신호가 다른 A와 B' }
-      if (time < MIX) return { en: 'A and C: a different look, similar protein signals', ko: '모양은 다르지만 단백질 신호가 비슷한 A와 C' }
-      if (time < SURVIVAL - 0.4) return { en: 'Five groups of tumors with similar protein signals', ko: '단백질 신호가 비슷한 종양끼리 모인 다섯 그룹' }
+      if (time < READ) return { en: 'Lung tumors in the two types seen under a microscope', ko: '현미경으로 본 모양에 따라 두 종류로 나눈 폐 종양' }
+      if (time < FACTORIZE) return { en: 'One column is one tumor; vivid pink is a strong signal', ko: '세로줄 하나는 종양 하나, 선명한 분홍은 강한 신호' }
+      if (time < SORT) return { en: 'NMF finds five patterns in the protein signals', ko: '단백질 신호에서 다섯 가지 패턴을 찾는 NMF' }
+      if (time < NAMES) return { en: 'Tumors sorted by their strongest pattern', ko: '가장 강한 패턴에 따라 다시 늘어놓은 종양' }
+      if (time < SURVIVAL - 0.4) return { en: 'Five groups that do not simply follow the two types', ko: '현미경으로 나눈 두 종류와 그대로 겹치지 않는 다섯 그룹' }
       return { en: 'The hypoxic group: both tumor types, shorter survival', ko: '두 종류의 종양이 섞여 있고 생존 기간이 짧은 저산소형 그룹' }
     },
   }

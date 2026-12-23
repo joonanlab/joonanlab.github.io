@@ -8,14 +8,14 @@ import type { Publication, ResearchArea } from './data'
  */
 const AREA_SOURCE: Record<ResearchArea['id'], string> = {
   virtualcell: '10.64898/2026.09.01.748703', // AnnFlux, Fig. 1a
-  noncoding: '10.1101/2024.04.15.24305828', // CWAS-Plus
+  noncoding: '10.1093/bib/bbae323', // CWAS-Plus
   autism: '10.1186/s13073-025-01532-7', // WFSD
   multiomics: '10.1038/s41467-024-54434-4', // NMF subtypes of lung cancer
 }
 
 const AREA_PAPERS: Record<ResearchArea['id'], string[]> = {
   virtualcell: ['10.64898/2026.08.22.746387', '10.64898/2026.09.01.748703', '10.3350/cmh.2026.0820'],
-  noncoding: ['10.1101/2024.04.15.24305828', '10.1126/science.aat6576', 'https://openreview.net/forum?id=vmpP5SzOFK'],
+  noncoding: ['10.1093/bib/bbae323', '10.1126/science.aat6576', 'https://openreview.net/forum?id=vmpP5SzOFK'],
   autism: ['10.1186/s13073-025-01532-7', '10.1186/s13073-024-01385-6', '10.1016/j.cell.2019.12.036'],
   multiomics: ['10.1038/s41467-024-54434-4', '10.1038/s41467-025-59949-y'],
 }

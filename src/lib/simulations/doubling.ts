@@ -1,65 +1,59 @@
 /**
  * Whole-genome doubling in cancer, after the pan-cancer study of Chang et al. (2024).
  *
- * Synthetic cells hold six chromosomes in two copies each. A cell either divides after it
- * has copied them or keeps all four copies. Next, random events act on three genomes before
- * they double: whole chromosomes and shattered ones, short pieces only, or nothing. Genes
- * with random scores then pass the three filters that the paper used to look for candidate
- * targets. Last, a candidate is turned down in two dishes. A cell dies when it needs more of
- * the gene than is left, and cells with a doubled genome need more of it on average.
+ * First, a synthetic cell copies its chromosomes and either divides or keeps all four sets.
+ * Next, 20 synthetic tumours are drawn for each of the ten cancer types of the study. The share
+ * with a doubled genome follows the published share for that cancer (Fig. 1C). Last, the cancers
+ * move into the three types that the paper defines. For each type, random events act on a genome
+ * before it doubles: whole chromosomes are lost and others shatter (type 1), short pieces are
+ * lost (type 2), or nothing happens (type 3).
  */
 import {
-  COLOR, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 
 const CHROMOSOMES = 6
 const PIECES = 10
-const ROD = { step: 5.4, width: 4, height: 36, rowGap: 7, column: 38 }
+const ROD = { step: 7.4, width: 5.4, height: 46 }
 
-const DIVISION = { left: 118, right: 362, y: 146 }
-const TYPES = { x: [80, 240, 400], y: 130, r: 74 }
-const SIEVE = { left: 20, right: 228, top: [112, 168, 224], text: 246 }
-const GENES = 44
-const DOT = 9.4
-const DISH = { x: [122, 358], y: 140, r: 78, cells: 44 }
-const BAR = { y: 257, w: 156, h: 10 }
+const DIVISION = { left: 118, right: 362, y: 146, column: 40, rowGap: 8, scale: 0.78 }
+const TUMOURS = 20
+const ROWS = { name: 16, top: 52, pitch: 24.4, dots: 136, step: 17 }
+const PANEL = { left: 138, first: 160, pitch: 55, line: 124, namePitch: 20 }
 
 /** Start times in seconds. */
-const COPY = 1.1
-const SPLIT = 2.7
-const THREE = 6
-const DAMAGE = THREE + 1
-const DOUBLE = THREE + 3.4
-const FILTER = 13.2
-const DROP = [FILTER + 1.1, FILTER + 2.2, FILTER + 3.3]
-const DISHES = 19.4
-const TURN_DOWN = DISHES + 1
-const END = 24.6
+const COPY = 1.4
+const SPLIT = 3
+const SHARES = 6.8
+const FOUND = SHARES + 1.2
+const SORT = SHARES + 3.4
+const REGROUP = 13
+const TYPE = [REGROUP + 2.3, REGROUP + 5.7, REGROUP + 8.7]
+const END = 25.4
 
-/** Mean numbers of events: lost chromosomes, shattered chromosomes, lost short pieces. */
-const EVENTS = [[1.6, 1.6, 0.6], [0, 0, 4.5], [0, 0, 0]]
-
-const NAMES: Array<{ name: Bilingual; cancers: Bilingual[] }> = [
-  { name: { en: 'Highly unstable', ko: '매우 불안정' }, cancers: [{ en: 'Lung,', ko: '폐암,' }, { en: 'head and neck', ko: '두경부암' }] },
-  { name: { en: 'Unstable in places', ko: '일부만 불안정' }, cancers: [{ en: 'Breast,', ko: '유방암,' }, { en: 'ovary', ko: '난소암' }] },
-  {
-    name: { en: 'Four full sets', ko: '온전한 네 벌' },
-    cancers: [{ en: 'Kidney, colon, brain,', ko: '신장암, 대장암, 뇌종양,' }, { en: 'pancreas, uterus', ko: '췌장암, 자궁내막암' }],
-  },
+/** The cancers of the study: share with a doubled genome, and type (0 to 2). */
+const CANCERS: Array<{ name: Bilingual; share: number; type: number }> = [
+  { name: { en: 'Ovary', ko: '난소암' }, share: 0.83, type: 1 },
+  { name: { en: 'Breast', ko: '유방암' }, share: 0.59, type: 1 },
+  { name: { en: 'Brain', ko: '뇌종양' }, share: 0.53, type: 2 },
+  { name: { en: 'Colon', ko: '대장암' }, share: 0.52, type: 2 },
+  { name: { en: 'Kidney', ko: '신장암' }, share: 0.42, type: 2 },
+  { name: { en: 'Lung, adeno', ko: '폐 선암' }, share: 0.39, type: 0 },
+  { name: { en: 'Lung, squamous', ko: '폐 편평상피암' }, share: 0.36, type: 0 },
+  { name: { en: 'Head and neck', ko: '두경부암' }, share: 0.35, type: 0 },
+  { name: { en: 'Uterus', ko: '자궁내막암' }, share: 0.26, type: 2 },
+  { name: { en: 'Pancreas', ko: '췌장암' }, share: 0.094, type: 2 },
 ]
 
-const FILTERS: Bilingual[][] = [
-  [{ en: 'More of its protein', ko: '유전체가 두 배인 종양에' }, { en: 'in doubled tumours', ko: '단백질이 더 많음' }],
-  [{ en: 'Doubled cancer cells', ko: '유전체가 두 배인 암세포가' }, { en: 'depend on it more', ko: '더 많이 의존함' }],
-  [{ en: 'Shorter survival in', ko: '단백질이 많은 환자의' }, { en: 'patients with more of it', ko: '생존 기간이 짧음' }],
+/** `rates` are mean numbers of events: lost chromosomes, shattered chromosomes, lost short pieces. */
+const TYPES: Array<{ name: Bilingual; rates: number[]; top: number; height: number }> = [
+  { name: { en: 'WGD type 1: highly unstable genome', ko: 'WGD 1형: 매우 불안정한 유전체' }, rates: [2, 3, 0.3], top: 10, height: 74 },
+  { name: { en: 'WGD type 2: focal instability', ko: 'WGD 2형: 일부만 불안정한 유전체' }, rates: [0, 0, 4], top: 101, height: 74 },
+  { name: { en: 'WGD type 3: tetraploidy (four sets)', ko: 'WGD 3형: 4배체(염색체 네 벌)' }, rates: [0, 0, 0], top: 192, height: 100 },
 ]
-const THRESHOLDS = [0.35, 0.2, 0.2]
 
-/** One chromosome: which pieces each of the two copies still has, and which pieces are multiplied. */
-interface Chromosome { copies: boolean[][]; extra: boolean[] }
-
-const intact = (): Chromosome[] =>
-  range(CHROMOSOMES).map(() => ({ copies: range(2).map(() => range(PIECES).map(() => true)), extra: range(PIECES).map(() => false) }))
+/** One chromosome: the pieces that each parent's copy still has, those it has in excess, and how far each flies off. */
+interface Chromosome { copies: boolean[][]; extra: boolean[]; shattered: number; fly: Array<[number, number]> }
 
 function poisson(rate: number, random: Random): number {
   let n = 0
@@ -69,14 +63,20 @@ function poisson(rate: number, random: Random): number {
 
 /** A genome after random events, and how many of each kind there were. */
 function damaged([whole, shattered, short]: number[], random: Random) {
-  const genome = intact()
-  const order = shuffle(range(CHROMOSOMES), random)
+  const genome: Chromosome[] = range(CHROMOSOMES).map(() => ({
+    copies: range(2).map(() => range(PIECES).map(() => true)),
+    extra: range(PIECES).map(() => false),
+    shattered: -1,
+    fly: range(PIECES).map(() => [18 * (random() - 0.5), 14 * (random() - 0.5)]),
+  }))
   const counts = [poisson(whole, random), poisson(shattered, random), poisson(short, random)]
   if (counts[0] + counts[1] + counts[2] > CHROMOSOMES) return null
+  const order = shuffle(range(CHROMOSOMES), random)
   const hit = (n: number) => order.splice(0, n).map((i) => ({ chromosome: genome[i], copy: Math.floor(random() * 2) }))
   for (const { chromosome, copy } of hit(counts[0])) chromosome.copies[copy].fill(false)
   for (const { chromosome, copy } of hit(counts[1])) {
     // A shattered copy is put back together with some pieces missing and others multiplied.
+    chromosome.shattered = copy
     for (let from = 0; from < PIECES; ) {
       const to = Math.min(PIECES, from + 2 + Math.floor(random() * 2))
       const fate = random()
@@ -88,61 +88,23 @@ function damaged([whole, shattered, short]: number[], random: Random) {
     }
   }
   for (const { chromosome, copy } of hit(counts[2])) {
-    const from = Math.floor(random() * (PIECES - 3))
+    const from = Math.floor(random() * (PIECES - 2))
     chromosome.copies[copy].fill(false, from, from + 3)
   }
   return { genome, counts }
 }
 
 function threeGenomes(random: Random): Chromosome[][] {
-  return EVENTS.map((rates, type) => {
+  return TYPES.map(({ rates }, type) => {
     for (;;) {
       const result = damaged(rates, random)
       if (!result) continue
       const [whole, shattered, short] = result.counts
       const pieces = result.genome.reduce((s, c) => s + c.extra.filter(Boolean).length, 0)
-      if (type === 0 ? whole >= 1 && whole <= 3 && shattered >= 1 && pieces >= 4 : type === 1 ? short >= 3 : true) return result.genome
+      if (type === 0 ? whole >= 2 && whole <= 3 && shattered >= 2 && pieces >= 9 : type === 1 ? short >= 3 && short <= 5 : true) return result.genome
     }
   })
 }
-
-/** For every gene the first filter that stops it (3 when it passes all). */
-function filterGenes(random: Random): number[] {
-  for (;;) {
-    const stops = range(GENES).map(() => {
-      const shared = 0.4 * normal(random)
-      const fails = THRESHOLDS.findIndex((t) => shared + normal(random) < t)
-      return fails < 0 ? 3 : fails
-    })
-    const count = range(4).map((k) => stops.filter((s) => s === k).length)
-    if (count[3] >= 2 && count[3] <= 4 && count[1] >= 4 && count[2] >= 3 && count[0] <= 36) return stops
-  }
-}
-
-interface Cell { x: number; y: number; dies: number }
-
-/** Two dishes after the gene is turned down: doubled cells, then the others. */
-function twoDishes(random: Random): Cell[][] {
-  const left = 0.5 // share of the gene's activity that remains
-  for (;;) {
-    const dishes = [0.66, 0.44].map((need, d) =>
-      range(DISH.cells).map((k) => {
-        const radius = (DISH.r - 11) * Math.sqrt((k + 0.5) / DISH.cells)
-        const angle = k * 2.39996 + d
-        const short = need + 0.2 * normal(random) - left
-        return {
-          x: DISH.x[d] + radius * Math.cos(angle) + 0.7 * normal(random),
-          y: DISH.y + radius * Math.sin(angle) + 0.7 * normal(random),
-          dies: short > 0 ? 0.3 + 2.4 * random() : Infinity,
-        }
-      })
-    )
-    const [doubled, others] = dishes.map((cells) => alive(cells, Infinity))
-    if (doubled > 0.1 && others < 0.85 && others - doubled > 0.2) return dishes
-  }
-}
-/** Share of cells still alive, seconds after the gene is turned down. */
-const alive = (cells: Cell[], time: number) => cells.filter((c) => c.dies === Infinity || c.dies > time).length / cells.length
 
 const circle = (x: number, y: number, r: number) =>
   `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0z`
@@ -157,212 +119,190 @@ const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
 /** The runs of a rod where `on` holds, as one path. */
-function rod(x: number, top: number, on: (piece: number) => boolean): string {
-  const h = ROD.height / PIECES
+function rod(x: number, top: number, on: (piece: number) => boolean, scale = 1): string {
+  const h = (ROD.height * scale) / PIECES
+  const cap = (ROD.width * scale) / 2
   let d = ''
   for (let k = 0; k < PIECES; k++) {
     if (!on(k) || (k > 0 && on(k - 1))) continue
     let end = k
     while (end < PIECES && on(end)) end++
-    d += `M${n1(x)} ${n1(top + k * h + ROD.width / 2)}V${n1(top + end * h - ROD.width / 2)}`
+    d += `M${n1(x)} ${n1(top + k * h + cap)}V${n1(top + end * h - cap)}`
   }
   return d
 }
+const all = () => true
 
-/** Top centre of a chromosome in a cell. */
-const place = (i: number, x: number, y: number, column = ROD.column): [number, number] => [
-  x + ((i % 3) - 1) * column,
-  y + (i < 3 ? -ROD.height - ROD.rowGap / 2 : ROD.rowGap / 2),
-]
+/** Colours of the copies from the two parents. */
+const PARENT = [COLOR.ink, COLOR.dim]
+const LOST = 'stroke-dasharray="0.6 4.2"'
+/** Slots, in rod steps from the centre, of the copies from each parent before and after doubling. */
+const before = (parent: number) => parent - 0.5
+const after = (parent: number, second: boolean) => (parent ? 1 : -1) * (second ? 0.5 : 1.5)
 
 export function create(random: Random): Scene {
   const genomes = threeGenomes(random)
-  const stops = filterGenes(random)
-  const dishes = twoDishes(random)
 
-  // Where each gene starts and where it comes to rest.
-  const cloud = shuffle(range(GENES), random)
-  const seats = range(4).map(() => 0)
-  const genes = stops.map((stop, i) => {
-    const seat = seats[stop]++
-    const total = stops.filter((s) => s === stop).length
-    const perRow = Math.floor((SIEVE.right - SIEVE.left) / DOT)
-    const row = Math.floor(seat / perRow)
-    const inRow = Math.min(perRow, total - row * perRow)
-    const spread = stop === 3 ? 24 : DOT
-    return {
-      stop,
-      x: SIEVE.left + 10 + ((cloud[i] % 15) + 0.5) * 12.6 + 1.6 * normal(random),
-      y: 34 + Math.floor(cloud[i] / 15) * 13 + 1.6 * normal(random),
-      restX: (SIEVE.left + SIEVE.right) / 2 + ((seat % perRow) - (inRow - 1) / 2) * spread,
-      restY: stop === 3 ? 272 : SIEVE.top[stop] - 5.5 - row * DOT,
-      late: 0.35 * random(),
-    }
+  // Tumours stand in random order first. Sorting puts the doubled ones on the left.
+  const rows = CANCERS.map(({ share }) => {
+    const doubled = Math.round(TUMOURS * share)
+    const order = shuffle(range(TUMOURS), random)
+    return order.map((seat, k) => ({ seat, sorted: k, doubled: k < doubled, found: 1.3 * random() }))
+  })
+
+  // Lines of the cancer names once they are grouped by type.
+  const grouped = CANCERS.map(({ type }, i) => {
+    const members = CANCERS.flatMap((c, k) => (c.type === type ? [k] : []))
+    const { top, height } = TYPES[type]
+    return top + height / 2 + 5 + (members.indexOf(i) - (members.length - 1) / 2) * PANEL.namePitch
   })
 
   function division(time: number): string {
     const copied = phase(time, COPY, COPY + 0.9)
     const apart = phase(time, SPLIT, SPLIT + 1.3)
-    const { left, right, y } = DIVISION
-    const r = mix(62, 68, copied)
+    const { left, right, y, column, rowGap, scale } = DIVISION
+    const step = ROD.step * scale
+    const height = ROD.height * scale
+    const r = mix(62, 70, copied)
     const small = mix(r, 52, apart)
-    let out = membrane([[left - 54 * apart, y, small], [left + 54 * apart, y, small]]) + membrane([[right, y, mix(r, 74, apart)]])
-    const all = () => true
-    let rods = ''
-    for (let i = 0; i < CHROMOSOMES; i++) {
-      for (let copy = 0; copy < 4; copy++) {
-        if (copy > 1 && copied === 0) continue
-        const half = copy % 2 ? 0.5 : -0.5
-        const slot = copy < 2 ? half * (1 + 2 * copied) : half
-        const [x, top] = place(i, right, y)
-        rods += rod(x + slot * ROD.step, top, all)
-        const [x2, top2] = place(i, left + (copy < 2 ? -54 : 54) * apart, y, mix(ROD.column, 25, apart))
-        rods += rod(x2 + mix(slot, half, apart) * ROD.step, top2, all)
+    const place = (i: number, x: number, width: number): [number, number] => [x + ((i % 3) - 1) * width, y + (i < 3 ? -height - rowGap / 2 : rowGap / 2)]
+    const sides = ['', '']
+    for (const i of range(CHROMOSOMES)) {
+      for (const parent of [0, 1]) {
+        for (const second of [false, true]) {
+          if (second && copied === 0) continue
+          const slot = mix(before(parent), after(parent, second), copied)
+          const [x, top] = place(i, right, column)
+          sides[parent] += rod(x + slot * step, top, all, scale)
+          const [x2, top2] = place(i, left + (second ? 54 : -54) * apart, mix(column, 25, apart))
+          sides[parent] += rod(x2 + mix(slot, before(parent), apart) * step, top2, all, scale)
+        }
       }
     }
-    out += line(rods, COLOR.ink, ROD.width)
     const mid = { anchor: 'middle' as const }
-    const ink = { ...mid, color: COLOR.ink }
-    out += label(left, 40, { en: 'Usual cell division', ko: '보통의 세포 분열' }, ink)
-    out += label(right, 40, { en: 'Genome doubling', ko: '유전체가 두 배가 될 때' }, ink)
-    out += fade(
-      phase(time, SPLIT + 1.2, SPLIT + 1.7),
-      label(left, 242, { en: 'Two cells with', ko: '염색체가 두 벌씩' }, mid) + label(left, 260, { en: 'two sets each', ko: '들어 있는 두 세포' }, mid) +
-        label(right, 242, { en: 'One cell with', ko: '염색체가 네 벌' }, mid) + label(right, 260, { en: 'four sets', ko: '들어 있는 한 세포' }, mid)
+    return (
+      membrane([[left - 54 * apart, y, small], [left + 54 * apart, y, small]]) + membrane([[right, y, mix(r, 74, apart)]]) +
+      sides.map((d, parent) => line(d, PARENT[parent], ROD.width * scale)).join('') +
+      label(left, 40, { en: 'Usual cell division', ko: '보통의 세포 분열' }, { ...mid, color: COLOR.ink }) +
+      label(right, 40, { en: 'Whole-genome doubling (WGD)', ko: '전장 유전체 배수화(WGD)' }, { ...mid, color: COLOR.ink }) +
+      fade(
+        phase(time, SPLIT + 1.1, SPLIT + 1.6),
+        label(left, 246, { en: 'Two cells with', ko: '염색체가 두 벌씩' }, mid) + label(left, 264, { en: 'two sets each', ko: '들어 있는 두 세포' }, mid) +
+          label(right, 246, { en: 'One cell with', ko: '염색체가 네 벌' }, mid) + label(right, 264, { en: 'four sets', ko: '들어 있는 한 세포' }, mid)
+      )
     )
-    return out
+  }
+
+  /** Shift and text line of each cancer: in order of the shares, then in groups by type. */
+  function lineUp(time: number): Array<[number, number]> {
+    const s = phase(time, REGROUP + 0.3, REGROUP + 1.9)
+    // Type 1 has to pass the other cancers on its way up, so it swings out to the right.
+    return CANCERS.map(({ type }, i) => [type === 0 ? 60 * Math.sin(Math.PI * s) : 0, mix(ROWS.top + i * ROWS.pitch, grouped[i], s)])
+  }
+
+  const names = (time: number) =>
+    lineUp(time).map(([shift, y], i) => label(ROWS.name + shift, y, CANCERS[i].name, { color: COLOR.ink })).join('')
+
+  function shares(time: number): string {
+    const sort = phase(time, SORT, SORT + 1.4)
+    const at = lineUp(time)
+    let plain = ''
+    let doubled = ''
+    let rising = ''
+    rows.forEach((row, i) => {
+      const [shift, y] = at[i]
+      for (const t of row) {
+        const d = `M${n1(ROWS.dots + shift + mix(t.seat, t.sorted, sort) * ROWS.step)} ${n1(y - 5)}h.01`
+        const s = t.doubled ? phase(time, FOUND + t.found, FOUND + t.found + 0.3) : 0
+        if (s >= 1) doubled += d
+        else {
+          plain += d
+          if (s > 0) rising += line(d, COLOR.ink, mix(4, 13, s))
+        }
+      }
+    })
+    const key = (x: number, r: number, color: string, text: Bilingual) => line(`M${x} 18h.01`, color, r) + label(x + 12, 23, text)
+    // Only the doubled tumours go on to the types.
+    const others = 1 - phase(time, REGROUP, REGROUP + 0.3)
+    return (
+      fade(others, line(plain, COLOR.dim, 7) + key(318, 7, COLOR.dim, { en: 'Other tumour', ko: '나머지 종양' }) + label(ROWS.dots - 6, 293, { en: 'One dot is one tumour', ko: '점 하나가 종양 하나' })) +
+      line(doubled, COLOR.ink, 13) + rising +
+      fade(others * phase(time, FOUND - 0.4, FOUND), key(ROWS.dots, 13, COLOR.ink, { en: 'Doubled tumour', ko: '유전체가 두 배인 종양' }))
+    )
+  }
+
+  function genome(type: number, time: number): string {
+    const start = TYPE[type]
+    // Type 3 has no damage to show, so its genome doubles sooner.
+    const hurt = type === 2 ? 0 : phase(time, start + 0.7, start + 1.7)
+    const double = start + (type === 2 ? 0.8 : 1.9)
+    const twice = phase(time, double, double + 0.9)
+    const top = TYPES[type].top + 22
+    const h = ROD.height / PIECES
+    const sides = ['', '']
+    let whole = ''
+    let lost = ''
+    let extra = ''
+    genomes[type].forEach((c, i) => {
+      const x = PANEL.first + i * PANEL.pitch
+      for (const parent of [0, 1]) {
+        const kept = c.copies[parent]
+        for (const second of [false, true]) {
+          if (second && twice === 0) continue
+          const at = x + mix(before(parent), after(parent, second), twice) * ROD.step
+          if (hurt > 0 && hurt < 1 && c.shattered === parent) {
+            // The pieces fly apart and come back.
+            const far = Math.sin(Math.PI * hurt)
+            c.fly.forEach(([dx, dy], k) => {
+              const d = `M${n1(at + dx * far)} ${n1(top + (k + 0.5) * h + dy * far - 0.8)}v1.6`
+              if (kept[k]) sides[parent] += d
+              else whole += line(d, PARENT[parent], ROD.width, `opacity="${(1 - hurt).toFixed(2)}"`)
+            })
+          } else {
+            sides[parent] += rod(at, top, (k) => hurt === 0 || kept[k])
+            if (hurt > 0 && hurt < 1) whole += line(rod(at, top, all), PARENT[parent], ROD.width, `opacity="${(1 - hurt).toFixed(2)}"`)
+          }
+          lost += rod(at, top, (k) => !kept[k])
+        }
+      }
+      for (const slot of [2.5, 3.5]) if (slot < 3 || twice > 0) extra += rod(x + mix(1.5, slot, twice) * ROD.step, top, (k) => c.extra[k])
+    })
+    return (
+      label(PANEL.left, TYPES[type].top + 12, TYPES[type].name, { color: COLOR.ink }) +
+      sides.map((d, parent) => line(d, PARENT[parent], ROD.width)).join('') + whole +
+      fade(hurt, line(lost, COLOR.pink, 2, LOST) + line(extra, COLOR.pink, ROD.width))
+    )
   }
 
   function types(time: number): string {
-    const doubled = phase(time, DOUBLE, DOUBLE + 1.2)
-    let out = ''
-    genomes.forEach((genome, type) => {
-      const x = TYPES.x[type]
-      out += membrane([[x, TYPES.y, mix(66, TYPES.r, doubled)]])
-      let whole = ''
-      let kept = ''
-      let lost = ''
-      let extra = ''
-      genome.forEach(({ copies, extra: more }, i) => {
-        const [cx, top] = place(i, x, TYPES.y)
-        for (let copy = 0; copy < 4; copy++) {
-          if (copy > 1 && doubled === 0) continue
-          const half = copy % 2 ? 0.5 : -0.5
-          const at = cx + (copy < 2 ? half * (1 + 2 * doubled) : half) * ROD.step
-          whole += rod(at, top, () => true)
-          kept += rod(at, top, (k) => copies[copy % 2][k])
-          lost += rod(at, top, (k) => !copies[copy % 2][k])
-        }
-        extra += rod(cx + mix(1.5, 2.5, doubled) * ROD.step, top, (k) => more[k])
-        if (doubled > 0) extra += rod(cx + mix(1.5, 3.5, doubled) * ROD.step, top, (k) => more[k])
-      })
-      const hurt = phase(time, DAMAGE + 0.2, DAMAGE + 1.4)
-      out += line(lost, COLOR.soft, 1.2, `stroke-dasharray="1.5 2.5" opacity="${hurt.toFixed(2)}"`)
-      out += fade(1 - hurt, line(whole, COLOR.ink, ROD.width))
-      if (hurt > 0) out += line(kept, COLOR.ink, ROD.width)
-      out += fade(hurt, line(extra, COLOR.pink, ROD.width))
-      const mid = { anchor: 'middle' as const }
-      out += label(x, 38, NAMES[type].name, { ...mid, color: COLOR.ink })
-      out += fade(phase(time, DOUBLE + 1.2, DOUBLE + 1.7), NAMES[type].cancers.map((text, k) => label(x, 224 + 18 * k, text, mid)).join(''))
-    })
-    out += fade(
-      phase(time, DAMAGE + 0.2, DAMAGE + 0.8),
-      line('M132 270v14', COLOR.soft, 1.2, 'stroke-dasharray="1.5 2.5"') + label(142, 282, { en: 'Lost part', ko: '잃은 부분' }) +
-        line('M252 272v10', COLOR.pink, ROD.width) + label(262, 282, { en: 'Extra copies', ko: '더 늘어난 부분' })
-    )
-    return out
-  }
-
-  function filters(time: number): string {
-    let out = ''
-    SIEVE.top.forEach((y, k) => {
-      const on = phase(time, DROP[k] - 0.5, DROP[k])
-      out += line(`M${SIEVE.left} ${y}H${SIEVE.right}`, COLOR.soft, 1.4, 'stroke-dasharray="7 5"')
-      out += fade(mix(0.45, 1, on), FILTERS[k].map((text, row) => label(SIEVE.text, y - 7 + 17 * row, text, { color: on > 0.5 ? COLOR.ink : COLOR.soft })).join(''))
-    })
-    out +=
-      label(SIEVE.text, 44, { en: 'Genes more active', ko: '유전체가 두 배인 종양에서' }) +
-      label(SIEVE.text, 61, { en: 'in doubled tumours', ko: '더 활발한 유전자' })
-    let quiet = ''
-    let live = ''
-    let chosen = ''
-    for (const g of genes) {
-      // Falls from filter to filter until one of them stops it.
-      let x = g.x
-      let y = g.y
-      for (let k = 0; k <= g.stop && k < 3; k++) {
-        const s = phase(time, DROP[k] + g.late, DROP[k] + g.late + 0.6)
-        const last = k === g.stop
-        const to = last ? g.restY : SIEVE.top[k] + 14
-        x = mix(x, last ? g.restX : mix(g.x, g.restX, (k + 1) / 4), s)
-        y = mix(y, to, s * s)
-      }
-      if (g.stop === 3) {
-        const s = phase(time, DROP[2] + 0.9, DROP[2] + 1.4)
-        x = mix(x, g.restX, s)
-        y = mix(y, g.restY, s)
-      }
-      const d = `M${n1(x)} ${n1(y)}h.01`
-      if (g.stop === 3 && time > DROP[2] + 0.9) chosen += d
-      else if (g.stop < 3 && time > DROP[g.stop] + g.late + 0.6) quiet += d
-      else live += d
-    }
+    const y = 283
     return (
-      out + line(quiet, COLOR.dim, 7) + line(live, COLOR.ink, 7) + line(chosen, COLOR.pink, 9) +
-      fade(phase(time, DROP[2] + 1.1, DROP[2] + 1.6), label(SIEVE.text, 276, { en: 'Candidate genes', ko: '후보 유전자' }, { color: COLOR.pink }))
+      TYPES.map(({ top, height }, type) =>
+        fade(phase(time, TYPE[type] + 0.1, TYPE[type] + 0.6), line(`M${PANEL.line} ${top + 3}v${height - 6}`, COLOR.dim, 1.4) + genome(type, time))
+      ).join('') +
+      fade(
+        phase(time, TYPE[0] + 1.2, TYPE[0] + 1.7),
+        line(`M${PANEL.left + 3} ${y - 11}v12`, COLOR.pink, 2, LOST) + label(PANEL.left + 13, y, { en: 'Lost part', ko: '잃은 부분' }) +
+          line(`M${PANEL.left + 113} ${y - 9}v8`, COLOR.pink, ROD.width) + label(PANEL.left + 123, y, { en: 'Extra copies', ko: '더 늘어난 부분' })
+      )
     )
   }
-
-  function dish(time: number): string {
-    const since = time - TURN_DOWN
-    const mid = { anchor: 'middle' as const }
-    let out = ''
-    dishes.forEach((cells, d) => {
-      const x = DISH.x[d]
-      out += line(circle(x, DISH.y, DISH.r + 3), COLOR.dim, 1.6)
-      const r = d ? 6.4 : 7.8
-      let bodies = ''
-      let ghosts = ''
-      let rods = ''
-      for (const c of cells) {
-        const gone = c.dies === Infinity ? 0 : clamp((since - c.dies) / 0.5)
-        if (gone > 0) ghosts += circle(c.x, c.y, r - 1.5)
-        if (gone >= 1) continue
-        bodies += circle(c.x, c.y, r * (1 - gone))
-        if (gone > 0) continue
-        const n = d ? 2 : 4
-        for (let k = 0; k < n; k++) rods += `M${n1(c.x + (k - (n - 1) / 2) * 2.6)} ${n1(c.y - 2.6)}v5.2`
-      }
-      out += line(ghosts, COLOR.faint, 1.1) + area(bodies, COLOR.ink) + line(rods, COLOR.bg, 1.3)
-      const left = x - BAR.w / 2
-      out += label(x, 46, d ? { en: 'Genome not doubled', ko: '두 배가 아닌 암세포' } : { en: 'Genome doubled', ko: '유전체가 두 배인 암세포' }, { ...mid, color: COLOR.ink })
-      out += area(box(left, BAR.y, BAR.w, BAR.h), COLOR.faint) + area(box(left, BAR.y, BAR.w * alive(cells, since), BAR.h), COLOR.ink)
-      out += label(x, BAR.y + 28, { en: 'Living cells', ko: '살아 있는 세포' }, mid)
-    })
-    const on = phase(time, TURN_DOWN - 0.4, TURN_DOWN)
-    return out + fade(on, label(240, 20, { en: 'Candidate gene turned down', ko: '후보 유전자의 활동을 줄인 뒤' }, { ...mid, color: COLOR.pink }))
-  }
-
-  const between = (time: number, from: number, to: number) => phase(time, from, from + 0.4) * (1 - phase(time, to - 0.4, to))
 
   return {
     seconds: END,
     draw(time) {
+      if (time < SHARES) return fade(1 - phase(time, SHARES - 0.4, SHARES), division(time))
       return (
-        (time < THREE ? fade(1 - phase(time, THREE - 0.4, THREE), division(time)) : '') +
-        (time >= THREE && time < FILTER ? fade(between(time, THREE, FILTER), types(time)) : '') +
-        (time >= FILTER && time < DISHES ? fade(between(time, FILTER, DISHES), filters(time)) : '') +
-        (time >= DISHES ? fade(phase(time, DISHES, DISHES + 0.4), dish(time)) : '')
+        fade(phase(time, SHARES, SHARES + 0.4), names(time)) +
+        fade(phase(time, SHARES, SHARES + 0.4) * (1 - phase(time, TYPE[0] - 0.1, TYPE[0] + 0.3)), shares(time)) +
+        types(time)
       )
     },
     caption(time) {
-      if (time < THREE) return { en: 'A cell that ends up with twice the usual genome', ko: '유전체가 보통의 두 배가 된 세포' }
-      if (time < FILTER) return { en: 'Three patterns of doubled genomes across cancers', ko: '암의 종류에 따라 세 가지로 나뉜 두 배 유전체의 모습' }
-      if (time < DISHES) return { en: 'Filters that narrow many genes down to a few candidates', ko: '많은 유전자를 몇 개의 후보로 좁히는 과정' }
-      return {
-        en: 'Fewer doubled cells left after turning down a candidate gene',
-        ko: '유전체가 두 배인 암세포에서 더 크게 나타난 후보 유전자 감소의 영향',
-      }
+      if (time < COPY) return { en: 'Two sets of chromosomes, one from each parent', ko: '부모에게서 한 벌씩 받은 염색체 두 벌' }
+      if (time < SHARES) return { en: 'Whole-genome doubling: four sets stay in one cell', ko: '한 세포에 염색체 네 벌이 남는 전장 유전체 배수화' }
+      if (time < REGROUP) return { en: 'How often the genome had doubled in ten kinds of cancer', ko: '암의 종류에 따라 다른 전장 유전체 배수화의 비율' }
+      return { en: 'Three types of whole-genome doubling, by kind of cancer', ko: '암의 종류에 따라 세 유형으로 나뉜 전장 유전체 배수화' }
     },
   }
 }

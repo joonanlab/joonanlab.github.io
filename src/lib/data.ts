@@ -94,7 +94,7 @@ export interface Publication {
 /** A page that explains one paper to the general public: data/papers/<slug>.json. */
 export interface PaperPage {
   slug: string
-  /** The paper in publications.json. */
+  /** The paper in publications.json: its DOI, or its link URL when it has no DOI. */
   doi: string
   /** The animation in src/lib/simulations. */
   scene: SceneId
