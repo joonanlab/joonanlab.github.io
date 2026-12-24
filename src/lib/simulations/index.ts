@@ -24,6 +24,7 @@ import { create as regvariants } from './regvariants'
 import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
 import { create as als } from './als'
+import { create as usp15 } from './usp15'
 import { create as virtualcell } from './virtual-cell'
 import { create as vpa } from './vpa'
 import { create as ythdf } from './ythdf'
@@ -62,6 +63,7 @@ const SIMULATIONS = {
   exomepathways,
   disordernetwork,
   als,
+  usp15,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
