@@ -12,6 +12,7 @@ import { create as dosage } from './dosage'
 import { create as doubling } from './doubling'
 import { create as familial } from './familial'
 import { create as genepairs } from './genepairs'
+import { create as heparaft } from './heparaft'
 import { create as igf2bp } from './igf2bp'
 import { create as longread } from './longread'
 import { create as lungcancer } from './lungcancer'
@@ -64,6 +65,7 @@ const SIMULATIONS = {
   disordernetwork,
   als,
   usp15,
+  heparaft,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
