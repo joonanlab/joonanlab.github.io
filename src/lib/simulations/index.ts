@@ -22,6 +22,7 @@ import { create as noncoding } from './noncoding'
 import { create as promoterrisk } from './promoterrisk'
 import { create as regulators } from './regulators'
 import { create as regvariants } from './regvariants'
+import { create as reportprofile } from './reportprofile'
 import { create as sexdiff } from './sexdiff'
 import { create as tandemrepeat } from './tandemrepeat'
 import { create as als } from './als'
@@ -66,6 +67,7 @@ const SIMULATIONS = {
   als,
   usp15,
   heparaft,
+  reportprofile,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
