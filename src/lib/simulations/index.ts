@@ -6,6 +6,7 @@ import { create as annq } from './annq'
 import { create as autism } from './autism'
 import { create as brainatlas } from './brainatlas'
 import { create as brainvar } from './brainvar'
+import { create as cerebellum } from './cerebellum'
 import { create as cwas } from './cwas'
 import { create as disordernetwork } from './disordernetwork'
 import { create as dosage } from './dosage'
@@ -62,6 +63,7 @@ const SIMULATIONS = {
   exomepathways,
   disordernetwork,
   als,
+  cerebellum,
 }
 
 export type SceneId = keyof typeof SIMULATIONS
