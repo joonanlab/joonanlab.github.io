@@ -13,8 +13,10 @@ export interface Bilingual {
 export interface Scene {
   /** Length of the animation in seconds. */
   seconds: number
+  /** Optional reusable SVG <defs> markup mounted once per scene in the browser. */
+  defs?: string
   /** SVG markup at `time` seconds. `Infinity` gives the finished picture. */
-  draw(time: number): string
+  draw(time: number, includeDefs?: boolean): string
   /** What the picture shows at that moment. */
   caption(time: number): Bilingual
 }
@@ -56,10 +58,33 @@ export const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
 export const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-/** Eased progress from 0 to 1 between two times. */
+/** Eased progress from 0 to 1 between two times (smoothstep). */
 export function phase(time: number, from: number, to: number): number {
   const t = clamp((time - from) / (to - from))
   return t * t * (3 - 2 * t)
+}
+
+/** Cubic ease-out: quick entrance that settles smoothly. */
+export const easeOut = (t: number) => 1 - (1 - clamp(t)) ** 3
+
+/** Cubic ease-in-out: smooth structural transition. */
+export const easeInOut = (t: number) => {
+  const x = clamp(t)
+  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2
+}
+
+/** Subtle overshoot ease-out for molecular binding or emphasis pops. */
+export const easeOutBack = (t: number, s = 1.35) => {
+  const x = clamp(t) - 1
+  return 1 + (s + 1) * x ** 3 + s * x ** 2
+}
+
+export function phaseOut(time: number, from: number, to: number): number {
+  return easeOut((time - from) / (to - from))
+}
+
+export function phaseInOut(time: number, from: number, to: number): number {
+  return easeInOut((time - from) / (to - from))
 }
 
 export function shuffle<T>(list: T[], random: Random): T[] {
@@ -99,16 +124,54 @@ export function arrow(a: [number, number], b: [number, number], head: number): s
 /** Dark outline that keeps a label readable over cells and dots. */
 export const HALO = `stroke="${COLOR.bg}" stroke-width="4" paint-order="stroke"`
 
+/** Place a centred motif from <defs> at (x, y); negative scaleX flips horizontally. */
+export function placeMotif(
+  id: string,
+  x: number,
+  y: number,
+  scale: number,
+  {
+    scaleY = scale,
+    rotate = 0,
+    color = '',
+    opacity = 1,
+    extra = '',
+  }: { scaleY?: number; rotate?: number; color?: string; opacity?: number; extra?: string } = {}
+): string {
+  if (opacity <= 0) return ''
+  const rot = rotate ? ` rotate(${n1(rotate)})` : ''
+  const scl =
+    scaleY === scale
+      ? `scale(${scale.toFixed(4)})`
+      : `scale(${scale.toFixed(4)} ${scaleY.toFixed(4)})`
+  const col = color ? ` color="${color}"` : ''
+  const op = opacity < 1 ? ` opacity="${opacity.toFixed(2)}"` : ''
+  return `<use href="#${id}" transform="translate(${n1(x)} ${n1(y)})${rot} ${scl}"${col}${op}${extra ? ` ${extra}` : ''}/>`
+}
+
 type Anchor = 'start' | 'middle' | 'end'
+export type LabelRole = 'head' | 'label' | 'meta'
 
 /** A label. Text that differs by language is written twice; CSS shows one of them. */
 export function label(
   x: number,
   y: number,
   text: string | Bilingual,
-  { anchor = 'start', color = COLOR.soft, extra = '' }: { anchor?: Anchor; color?: string; extra?: string } = {}
+  {
+    anchor = 'start',
+    color = COLOR.soft,
+    extra = '',
+    role = 'label',
+  }: { anchor?: Anchor; color?: string; extra?: string; role?: LabelRole } = {}
 ): string {
+  const base = role === 'head' ? 'sim-head' : role === 'meta' ? 'sim-meta' : 'sim-label'
+  const roleAttrs =
+    role === 'head'
+      ? 'font-size="13" font-weight="600"'
+      : role === 'meta'
+        ? 'font-size="10.5"'
+        : ''
   const one = (t: string, cls: string) =>
-    `<text class="sim-label ${cls}" x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" fill="${color}" ${extra}>${t}</text>`
+    `<text class="${base}${cls ? ` ${cls}` : ''}" x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" fill="${color}" ${roleAttrs} ${extra}>${t}</text>`
   return typeof text === 'string' ? one(text, '') : one(text.en, 'en-only') + one(text.ko, 'ko-only')
 }

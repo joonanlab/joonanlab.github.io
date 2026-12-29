@@ -14,7 +14,7 @@
  * probabilities but only one of them has a domain that stands out.
  */
 import {
-  COLOR, HALO, area, box, dots, label, line, mean, mix, n1, normal, phase, range, type Bilingual,
+  COLOR, HALO, area, box, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range, type Bilingual,
   type Random, type Scene,
 } from './core'
 
@@ -259,15 +259,17 @@ export function create(random: Random): Scene {
 
   /** The made-up report with the weight, the votes and the domain of each sentence. */
   function report(time: number): string {
-    const kept = phase(time, 2, 2.8)
+    const kept = phaseOut(time, 2, 2.8)
     let out =
-      label(ROW.text, 18, { en: 'Made-up report', ko: '지어낸 보고서' }, { color: COLOR.ink }) +
-      fade(phase(time, 0.8, 1.2), label(ROW.bar, 42, { en: 'Weight', ko: '중요도' })) +
-      fade(phase(time, VOTE, VOTE + 0.4), label(ROW.votes - 4, 42, { en: '5 votes', ko: '판정 5번' })) +
-      fade(phase(time, VOTE + 0.9, VOTE + 1.3), label(ROW.name + 4, 42, { en: 'Domain', ko: '영역' }))
+      `<rect x="4" y="4" width="472" height="190" rx="5" fill="${COLOR.faint}" fill-opacity="0.12" stroke="${COLOR.faint}" stroke-width="0.8"/>` +
+      line('M10 49H470', COLOR.faint, 0.8) +
+      label(ROW.text, 20, { en: 'Made-up report', ko: '지어낸 보고서' }, { color: COLOR.ink, role: 'head' }) +
+      fade(phaseOut(time, 0.8, 1.2), label(ROW.bar, 42, { en: 'Weight', ko: '중요도' }, { role: 'meta' })) +
+      fade(phaseOut(time, VOTE, VOTE + 0.4), label(ROW.votes - 4, 42, { en: '5 votes', ko: '판정 5번' }, { role: 'meta' })) +
+      fade(phaseOut(time, VOTE + 0.9, VOTE + 1.3), label(ROW.name + 4, 42, { en: 'Domain', ko: '영역' }, { role: 'meta' }))
     SENTENCES.forEach((s, i) => {
       const y = ROW.top + i * ROW.step
-      const grow = phase(time, 0.9 + 0.12 * i, 1.6 + 0.12 * i)
+      const grow = phaseOut(time, 0.9 + 0.12 * i, 1.6 + 0.12 * i)
       const row =
         label(ROW.text, y, s.text, { color: COLOR.ink }) +
         area(box(ROW.bar, y - 8, ROW.barWidth, 7), COLOR.faint) +
@@ -276,7 +278,7 @@ export function create(random: Random): Scene {
       if (!s.votes || !s.name) return
       const start = VOTE + 0.4 + 0.7 * KEPT.indexOf(s)
       range(5).forEach((v) => {
-        const shown = phase(time, start + 0.14 * v, start + 0.14 * v + 0.2)
+        const shown = phaseOut(time, start + 0.14 * v, start + 0.14 * v + 0.2)
         const agrees = v !== 1 && v !== 3 ? true : s.votes === 5 || (v === 3 && s.votes === 4)
         out += fade(
           shown,
@@ -284,7 +286,7 @@ export function create(random: Random): Scene {
         )
       })
       out += fade(
-        phase(time, start + 0.8, start + 1.2),
+        phaseOut(time, start + 0.8, start + 1.2),
         label(ROW.name + 4, y, s.name, { color: s.domain === SAMENESS ? COLOR.pink : COLOR.ink })
       )
     })
@@ -293,11 +295,11 @@ export function create(random: Random): Scene {
 
   /** The share of each domain in the report. It shrinks into one dot of the map. */
   function profile(time: number): string {
-    const away = phase(time, REPORTS, REPORTS + 0.9)
+    const away = phaseInOut(time, REPORTS, REPORTS + 0.9)
     if (time < PROFILE || away >= 1) return ''
     let bars = line(`M${SHARE.left - 2} ${SHARE.base}H${SHARE.left + 17 * SHARE.step + SHARE.width + 2}`, COLOR.dim)
     shares.forEach((v, d) => {
-      const grow = phase(time, PROFILE + 0.9 + 0.05 * d, PROFILE + 1.7 + 0.05 * d)
+      const grow = phaseOut(time, PROFILE + 0.9 + 0.05 * d, PROFILE + 1.7 + 0.05 * d)
       const h = (SHARE.height * v * grow) / top
       if (h > 0.3) bars += area(box(columnX(d), SHARE.base - h, SHARE.width, h), d === SAMENESS ? COLOR.pink : COLOR.soft)
     })
@@ -307,11 +309,11 @@ export function create(random: Random): Scene {
     const from = [240, SHARE.base - 30]
     let out = `<g transform="translate(${n1(mix(from[0], goal[0], away))} ${n1(mix(from[1], goal[1], away))}) scale(${size.toFixed(3)}) translate(${-from[0]} ${-from[1]})">${bars}</g>`
     out += fade(
-      phase(time, PROFILE + 0.3, PROFILE + 0.8) * (1 - phase(time, REPORTS, REPORTS + 0.3)),
-      label(ROW.text, 212, { en: 'Share of each of the 18 domains in the report', ko: '보고서에서 18개 영역이 각각 차지하는 비율' })
+      phaseOut(time, PROFILE + 0.3, PROFILE + 0.8) * (1 - phaseOut(time, REPORTS, REPORTS + 0.3)),
+      label(ROW.text, 212, { en: 'Share of each of the 18 domains in the report', ko: '보고서에서 18개 영역이 각각 차지하는 비율' }, { role: 'meta' })
     )
     KEPT.forEach((s, i) => {
-      const go = phase(time, PROFILE + 0.1 + 0.15 * i, PROFILE + 1.1 + 0.15 * i)
+      const go = phaseInOut(time, PROFILE + 0.1 + 0.15 * i, PROFILE + 1.1 + 0.15 * i)
       if (go <= 0 || go >= 1 || s.domain === undefined) return
       const y = ROW.top + SENTENCES.indexOf(s) * ROW.step - 4
       const at: Point = [mix(ROW.name, columnX(s.domain) + SHARE.width / 2, go), mix(y, SHARE.base - 4, go)]
@@ -322,9 +324,9 @@ export function create(random: Random): Scene {
 
   function map(time: number): string {
     if (time < REPORTS) return ''
-    const marked = phase(time, BORDER, BORDER + 0.7)
-    const linked = phase(time, FIRST + 0.5, FIRST + 1.3)
-    const two = phase(time, TWO, TWO + 0.5)
+    const marked = phaseOut(time, BORDER, BORDER + 0.7)
+    const linked = phaseOut(time, FIRST + 0.5, FIRST + 1.3)
+    const two = phaseOut(time, TWO, TWO + 0.5)
     const full: Point[] = []
     const turning: Point[] = []
     spots.forEach((p, i) => {
@@ -335,12 +337,14 @@ export function create(random: Random): Scene {
       .map(([x, y]) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="2.5" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.2"/>`)
       .join('')
     const [a, b] = pair.map((i) => spots[i])
-    let out = fade(phase(time, DENSE, DENSE + 1), shade) + dots(full, 2.6, COLOR.soft)
+    let out =
+      `<rect x="${MAP.left - 4}" y="${MAP.top - 8}" width="${MAP.right - MAP.left + 8}" height="${MAP.bottom - MAP.top + 16}" rx="5" fill="${COLOR.faint}" fill-opacity="0.12" stroke="${COLOR.faint}" stroke-width="0.8"/>` +
+      fade(phaseOut(time, DENSE, DENSE + 1), shade) + dots(full, 2.6, COLOR.soft)
     out += marked < 1 ? dots(turning, 2.6, COLOR.soft) : ''
     out += fade(marked, rings)
     if (linked > 0)
       out += fade(
-        1 - phase(time, SECOND - 0.4, SECOND),
+        1 - phaseOut(time, SECOND - 0.4, SECOND),
         centres
           .map((c, m) => {
             const p = chance[pair[0]][m]
@@ -350,42 +354,44 @@ export function create(random: Random): Scene {
       )
     const big = (p: Point, color: string) =>
       `<circle cx="${n1(p[0])}" cy="${n1(p[1])}" r="5" fill="${color}" stroke="${COLOR.bg}" stroke-width="1.5"/>`
-    out += fade(two, big(b, COLOR.ink)) + fade(phase(time, REPORTS + 0.6, REPORTS + 0.9), big(a, COLOR.pink))
+    out += fade(two, big(b, COLOR.ink)) + fade(phaseOut(time, REPORTS + 0.6, REPORTS + 0.9), big(a, COLOR.pink))
     out += fade(
-      phase(time, DENSE + 0.6, DENSE + 1.1),
+      phaseOut(time, DENSE + 0.6, DENSE + 1.1),
       centres.map(([x, y], m) => label(x + names[m][0], y + names[m][1], `M${m + 1}`, { anchor: 'middle', color: COLOR.ink, extra: HALO })).join('')
     )
-    out += fade(phase(time, REPORTS + 0.6, REPORTS + 1), label(MAP.left - 2, 18, { en: 'Each dot is a report (closer: alike)', ko: '점 하나가 보고서 하나 (가까울수록 비슷)' }))
+    out += fade(phaseOut(time, REPORTS + 0.6, REPORTS + 1), label(MAP.left - 2, 18, { en: 'Each dot is a report (closer: alike)', ko: '점 하나가 보고서 하나 (가까울수록 비슷)' }, { role: 'meta' }))
     out += fade(
       marked,
       `<circle cx="${MAP.left + 3}" cy="288" r="3" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.2"/>` +
-        label(MAP.left + 13, 292.5, { en: 'Closer to reports of another mode', ko: '다른 모드의 보고서와 더 가까움' })
+        label(MAP.left + 13, 292.5, { en: 'Closer to reports of another mode', ko: '다른 모드의 보고서와 더 가까움' }, { role: 'meta' })
     )
-    const shift = MAP.centred * (1 - phase(time, FIRST - 0.5, FIRST + 0.3))
+    const shift = MAP.centred * (1 - phaseInOut(time, FIRST - 0.5, FIRST + 0.3))
     return shift > 0 ? `<g transform="translate(${n1(shift)} 0)">${out}</g>` : out
   }
 
   /** The two layers of the first report, and later of the second one. */
   function fingerprint(time: number): string {
     if (time < FIRST) return ''
-    const second = phase(time, SECOND, SECOND + 0.5)
-    const grown = [phase(time, FIRST + 0.8, FIRST + 1.7), phase(time, TWO + 0.3, TWO + 1.1)]
+    const second = phaseOut(time, SECOND, SECOND + 0.5)
+    const grown = [phaseOut(time, FIRST + 0.8, FIRST + 1.7), phaseOut(time, TWO + 0.3, TWO + 1.1)]
     const tint = [COLOR.pink, COLOR.ink]
     const width = PANEL.right - LAYER1.bar
-    let out = label(PANEL.left, 18, { en: 'Layer 1: mode probability', ko: '첫째 층: 모드별 확률' }, { color: COLOR.ink })
+    let out =
+      line(`M${PANEL.left - 9} 12V292`, COLOR.faint, 0.9) +
+      label(PANEL.left, 18, { en: 'Layer 1: mode probability', ko: '첫째 층: 모드별 확률' }, { color: COLOR.ink, role: 'head' })
     MODES.forEach((_, m) => {
       const y = LAYER1.top + m * LAYER1.step
-      out += label(PANEL.left, y + 9.5, `M${m + 1}`) + area(box(LAYER1.bar, y, width, 11), COLOR.faint, 'fill-opacity="0.6"')
+      out += label(PANEL.left, y + 9.5, `M${m + 1}`, { role: 'meta' }) + area(box(LAYER1.bar, y, width, 11), COLOR.faint, 'fill-opacity="0.6"')
       pair.forEach((i, k) => {
         const w = width * chance[i][m] * grown[k]
         if (w > 0.4) out += area(box(LAYER1.bar, y + 0.5 + 5.2 * k, w, 4.8), tint[k])
       })
     })
-    out = fade(phase(time, FIRST + 0.2, FIRST + 0.7), out)
+    out = fade(phaseOut(time, FIRST + 0.2, FIRST + 0.7), out)
 
     const strip = (k: number, open: number) => {
       const base = LAYER2.base[k]
-      const grow = k === 0 ? phase(time, SECOND + 0.6, SECOND + 1.6) : phase(time, TWO + 0.6, TWO + 1.6)
+      const grow = k === 0 ? phaseOut(time, SECOND + 0.6, SECOND + 1.6) : phaseOut(time, TWO + 0.6, TWO + 1.6)
       const high = USUAL * LAYER2.unit
       let markup = area(box(PANEL.left, base - high, PANEL.right - PANEL.left, 2 * high), COLOR.faint, 'fill-opacity="0.6"')
       scores[k].forEach((z, d) => {
@@ -400,18 +406,18 @@ export function create(random: Random): Scene {
       markup += line(`M${PANEL.left} ${base}H${PANEL.right}`, COLOR.soft, 0.8)
       if (k === 0)
         markup += fade(
-          phase(time, SECOND + 1.4, SECOND + 1.9),
-          label(PANEL.left + 2 + (SAMENESS + 1) * LAYER2.step, base - high - 5, { en: 'Insistence on sameness', ko: '같은 것 고집' }, { color: COLOR.pink })
+          phaseOut(time, SECOND + 1.4, SECOND + 1.9),
+          label(PANEL.left + 2 + (SAMENESS + 1) * LAYER2.step, base - high - 5, { en: 'Insistence on sameness', ko: '같은 것 고집' }, { color: COLOR.pink, role: 'meta' })
         )
       return fade(open, markup)
     }
     out += fade(
       second,
-      label(PANEL.left, LAYER2.title, { en: 'Layer 2: vs the M1 average', ko: '둘째 층: M1 평균과의 차이' }, { color: COLOR.ink }) +
+      label(PANEL.left, LAYER2.title, { en: 'Layer 2: vs the M1 average', ko: '둘째 층: M1 평균과의 차이' }, { color: COLOR.ink, role: 'head' }) +
         area(box(PANEL.left, 281, 14, 11), COLOR.faint, 'fill-opacity="0.9"') +
-        label(PANEL.left + 20, 291, { en: 'Usual range in M1', ko: 'M1의 보통 범위' })
+        label(PANEL.left + 20, 291, { en: 'Usual range in M1', ko: 'M1의 보통 범위' }, { role: 'meta' })
     )
-    return out + strip(0, second) + strip(1, phase(time, TWO + 0.2, TWO + 0.7))
+    return out + strip(0, second) + strip(1, phaseOut(time, TWO + 0.2, TWO + 0.7))
   }
 
   return {

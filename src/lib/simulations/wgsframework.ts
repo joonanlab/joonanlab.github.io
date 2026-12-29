@@ -15,7 +15,8 @@
  * given a few variants of its own, so that it can be drawn.
  */
 import {
-  COLOR, HALO, area, box, dots, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, range, shuffle, type Bilingual,
+  type Random, type Scene,
 } from './core'
 import { binomialP } from './noncoding'
 
@@ -185,7 +186,7 @@ export function create(random: Random): Scene {
 
   /** The variant and its annotations in five tracks. */
   function tracks(time: number): string {
-    const leave = phase(time, MOVE, MOVE + 0.4)
+    const leave = phaseOut(time, MOVE - 0.15, MOVE + 0.12)
     if (leave >= 1) return ''
     const lit = (i: number) => phase(time, READ + i * EACH, READ + i * EACH + 0.4)
     const names: Bilingual[] = [GROUPS[1].name, GROUPS[3].name, GROUPS[2].name, GROUPS[0].name, GROUPS[4].name]
@@ -233,11 +234,11 @@ export function create(random: Random): Scene {
 
   /** The five annotations of the variant on their way from the tracks to the columns. */
   function moving(time: number): string {
-    if (time < MOVE || time > PATH + 0.6) return ''
-    const go = phase(time, MOVE + 0.2, MOVE + 1.1)
+    if (time < MOVE + 0.13 || time > MOVE + 1.15) return ''
+    const go = phaseInOut(time, MOVE + 0.15, MOVE + 1.0)
     const from = [[330, rows[3] - 19], [310, rows[0] + 25], [330, rows[2] - 6], [231, rows[1] + 23], [340, rows[4] + 24]]
     return fade(
-      phase(time, MOVE, MOVE + 0.3) * (1 - phase(time, PATH + 0.2, PATH + 0.6)),
+      phaseOut(time, MOVE + 0.13, MOVE + 0.3) * (1 - phaseOut(time, MOVE + 1.0, MOVE + 1.14)),
       FOLLOWED.map((o, g) =>
         label(mix(from[g][0], columnX(g), go), mix(from[g][1], optionY(o) + 4, go), GROUPS[g].options[o], { anchor: 'middle', color: COLOR.pink })
       ).join('')
@@ -246,7 +247,7 @@ export function create(random: Random): Scene {
 
   /** Five groups of annotations; one from each group makes a category. */
   function columns(time: number): string {
-    const seen = phase(time, MOVE + 0.7, MOVE + 1.2)
+    const seen = phaseOut(time, MOVE + 1.15, MOVE + 1.45)
     if (seen <= 0) return ''
     const back = time >= TEST - 0.6
     const step = back ? 0 : SWITCH.filter((s) => time >= s).length - 1
@@ -264,18 +265,18 @@ export function create(random: Random): Scene {
     }
     GROUPS.forEach((group, g) => {
       const x = columnX(g)
-      out += label(x, COLUMN.head, group.name, { anchor: 'middle', color: COLOR.ink })
+      out += label(x, COLUMN.head, group.name, { anchor: 'middle', color: COLOR.ink, role: 'head' })
       group.options.forEach((option, o) => {
         out += label(x, optionY(o) + 4, option, { anchor: 'middle', color: pick?.[g] === o ? COLOR.pink : COLOR.soft })
       })
       const more = group.size - group.options.length
-      if (more) out += label(x, optionY(group.options.length) + 4, { en: `+${more} more`, ko: `외 ${more}개` }, { anchor: 'middle', color: COLOR.dim })
+      if (more) out += label(x, optionY(group.options.length) + 4, { en: `+${more} more`, ko: `외 ${more}개` }, { anchor: 'middle', color: COLOR.dim, role: 'meta' })
     })
-    const numbers = phase(time, ALL, ALL + 0.6)
+    const numbers = phaseOut(time, ALL, ALL + 0.6)
     out += fade(
       numbers,
-      GROUPS.map((group, g) => label(columnX(g), NUMBERS, String(group.size), { anchor: 'middle', color: COLOR.ink })).join('') +
-        range(GROUPS.length - 1).map((g) => label(columnX(g) + COLUMN.step / 2, NUMBERS, '×', { anchor: 'middle' })).join('')
+      GROUPS.map((group, g) => label(columnX(g), NUMBERS, String(group.size), { anchor: 'middle', color: COLOR.ink, role: 'head' })).join('') +
+        range(GROUPS.length - 1).map((g) => label(columnX(g) + COLUMN.step / 2, NUMBERS, '×', { anchor: 'middle', role: 'meta' })).join('')
     )
     return fade(seen, out)
   }
@@ -286,14 +287,14 @@ export function create(random: Random): Scene {
     SHOWN.forEach(({ words: text }, i) => {
       const until = i + 1 < SHOWN.length ? SWITCH[i + 1] : ALL
       out += fade(
-        phase(time, SWITCH[i] + 0.5, SWITCH[i] + 0.9) * (1 - phase(time, until - 0.3, until)),
-        label(240, 206, { en: 'One category', ko: '카테고리 하나' }, { anchor: 'middle' }) + label(240, 230, text, { anchor: 'middle', color: COLOR.pink })
+        phaseOut(time, SWITCH[i] + 0.5, SWITCH[i] + 0.9) * (1 - phaseOut(time, until - 0.3, until)),
+        label(240, 206, { en: 'One category', ko: '카테고리 하나' }, { anchor: 'middle', role: 'meta' }) + label(240, 230, text, { anchor: 'middle', color: COLOR.pink })
       )
     })
     out += fade(
-      phase(time, ALL + 0.8, ALL + 1.3) * (1 - phase(time, TEST - 0.6, TEST - 0.2)),
-      label(240, 200, { en: '= 66,402 combinations', ko: '= 조합 66,402개' }, { anchor: 'middle', color: COLOR.ink }) +
-        fade(phase(time, ALL + 1.8, ALL + 2.3), label(240, 226, { en: '51,801 categories without duplicates', ko: '겹치는 조합을 뺀 카테고리 51,801개' }, { anchor: 'middle', color: COLOR.ink }))
+      phaseOut(time, ALL + 0.8, ALL + 1.3) * (1 - phaseOut(time, TEST - 0.6, TEST - 0.2)),
+      label(240, 200, { en: '= 66,402 combinations', ko: '= 조합 66,402개' }, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
+        fade(phaseOut(time, ALL + 1.8, ALL + 2.3), label(240, 226, { en: '51,801 categories without duplicates', ko: '겹치는 조합을 뺀 카테고리 51,801개' }, { anchor: 'middle', color: COLOR.ink }))
     )
     return out
   }
@@ -332,24 +333,25 @@ export function create(random: Random): Scene {
       const start = FLOOD + (1.5 * (p.x - PLOT.left)) / (PLOT.right - PLOT.left)
       if (time >= start) sets[p.region % 2].push([p.x, plotY(p.height * phase(time, start, start + 0.5))])
     }
-    const fall = phase(time, DOT, DOT + 0.7)
-    const barred = phase(time, BAR, BAR + 0.6)
+    const fall = phaseInOut(time, DOT, DOT + 0.7)
+    const barred = phaseOut(time, BAR, BAR + 0.6)
     return fade(
       seen,
-      line(`M${PLOT.left} ${PLOT.base}H${PLOT.right}`, COLOR.dim) +
-        regions.map((name, i) => label(PLOT.left + (i + 0.5) * width, 294, name, { anchor: 'middle' })).join('') +
+      `<rect x="${PLOT.left}" y="${n1(plotY(STRICT) - 20)}" width="${PLOT.right - PLOT.left}" height="${n1(PLOT.base - plotY(STRICT) + 20)}" rx="3" fill="${COLOR.faint}" fill-opacity="0.12"/>` +
+        line(`M${PLOT.left} ${PLOT.base}H${PLOT.right}`, COLOR.dim) +
+        regions.map((name, i) => label(PLOT.left + (i + 0.5) * width, 294, name, { anchor: 'middle', role: 'meta' })).join('') +
         dots(sets[0], 1.9, COLOR.soft) + dots(sets[1], 1.9, COLOR.dim) +
         dots([[mix(240, followed.x, fall), mix(235, plotY(followed.height), fall)]], mix(6, 3.6, fall), COLOR.pink) +
         fade(
-          (1 - phase(time, BAR - 0.5, BAR - 0.1)) * phase(time, FLOOD, FLOOD + 0.4),
-          label(PLOT.left, 200, { en: 'Each dot: one category', ko: '점 하나: 카테고리 하나' }, { color: COLOR.ink }) +
-            label(PLOT.right, 200, { en: 'Higher: a clearer difference', ko: '위로 갈수록: 더 뚜렷한 차이' }, { anchor: 'end' })
+          (1 - phaseOut(time, BAR - 0.5, BAR - 0.1)) * phaseOut(time, FLOOD, FLOOD + 0.4),
+          label(PLOT.left, 200, { en: 'Each dot: one category', ko: '점 하나: 카테고리 하나' }, { color: COLOR.ink, role: 'meta' }) +
+            label(PLOT.right, 200, { en: 'Higher: a clearer difference', ko: '위로 갈수록: 더 뚜렷한 차이' }, { anchor: 'end', role: 'meta' })
         ) +
         fade(
           barred,
           line(`M${PLOT.left} ${n1(plotY(STRICT))}H${PLOT.right}`, COLOR.ink, 1.6, 'stroke-dasharray="5 4"') +
-            label(PLOT.left, plotY(STRICT) - 7, { en: 'One bar for all the tests', ko: '모든 검정에 함께 쓰는 기준' }, { color: COLOR.ink }) +
-            label(PLOT.right, plotY(STRICT) - 7, { en: 'Each dot: one category', ko: '점 하나: 카테고리 하나' }, { anchor: 'end' })
+            label(PLOT.left, plotY(STRICT) - 7, { en: 'One bar for all the tests', ko: '모든 검정에 함께 쓰는 기준' }, { color: COLOR.ink, role: 'meta' }) +
+            label(PLOT.right, plotY(STRICT) - 7, { en: 'Each dot: one category', ko: '점 하나: 카테고리 하나' }, { anchor: 'end', role: 'meta' })
         )
     )
   }

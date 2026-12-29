@@ -11,9 +11,12 @@
  * one that rises in neurons before birth.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random,
-  type Scene,
+  COLOR, HALO, area, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif,
+  range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_BRAIN_ADULT, MOTIF_BRAIN_FETAL } from './motifs/brain'
+
+const DEFS = MOTIF_BRAIN_FETAL + MOTIF_BRAIN_ADULT
 
 /** Ages run from 0 (early pregnancy) over birth to 1 (old age); pregnancy is drawn wider than its length. */
 const BIRTH = 0.42
@@ -245,8 +248,8 @@ export function create(random: Random): Scene {
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
   const frame = (time: number) => {
-    const s = phase(time, LINKED - 0.7, LINKED)
-    return { x: mix(WIDE.x, NARROW.x, s), y: WIDE.y + LOWER * (1 - phase(time, AGES - 0.4, AGES + 0.3)), w: mix(WIDE.w, NARROW.w, s) }
+    const s = phaseInOut(time, LINKED - 0.7, LINKED)
+    return { x: mix(WIDE.x, NARROW.x, s), y: WIDE.y + LOWER * (1 - phaseInOut(time, AGES - 0.4, AGES + 0.3)), w: mix(WIDE.w, NARROW.w, s) }
   }
   const panel = (study: number) => ({ x: PANEL.x + (study % 4) * PANEL.stepX, y: PANEL.y + Math.floor(study / 4) * PANEL.stepY })
 
@@ -255,10 +258,10 @@ export function create(random: Random): Scene {
 
   function at(i: number, time: number): [number, number] {
     const { x, y, w } = frame(time)
-    const align = phase(time, ALIGN, ALIGN + 1.5)
+    const align = phaseInOut(time, ALIGN, ALIGN + 1.5)
     const u = mix(cells[i].x, aligned[i][0], align)
     const v = mix(cells[i].y, aligned[i][1], align)
-    const fly = phase(time, STACK + 0.06 * cells[i].study, STACK + 0.06 * cells[i].study + 1.1)
+    const fly = phaseInOut(time, STACK + 0.06 * cells[i].study, STACK + 0.06 * cells[i].study + 1.1)
     const own = panel(cells[i].study)
     return [
       mix(own.x + PANEL.w * mix(0.1, 0.92, u), x + w * u, fly),
@@ -292,11 +295,11 @@ export function create(random: Random): Scene {
   function studies(time: number): string {
     return STUDIES.map((_, s) => {
       const { x, y } = panel(s)
-      const shown = phase(time, 0, 0.4) * (1 - phase(time, STACK + 0.06 * s, STACK + 0.06 * s + 0.4))
+      const shown = phaseOut(time, 0, 0.4) * (1 - phaseOut(time, STACK + 0.06 * s, STACK + 0.06 * s + 0.4))
       return fade(
         shown,
-        area(box(x, y, PANEL.w, PANEL.h), 'none', `stroke="${COLOR.faint}" stroke-width="1"`) +
-          label(x + PANEL.w / 2, y + PANEL.h + 16, { en: `Study ${s + 1}`, ko: `연구 ${s + 1}` }, { anchor: 'middle' })
+        `<rect x="${n1(x)}" y="${n1(y)}" width="${PANEL.w}" height="${PANEL.h}" rx="4" fill="${COLOR.faint}" fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"/>` +
+          label(x + PANEL.w / 2, y + PANEL.h + 15, { en: `Study ${s + 1}`, ko: `연구 ${s + 1}` }, { anchor: 'middle', role: 'meta' })
       )
     }).join('')
   }
@@ -306,7 +309,7 @@ export function create(random: Random): Scene {
     const l = shownList(time)
     const found = time >= LINKED + 0.6 && (time >= WHEN || time < LINKED + (l + 1) * EACH - 0.1)
     return fade(
-      phase(time, ALIGN + 1.4, ALIGN + 1.9),
+      phaseOut(time, ALIGN + 1.4, ALIGN + 1.9),
       TYPES.map((t, i) =>
         label(x + w * t.x, y + WIDE.h * t.y + 9, t.name, {
           anchor: 'middle', extra: HALO, color: found && enriched[l][i] ? COLOR.pink : COLOR.ink,
@@ -317,37 +320,40 @@ export function create(random: Random): Scene {
 
   /** Each list of genes with the cell type that passed the test. */
   function results(time: number): string {
-    return LISTS.map(({ name }, l) => {
+    const divider = fade(phaseOut(time, LINKED - 0.2, LINKED + 0.3), line(`M${SIDE - 11} 24V176`, COLOR.faint, 0.9))
+    return divider + LISTS.map(({ name }, l) => {
       const start = LINKED + l * EACH
       const y = 40 + 48 * l
       const on = l === shownList(time)
       const types = TYPES.filter((_, t) => enriched[l][t])
       const join = (key: 'en' | 'ko') => types.map((t) => t.name[key]).join(', ')
       return (
-        fade(phase(time, start, start + 0.4), label(SIDE, y, name, { color: on ? COLOR.ink : COLOR.soft })) +
+        fade(phaseOut(time, start, start + 0.4), label(SIDE, y, name, { color: on ? COLOR.ink : COLOR.soft, role: on ? 'head' : 'label' })) +
         fade(
-          phase(time, start + 0.6, start + 1),
+          phaseOut(time, start + 0.6, start + 1),
           area(`M${SIDE + 1} ${y + 8}v5h7`, 'none', `stroke="${COLOR.dim}"`) +
-            label(SIDE + 14, y + 18, { en: join('en'), ko: join('ko') }, { color: on ? COLOR.pink : COLOR.soft })
+            label(SIDE + 14, y + 18, { en: join('en'), ko: join('ko') }, { color: on ? COLOR.pink : COLOR.soft, role: 'meta' })
         )
       )
     }).join('')
   }
 
   function ages(time: number): string {
-    const shown = phase(time, AGES, AGES + 0.5)
+    const shown = phaseOut(time, AGES, AGES + 0.5)
     if (shown <= 0) return ''
     const age = (time - SWEEP[0]) / (SWEEP[1] - SWEEP[0])
     const birth = ageX(BIRTH)
     const marks = donors.map((d) => `M${n1(ageX(d.age))} ${AXIS.y - 4}v-8`).join('')
-    const donor = 1 - phase(time, WHEN - 0.3, WHEN + 0.1)
+    const donor = 1 - phaseOut(time, WHEN - 0.3, WHEN + 0.1)
     let out =
       line(`M${AXIS.left} ${AXIS.y}H${AXIS.right}`, COLOR.dim) +
       line(`M${n1(birth)} ${AXIS.y - 3}v6`, COLOR.ink, 1.2) +
-      label(AXIS.left, 279, { en: 'Early pregnancy', ko: '임신 초기' }) +
-      label(birth, 279, { en: 'Birth', ko: '출생' }, { anchor: 'middle', color: COLOR.ink }) +
-      label(AXIS.right, 279, { en: 'Old age', ko: '노년' }, { anchor: 'end' }) +
-      fade(donor, line(marks, COLOR.soft, 1.1) + label(AXIS.left, 235, { en: 'Each mark: one donor', ko: '눈금 하나: 기증자 한 명' }))
+      placeMotif('m-brain-fetal', 26, 276, 0.052, { opacity: 0.72 }) +
+      placeMotif('m-brain-adult', 454, 276, 0.052, { opacity: 0.72 }) +
+      label(42, 279, { en: 'Early pregnancy', ko: '임신 초기' }, { role: 'meta' }) +
+      label(birth, 279, { en: 'Birth', ko: '출생' }, { anchor: 'middle', color: COLOR.ink, role: 'meta' }) +
+      label(438, 279, { en: 'Old age', ko: '노년' }, { anchor: 'end', role: 'meta' }) +
+      fade(donor, line(marks, COLOR.soft, 1.1) + label(AXIS.left, 235, { en: 'Each mark: one donor', ko: '눈금 하나: 기증자 한 명' }, { role: 'meta' }))
     if (age > 0 && age < 1) {
       const x = n1(mix(AXIS.left, AXIS.right, age))
       out += line(`M${x} ${AXIS.y - 16}V${AXIS.y + 3}`, COLOR.pink, 1.8) + `<circle cx="${x}" cy="${AXIS.y - 16}" r="3" fill="${COLOR.pink}"/>`
@@ -360,10 +366,12 @@ export function create(random: Random): Scene {
     if (time < WHEN) return ''
     const colors = [COLOR.ink, COLOR.pink]
     const birth = ageX(BIRTH)
-    let out = line(`M${n1(birth)} ${AXIS.top}V${AXIS.y - 4}`, COLOR.dim, 1, 'stroke-dasharray="2 3"')
+    let out =
+      `<rect x="${AXIS.left}" y="${AXIS.top - 2}" width="${AXIS.right - AXIS.left}" height="${AXIS.y - AXIS.top}" rx="3" fill="${COLOR.faint}" fill-opacity="0.12"/>` +
+      line(`M${n1(birth)} ${AXIS.top}V${AXIS.y - 4}`, COLOR.dim, 1, 'stroke-dasharray="2 3"')
     colors.forEach((color, g) => {
       const start = WHEN + 0.5 + 1.6 * g
-      const reach = phase(time, start, start + 1.7)
+      const reach = phaseOut(time, start, start + 1.7)
       if (reach <= 0) return
       out += dots(donorMeans[g].filter(([age]) => age <= reach).map(([age, v]) => [ageX(age), activityY(v)]), 1.3, color, 'opacity="0.4"')
       out += line(
@@ -371,17 +379,19 @@ export function create(random: Random): Scene {
         color, 2
       )
     })
-    out += fade(phase(time, WHEN + 1, WHEN + 1.5), label(AXIS.left, 200, { en: 'Autism gene active early', ko: '일찍 활발한 자폐 유전자' }, { color: COLOR.ink }))
+    out += fade(phaseOut(time, WHEN + 1, WHEN + 1.5), label(AXIS.left, 200, { en: 'Autism gene active early', ko: '일찍 활발한 자폐 유전자' }, { color: COLOR.ink, role: 'meta' }))
     out += fade(
-      phase(time, WHEN + 2.6, WHEN + 3.1),
-      label(AXIS.right, 200, { en: 'Autism gene rising before birth', ko: '출생 전에 활발해지는 자폐 유전자' }, { anchor: 'end', color: COLOR.pink })
+      phaseOut(time, WHEN + 2.6, WHEN + 3.1),
+      label(AXIS.right, 200, { en: 'Autism gene rising before birth', ko: '출생 전에 활발해지는 자폐 유전자' }, { anchor: 'end', color: COLOR.pink, role: 'meta' })
     )
-    return fade(phase(time, WHEN, WHEN + 0.4), out)
+    return fade(phaseOut(time, WHEN, WHEN + 0.4), out)
   }
 
   return {
     seconds: END,
-    draw: (time) => studies(time) + map(time) + names(time) + results(time) + ages(time) + timing(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + studies(time) + map(time) + names(time) + results(time) + ages(time) + timing(time),
     caption(time) {
       if (time < STACK) return { en: 'Brain cells measured in eight separate studies', ko: '여덟 편의 연구에서 따로 측정한 뇌세포' }
       if (time < ALIGN) return { en: 'The same types of cells, out of place from study to study', ko: '같은 종류여도 연구마다 위치가 어긋난 세포' }

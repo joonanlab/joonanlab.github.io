@@ -14,8 +14,13 @@
  * cancer has few T cells in both groups. Rates and amounts are chosen, not measured.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, dots, easeOutBack, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut,
+  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_TCELL_ACT } from './motifs/common'
+import { MOTIF_RRM_PROTEIN, MOTIF_SPINDLE } from './motifs/cells'
+
+const DEFS = MOTIF_RRM_PROTEIN + MOTIF_SPINDLE + MOTIF_TCELL_ACT
 
 type Point = [number, number]
 
@@ -284,20 +289,17 @@ export function create(random: Random): Scene {
   while (Math.abs(share[UTERUS].tcells[0] - share[UTERUS].tcells[1]) > 0.35) share = bars(random)
   const most = [Math.max(...share.flatMap((s) => s.divide)), Math.max(...share.flatMap((s) => s.tcells))]
 
-  /** IGF2BP with a notch for the mark at (x, y). */
+  /** IGF2BP RRM protein motif positioned above the m6A mark at (x, y). */
   const protein = (x: number, y: number, size: number) =>
-    area(
-      `M${n1(x - 0.32 * size)} ${n1(y + 0.3 * size)}C${n1(x - 1.5 * size)} ${n1(y + 0.6 * size)} ${n1(x - 1.6 * size)} ${n1(y - 1.5 * size)} ${n1(x)} ${n1(y - 1.5 * size)}` +
-        `C${n1(x + 1.6 * size)} ${n1(y - 1.5 * size)} ${n1(x + 1.5 * size)} ${n1(y + 0.6 * size)} ${n1(x + 0.32 * size)} ${n1(y + 0.3 * size)}` +
-        `C${n1(x + 0.6 * size)} ${n1(y - 0.65 * size)} ${n1(x - 0.6 * size)} ${n1(y - 0.65 * size)} ${n1(x - 0.32 * size)} ${n1(y + 0.3 * size)}z`,
-      COLOR.pink
-    )
+    placeMotif('m-rrm-protein', x, y - 0.72 * size, size / 56, { color: COLOR.pink })
 
   function strand(time: number): string {
     const [first, pitch, y] = [84, 26, 196]
-    const mark = phase(time, 0.5, 1)
-    const down = phase(time, BIND, BIND + 1.1)
+    const mark = phaseOut(time, 0.5, 1)
+    const rawDown = clamp((time - BIND) / 1.1)
+    const down = rawDown > 0 ? easeOutBack(rawDown, 0.9) : 0
     const x = first + 6 * pitch
+    const py = mix(48, y - 50, down)
     return (
       line(`M${first - 40} ${y}` + range(8).map((i) => `q${26} ${i % 2 ? 10 : -10} 49 0`).join(''), COLOR.soft, 4) +
       letters
@@ -310,13 +312,13 @@ export function create(random: Random): Scene {
         })
         .join('') +
       fade(mark, line(`M${x} ${y - 36}v-10`, COLOR.ink, 2.4) + dots([[x, y - 50]], 8, COLOR.ink)) +
-      fade(phase(time, 0.7, 1.1), label(x + 118, y - 62, { en: 'm6A mark', ko: 'm6A 표시' }, { color: COLOR.ink }) + line(`M${x + 112} ${y - 64}L${x + 13} ${y - 51}`, COLOR.dim, 1)) +
+      fade(phaseOut(time, 0.7, 1.1), label(x + 118, y - 62, { en: 'm6A mark', ko: 'm6A 표시' }, { color: COLOR.ink }) + line(`M${x + 112} ${y - 64}L${x + 13} ${y - 51}`, COLOR.dim, 1)) +
       fade(
-        phase(time, BIND, BIND + 0.3),
-        protein(x, mix(48, y - 50, down), 38) +
-          `<text x="${x}" y="${n1(mix(48, y - 50, down) - 35)}" text-anchor="middle" font-size="15" font-weight="700" fill="${COLOR.bg}">IGF2BP</text>`
+        phaseOut(time, BIND, BIND + 0.3),
+        protein(x, py, 36) +
+          `<text x="${x}" y="${n1(py - 20)}" text-anchor="middle" font-size="14" font-weight="700" fill="${COLOR.bg}">IGF2BP</text>`
       ) +
-      label(first - 40, y + 32, 'RNA', { color: COLOR.ink })
+      label(first - 40, y + 32, 'RNA', { color: COLOR.ink, role: 'head' })
     )
   }
 
@@ -354,10 +356,10 @@ export function create(random: Random): Scene {
       dots(marks, 2.8, COLOR.ink) +
       out +
       names +
-      label(100, 50, { en: 'With IGF2BP', ko: 'IGF2BP가 있는 세포' }, { ...middle, color: COLOR.ink }) +
-      fade(usual, label(380, 50, { en: 'With IGF2BP', ko: 'IGF2BP가 있는 세포' }, { ...middle, color: COLOR.ink })) +
-      fade(reduced, label(380, 50, { en: 'IGF2BP reduced', ko: 'IGF2BP를 줄인 세포' }, { ...middle, color: COLOR.ink })) +
-      label(240, 278, { en: 'Data from liver cancer cells (HepG2)', ko: '간암 세포(HepG2) 자료' }, middle)
+      label(100, 50, { en: 'With IGF2BP', ko: 'IGF2BP가 있는 세포' }, { ...middle, color: COLOR.ink, role: 'head' }) +
+      fade(usual, label(380, 50, { en: 'With IGF2BP', ko: 'IGF2BP가 있는 세포' }, { ...middle, color: COLOR.ink, role: 'head' })) +
+      fade(reduced, label(380, 50, { en: 'IGF2BP reduced', ko: 'IGF2BP를 줄인 세포' }, { ...middle, color: COLOR.ink, role: 'head' })) +
+      label(240, 278, { en: 'Data from liver cancer cells (HepG2)', ko: '간암 세포(HepG2) 자료' }, { ...middle, role: 'meta' })
     )
   }
 
@@ -387,7 +389,7 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** A cell in division: one outline around both halves, and the chromosomes in each of them. */
+  /** A cell in division: one outline around both halves, mitotic spindle, and separating chromosomes. */
   function dividing(p: Point, q: Point, turn: number, fill: string, opacity: number): string {
     const both = circle(p[0], p[1], CELL - 0.6) + circle(q[0], q[1], CELL - 0.6)
     const [ux, uy] = [-Math.sin(turn) * 4, Math.cos(turn) * 4]
@@ -395,18 +397,21 @@ export function create(random: Random): Scene {
       const [cx, cy] = [x + way * 1.6 * Math.cos(turn), y + way * 1.6 * Math.sin(turn)]
       return `M${n1(cx - ux)} ${n1(cy - uy)}L${n1(cx + ux)} ${n1(cy + uy)}`
     }
-    return line(both, COLOR.ink, 2.6) + area(both, COLOR.bg) + area(both, fill, `fill-opacity="${opacity}"`) + line(plate(p, -1) + plate(q, 1), COLOR.ink, 2.6)
+    const mx = (p[0] + q[0]) / 2
+    const my = (p[1] + q[1]) / 2
+    const deg = (turn * 180) / Math.PI
+    return (
+      line(both, COLOR.ink, 2.5) +
+      area(both, COLOR.bg) +
+      area(both, fill, `fill-opacity="${opacity}"`) +
+      placeMotif('m-spindle', mx, my, 0.14, { rotate: deg, opacity: 0.78 }) +
+      line(plate(p, -1) + plate(q, 1), COLOR.ink, 2.4)
+    )
   }
 
-  /** A T cell with short receptors around it. */
-  const tcell = (points: Point[]) =>
-    line(
-      points.map(([x, y]) => range(8).map((k) => {
-        const [c, s] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]
-        return `M${n1(x + 3 * c)} ${n1(y + 3 * s)}L${n1(x + (T_CELL + 1.6) * c)} ${n1(y + (T_CELL + 1.6) * s)}`
-      }).join('')).join(''),
-      COLOR.ink, 1.3
-    ) + dots(points, T_CELL - 0.6, COLOR.ink)
+  /** Activated CD8+ T cells rendered with the shared T-cell motif. */
+  const tcell = (points: Point[], scale = 0.036) =>
+    points.map(([x, y]) => placeMotif('m-tcell-act', x, y, scale, { color: COLOR.ink })).join('')
 
   /** What is seen of a tumor through a round window. */
   function view(g: number, time: number): string {
@@ -446,9 +451,9 @@ export function create(random: Random): Scene {
     return (
       dividing([233, 46], [247, 46], 0, COLOR.faint, 0.6) +
       label(240, 71, { en: 'Dividing cell', ko: '분열하는 세포' }, { ...middle, color: COLOR.ink }) +
-      tcell([[240, 100]]) +
+      tcell([[240, 100]], 0.046) +
       label(240, 123, { en: 'CD8+ T cell:', ko: 'CD8+ T세포:' }, { ...middle, color: COLOR.ink }) +
-      label(240, 140, { en: 'kills cancer cells', ko: '암세포를 공격' }, middle)
+      label(240, 140, { en: 'kills cancer cells', ko: '암세포를 공격' }, { ...middle, role: 'meta' })
     )
   }
 
@@ -481,25 +486,28 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw(time) {
-      const zoom = phase(time, COPIES - 0.4, COPIES)
-      const toTumors = phase(time, TUMORS - 0.5, TUMORS)
-      const toTissue = phase(time, TISSUE - 0.5, TISSUE)
-      let out = ''
-      if (zoom < 1) out += fade(1 - zoom, strand(time))
-      if (time >= COPIES && toTumors < 1) out += fade(phase(time, COPIES, COPIES + 0.4) * (1 - toTumors), decay(time))
+    defs: DEFS,
+    draw(time, includeDefs = true) {
+      const zoomOut = phaseInOut(time, COPIES - 0.45, COPIES + 0.15)
+      const decayIn = phaseInOut(time, COPIES - 0.2, COPIES + 0.35)
+      const toTumorsOut = phaseInOut(time, TUMORS - 0.5, TUMORS + 0.15)
+      const tumorsIn = phaseInOut(time, TUMORS - 0.25, TUMORS + 0.35)
+      const toTissue = phaseInOut(time, TISSUE - 0.5, TISSUE + 0.1)
+      let out = includeDefs ? `<defs>${DEFS}</defs>` : ''
+      if (zoomOut < 1) out += fade(1 - zoomOut, strand(time))
+      if (time >= COPIES - 0.25 && toTumorsOut < 1) out += fade(decayIn * (1 - toTumorsOut), decay(time))
       if (toTissue > 0)
         out +=
           fade(toTissue, view(0, time) + view(1, time)) +
           fade(
             toTissue,
-            label(VIEW.x[0], 18, { en: 'IGF2BP-H: high IGF2BP', ko: 'IGF2BP-H: IGF2BP가 많은 종양' }, { ...middle, color: COLOR.pink, extra: HALO }) +
-              label(VIEW.x[1], 18, { en: 'IGF2BP-L: low IGF2BP', ko: 'IGF2BP-L: IGF2BP가 적은 종양' }, { ...middle, color: COLOR.ink, extra: HALO }) +
+            label(VIEW.x[0], 18, { en: 'IGF2BP-H: high IGF2BP', ko: 'IGF2BP-H: IGF2BP가 많은 종양' }, { ...middle, color: COLOR.pink, extra: HALO, role: 'head' }) +
+              label(VIEW.x[1], 18, { en: 'IGF2BP-L: low IGF2BP', ko: 'IGF2BP-L: IGF2BP가 적은 종양' }, { ...middle, color: COLOR.ink, extra: HALO, role: 'head' }) +
               legend()
           ) +
           chart(time)
-      if (time >= TUMORS && toTissue < 1) out += fade(phase(time, TUMORS, TUMORS + 0.4) * (1 - toTissue), groups(time))
-      if (time >= TUMORS) out += fade(phase(time, TUMORS, TUMORS + 0.4), names)
+      if (time >= TUMORS - 0.3 && toTissue < 1) out += fade(tumorsIn * (1 - toTissue), groups(time))
+      if (time >= TUMORS - 0.3) out += fade(tumorsIn, names)
       return out
     },
     caption(time) {

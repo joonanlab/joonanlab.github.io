@@ -16,8 +16,12 @@
  *    is drawn. The bar has the numbers of genes in Fig. 3b.
  */
 import {
-  COLOR, area, box, dots, label, line, mean, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, dots, label, line, mean, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_MAGNET_PULLDOWN, MOTIF_TF_DIMER } from './motifs/cells'
+
+const DEFS = MOTIF_TF_DIMER + MOTIF_MAGNET_PULLDOWN
 
 const DNA = 'ACGT'
 const RNA = 'ACGU'
@@ -129,13 +133,14 @@ export function create(random: Random): Scene {
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-  const between = (time: number, from: number, to: number) => phase(time, from, from + 0.5) * (1 - phase(time, to - 0.4, to))
+  const between = (time: number, from: number, to: number) =>
+    phaseInOut(time, from - 0.25, from + 0.35) * (1 - phaseInOut(time, to - 0.45, to + 0.15))
   const base = (x: number, y: number, text: string, color: string, size: number) =>
     label(x, y, text, { anchor: 'middle', color, extra: `style="font-size:${size}px;font-weight:600"` })
 
   /** A gene, and three places that control genes with their letters and molecules. */
   function places(time: number): string {
-    const seen = 1 - phase(time, LISTED - 0.5, LISTED)
+    const seen = 1 - phaseInOut(time, LISTED - 0.45, LISTED + 0.15)
     if (seen <= 0) return ''
     const y = 48
     const boxes = [[42, 72], [204, 72], [372, 60]]
@@ -168,19 +173,21 @@ export function create(random: Random): Scene {
         const bar = line(`M${n1(at(k))} 211v7`, COLOR.dim, 1.2)
         if (!hit) return partner + bar + base(at(k), yy, l, COLOR.ink, 15)
         const away = p === 1 ? 16 : -16
+        const oldOp = Math.max(0, 1 - swap * 2.3)
+        const newOp = Math.max(0, (swap - 0.45) * 1.9)
         return (
           partner +
-          fade(1 - swap, bar + base(at(k), yy + away * swap, l, COLOR.ink, 15)) +
-          fade(swap, base(at(k), yy - away * 0.8 * (1 - swap), changed, COLOR.pink, 19))
+          fade(oldOp, bar + base(at(k), yy + away * swap, l, COLOR.ink, 15)) +
+          fade(newOp, base(at(k), yy - away * 0.8 * (1 - swap), changed, COLOR.pink, 19))
         )
       }).join('')
       let molecule = ''
       if (p === 0) {
-        // A protein that reads the letters, sitting on the DNA.
+        // Transcription factor dimer reading the promoter letters on DNA.
         molecule =
           line(`M${left} 190H${right}M${left} 240H${right}`, COLOR.soft, 1.4) +
-          area(`M${cx - 46} 188C${cx - 58} 158 ${cx - 40} 134 ${cx - 8} 138C${cx + 16} 124 ${cx + 54} 140 ${cx + 50} 164C${cx + 52} 178 ${cx + 46} 186 ${cx + 42} 188z`, COLOR.faint, `stroke="${COLOR.soft}" stroke-width="1.2"`) +
-          label(cx, 168, { en: 'Protein', ko: '단백질' }, { anchor: 'middle', color: COLOR.ink })
+          placeMotif('m-tf-dimer', cx, 158, 0.34, { color: COLOR.dim, opacity: 0.92 }) +
+          label(cx, 162, { en: 'Protein', ko: '단백질' }, { anchor: 'middle', color: COLOR.ink, extra: HALO })
       } else if (p === 1) {
         molecule =
           line(`M${left} 190H${right}M${left - 6} 240H${right + 6}`, COLOR.soft, 1.4) +
@@ -277,13 +284,20 @@ export function create(random: Random): Scene {
       const strong = r ? held : !held && time >= CHANGE
       out += label(left - 12, top + 55, words, { color: strong ? COLOR.pink : COLOR.soft })
     })
-    // The microRNA with its letters.
+    // The microRNA with its letters (faded out mid-flight while crossing row 0 to avoid collision).
+    const flightDim = Math.max(0, 1 - 3.2 * Math.sin(Math.PI * move))
     out += line(`M${left - 12} ${n1(y - 17)}H${end + 12}`, COLOR.ink, 2.4)
+    let microLetters = ''
     ;[...USUAL].forEach((l, k) => {
       const inSeed = k >= SEED[0] && k < SEED[1]
-      if (k !== CHANGED) return void (out += base(x(k), y, l, inSeed ? COLOR.ink : COLOR.soft, 17))
-      out += fade(1 - swap, base(x(k), y - 14 * swap, l, COLOR.ink, 17)) + fade(swap, base(x(k), y, VARIANT[k], COLOR.pink, mix(30, 21, swap)))
+      if (k !== CHANGED) return void (microLetters += base(x(k), y, l, inSeed ? COLOR.ink : COLOR.soft, 17))
+      const oldOp = Math.max(0, 1 - swap * 2.3)
+      const newOp = Math.max(0, (swap - 0.45) * 1.9)
+      microLetters +=
+        fade(oldOp, base(x(k), y - 14 * swap, l, COLOR.ink, 17)) +
+        fade(newOp, base(x(k), y, VARIANT[k], COLOR.pink, mix(26, 20, swap)))
     })
+    out += fade(flightDim, microLetters)
     const first = phase(time, MATCH + 1.4, MATCH + 1.8) * (1 - phase(time, MOVE, MOVE + 0.3))
     out += fade(
       first,
@@ -306,10 +320,10 @@ export function create(random: Random): Scene {
     base(x + 6 + 13 * 8 + 2, 42, '…', COLOR.soft, 14)
 
   function pulldown(time: number): string {
-    const seen = phase(time, PULL, PULL + 0.5)
+    const seen = phaseInOut(time, PULL - 0.25, PULL + 0.35)
     if (seen <= 0) return ''
-    const sort = phase(time, SHOW, SHOW + 1.1)
-    const wash = phase(time, WASH, WASH + 1)
+    const sort = phaseInOut(time, SHOW, SHOW + 1.1)
+    const wash = phaseInOut(time, WASH, WASH + 1)
     const names: Bilingual[] = [
       { en: 'Usual microRNA', ko: '원래 microRNA' },
       { en: 'With the variant', ko: '변이가 있는 microRNA' },
@@ -319,19 +333,22 @@ export function create(random: Random): Scene {
       const shift = 252 * side
       const color = side ? COLOR.pink : COLOR.ink
       const hx = mix(8 + shift + 4 * side, COLUMN[side], sort)
-      out += label(hx, 20, names[side], { color: COLOR.ink }) + heading(hx, side ? VARIANT : USUAL)
-      // Magnetic beads carrying the microRNA.
+      out += label(hx, 20, names[side], { color: COLOR.ink, role: 'head' }) + heading(hx, side ? VARIANT : USUAL)
+      // Magnetic beads carrying the microRNA, plus U-shaped magnet cue during pulldown.
       let beads = ''
       BEADS.forEach(([x, y]) => {
         beads += range(8).map((k) => {
           const a = (2 * Math.PI * (k + 0.5)) / 8
-          return line(`M${n1(x + shift + 14 * Math.cos(a))} ${n1(y + 14 * Math.sin(a))}L${n1(x + shift + 24 * Math.cos(a))} ${n1(y + 24 * Math.sin(a))}`, color, 3)
+          return line(`M${n1(x + shift + 13 * Math.cos(a))} ${n1(y + 13 * Math.sin(a))}L${n1(x + shift + 22 * Math.cos(a))} ${n1(y + 22 * Math.sin(a))}`, color, 2.2)
         }).join('')
-        beads += `<circle cx="${x + shift}" cy="${y}" r="14" fill="${COLOR.dim}" stroke="${COLOR.soft}" stroke-width="1.2"/>`
+        beads +=
+          `<circle cx="${x + shift}" cy="${y}" r="13" fill="${COLOR.faint}" stroke="${COLOR.soft}" stroke-width="1.2"/>` +
+          `<circle cx="${x + shift}" cy="${y}" r="5.5" fill="${COLOR.dim}"/>`
       })
+      beads += placeMotif('m-magnet-pulldown', 192 + shift, 86, 0.165, { color: side ? COLOR.pink : COLOR.soft, opacity: 0.72 + 0.2 * wash })
       out += fade(1 - sort, beads)
       strands.forEach((s, i) => {
-        const grab = phase(time, PULL + 0.6 + 0.03 * i, PULL + 1.4 + 0.03 * i)
+        const grab = phaseOut(time, PULL + 0.6 + 0.03 * i, PULL + 1.4 + 0.03 * i)
         const drift = 3 * Math.sin(1.6 * Math.min(time, END) + s.wave)
         const from: Spot = [s.float[0] + shift + drift, s.float[1] + drift]
         if (!s.kept) return void (out += fade(1 - wash, strand(from[0], from[1] - 8 * wash, s.turn, COLOR.dim)))
@@ -344,11 +361,11 @@ export function create(random: Random): Scene {
       })
     })
     out += fade(
-      phase(time, PULL + 0.4, PULL + 0.9) * (1 - phase(time, SHOW - 0.2, SHOW + 0.2)),
-      `<circle cx="16" cy="264" r="7" fill="${COLOR.dim}" stroke="${COLOR.soft}"/>` +
-        label(29, 268, { en: 'Magnetic bead with the microRNA', ko: 'microRNA를 붙인 자석 구슬' }) +
-        strand(263, 264, 0, COLOR.soft) +
-        label(296, 268, { en: 'mRNA in cells', ko: '세포 속 mRNA' })
+      phaseOut(time, PULL + 0.4, PULL + 0.9) * (1 - phaseOut(time, SHOW - 0.2, SHOW + 0.2)),
+      placeMotif('m-magnet-pulldown', 32, 265, 0.135, { color: COLOR.pink }) +
+        label(62, 269, { en: 'Magnetic bead with the microRNA', ko: 'microRNA를 붙인 자석 구슬' }, { role: 'meta' }) +
+        strand(268, 265, 0, COLOR.soft) +
+        label(301, 269, { en: 'mRNA in cells', ko: '세포 속 mRNA' }, { role: 'meta' })
     )
     return fade(seen, out)
   }
@@ -391,7 +408,9 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => places(time) + enrichment(time) + matching(time) + pulldown(time) + result(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + places(time) + enrichment(time) + matching(time) + pulldown(time) + result(time),
     caption(time) {
       if (time < LISTED) return { en: 'Rare variants can also fall in DNA that controls genes', ko: '유전자를 조절하는 부위에도 있는 변이' }
       if (time < MATCH) return { en: 'Autism-linked genes: more such variants than by chance', ko: '우연히 기대되는 수보다 변이가 더 많은 자폐 관련 유전자' }

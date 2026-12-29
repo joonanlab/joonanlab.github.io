@@ -16,8 +16,29 @@
  * tags is simulated, not measured.
  */
 import {
-  COLOR, HALO, area, arrow, box, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR,
+  HALO,
+  area,
+  arrow,
+  clamp,
+  dots,
+  easeOutBack,
+  label,
+  line,
+  mean,
+  mix,
+  n1,
+  normal,
+  phase,
+  phaseInOut,
+  phaseOut,
+  range,
+  shuffle,
+  type Bilingual,
+  type Random,
+  type Scene,
 } from './core'
+import { VPA_DEFS } from './motifs/vpa'
 
 /** Length of one test, in steps. */
 const STEPS = 600
@@ -43,24 +64,24 @@ const CATENIN = 12
 
 /** Half the width of a column. */
 const HALF = 72
-const CHAMBER = { top: 26, h: 78, wall: 24, door: 17, gap: 9 }
-const CUP = { x: 45, y: -10, r: 10 }
-const TIME = { y: 124, h: 9 }
-const BRAIN = 169
-const CELL = { top: 188, h: 70 }
-/** The boxes stand lower while there is nothing under them. */
-const LOW = 62
+const CHAMBER = { top: 24, h: 74, wall: 24, door: 15, gap: 9 }
+const CUP = { x: 45, y: -10, r: 10.5 }
+const TIME = { y: 118, h: 8 }
+const BRAIN = { y: 166, scale: 0.185, pfcX: 17.0, pfcY: -6.0 }
+const CELL = { top: 194, h: 68 }
+/** The boxes stand vertically centered while there is nothing under them. */
+const LOW = 54
 
 /** Start times in seconds. */
-const PUPS = 2.1
-const TEST = 5.2
+const PUPS = 2.3
+const TEST = 5.4
 const RUN = 5.6
 const INSIDE = 11.4
 const EXTRA = 12.8
-const THIRD = 16.6
-const RAISE = 18
-const TEST_THREE = 20.6
-const END = 27.6
+const THIRD = 16.8
+const RAISE = 18.2
+const TEST_THREE = 20.8
+const END = 27.8
 
 /** Share of beta-catenin with a tag, from the amount of Rnf146: Axin is made at a steady rate and Rnf146 breaks it down. */
 function tagged(rnf146: number): number {
@@ -114,39 +135,22 @@ function walk(stay: [number, number], side: number, random: Random) {
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-const place = (x: number, y: number, scale: number, turn: number, markup: string) =>
-  `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(turn)}) scale(${scale.toFixed(3)})">${markup}</g>`
-
-/** A mouse from above, nose to the right. */
-function above(x: number, y: number, turn: number, color: string): string {
-  return place(
-    x, y, 1, turn,
-    line('M-6 0C-8 -3 -10 3 -12.5 0', color, 1.1) +
-      `<ellipse cx="-1" cy="0" rx="6.4" ry="4" fill="${color}" stroke="${COLOR.bg}" stroke-width="0.8"/>` +
-      area('M3 -3C6 -3 8.5 -1 9.5 0C8.5 1 6 3 3 3z', color) +
-      `<circle cx="3.6" cy="-3" r="1.9" fill="${color}"/><circle cx="3.6" cy="3" r="1.9" fill="${color}"/>`
-  )
+const placeMotif = (
+  id: string,
+  x: number,
+  y: number,
+  scale: number,
+  { turn = 0, color, extra = '' }: { turn?: number; color?: string; extra?: string } = {}
+) => {
+  const rot = turn ? ` rotate(${n1(turn)})` : ''
+  const col = color ? ` color="${color}"` : ''
+  return `<use href="#${id}" transform="translate(${n1(x)} ${n1(y)})${rot} scale(${scale.toFixed(4)})"${col} ${extra}/>`
 }
 
-/** A mouse from the side, nose to the right. */
-function aside(x: number, y: number, scale: number, fill: string): string {
-  return place(
-    x, y, scale, 0,
-    line('M-38 15C-56 20 -58 2 -72 8', COLOR.soft, 2.4) +
-      area('M-41 19C-48 -8 -24 -27 4 -25C18 -24 26 -18 33 -14C42 -10 50 -2 56 6C53 12 45 14 36 15L31 20z', fill, `stroke="${COLOR.soft}" stroke-width="1.6" stroke-linejoin="round"`) +
-      `<circle cx="28" cy="-17" r="7.5" fill="${fill}" stroke="${COLOR.soft}" stroke-width="1.6"/>` +
-      `<circle cx="43" cy="-1" r="1.9" fill="${COLOR.ink}"/>`
-  )
+/** A mouse from above, nose to the right, drawn from the refined Nano Banana 3 vector. */
+function above(x: number, y: number, turn: number, color: string, scale = 0.104): string {
+  return placeMotif('vpa-mouse-top', x, y, scale, { turn, color })
 }
-
-/** A syringe with its needle tip at (0, 0), lying to the left. */
-const syringe = (x: number, y: number, turn: number, level: number, color: string) =>
-  place(
-    x, y, 1, turn,
-    line('M0 0H-13', COLOR.soft, 1) +
-      area(box(-35, -4, 22 * level, 8), color, `transform="translate(${n1(22 * (1 - level))} 0)"`) +
-      line(`${box(-35, -4, 22, 8)}M${n1(-35 + 22 * (1 - level))} 0H-41M-41 -4V4`, COLOR.soft, 1.1)
-  )
 
 export function create(random: Random): Scene {
   const groups = GROUPS.map((group) => {
@@ -168,35 +172,82 @@ export function create(random: Random): Scene {
   const rank = range(CATENIN).map((i) => order.indexOf(i))
   const drops = range(9).map((): Point => [random() - 0.5, random() - 0.5])
 
-  /** Two pregnant mice, one given VPA, and their young. */
+  /** Act 1: Two pregnant mice (saline vs VPA) and their young growing to 6–7 weeks. */
   function pregnancy(time: number): string {
-    const mothers = [130, 350].map((x, g) => {
-      const press = phase(time, 0.7, 1.5)
-      const embryos = range(4).map((i): Point => [x - 27 + 14 * i, 78 + (i % 2 ? 4 : 0)])
-      const spread = phase(time, 0.9, 2.1)
+    const mothers = [122, 358].map((x, g) => {
+      const isVpa = g === 1
+      const approach = phaseOut(time, 0.25, 0.85)
+      const press = phaseInOut(time, 0.85, 1.85)
+      const spread = phaseOut(time, 1.0, 2.25)
+      const tint = isVpa ? phase(time, 1.35, 2.35) : 0
+
+      const syrTipX = x - 3 + mix(12, 0, approach)
+      const syrTipY = 72 + mix(-8, 0, approach)
+      // Three embryo centers inside the uterine window of vpa-pregnant at scale 0.36
+      const uterus: Point[] = [
+        [x - 6, 80],
+        [x - 11, 93],
+        [x + 2, 89],
+      ]
       const flow = drops.map(([a, b], i): Point => {
-        const [ex, ey] = embryos[i % 4]
-        return [mix(x + 2, ex + 7 * a, spread), mix(56, ey + 6 * b, spread)]
+        const [ex, ey] = uterus[i % uterus.length]
+        return [mix(syrTipX, ex + 8 * a, spread), mix(syrTipY, ey + 6 * b, spread)]
       })
       const pups = range(3).map((i) => {
-        const born = phase(time, PUPS + 0.15 * i, PUPS + 0.5 + 0.15 * i)
-        const size = mix(0.14, 0.46, phase(time, PUPS + 0.3, PUPS + 1.9))
-        return fade(born, aside(x - 46 + 46 * i, 214 - 9 * (size - 0.14), size, COLOR.faint))
+        const born = phaseOut(time, PUPS + 0.16 * i, PUPS + 0.65 + 0.16 * i)
+        const grow = phaseInOut(time, PUPS + 0.25 + 0.1 * i, PUPS + 2.0)
+        const scale = mix(0.026, 0.056, grow)
+        const px = x - 52 + 52 * i
+        const py = 216 - 5 * grow
+        return fade(born, placeMotif('vpa-mouse-side', px, py, scale))
       })
+
+      // For VPA, smoothly overlay a pink-tinted embryo layer while keeping pure 6-token colours.
+      const motherSvg =
+        placeMotif('vpa-pregnant', x, 84, 0.36, { color: COLOR.dim }) +
+        (tint > 0 ? fade(tint, placeMotif('vpa-pregnant', x, 84, 0.36, { color: COLOR.pink })) : '')
+
+      const syrOut = phaseOut(time, 2.35, 2.95)
+      const syrOpacity = phaseOut(time, 0.15, 0.6) * (1 - syrOut)
+      const arrowProg = phaseOut(time, PUPS - 0.35, PUPS + 0.15)
+      const pupsReady = phaseOut(time, PUPS + 0.4, PUPS + 1.0)
+
       return (
-        aside(x, 74, 1, COLOR.faint) +
-        embryos.map(([ex, ey]) => `<ellipse cx="${n1(ex)}" cy="${n1(ey)}" rx="5.5" ry="4.2" fill="${COLOR.dim}" stroke="${COLOR.soft}" stroke-width="0.8"/>`).join('') +
-        fade(phase(time, 0.8, 1), dots(flow, 1.5, g ? COLOR.ink : COLOR.dim)) +
-        syringe(x + 2, 51, 38, 1 - 0.8 * press, g ? COLOR.ink : COLOR.dim) +
-        label(x - 40, 24, g ? 'VPA' : { en: 'Saline', ko: '식염수' }, { anchor: 'end', color: g ? COLOR.ink : COLOR.soft }) +
-        fade(phase(time, PUPS - 0.3, PUPS), line(arrow([x, 146], [x, 180], 5), COLOR.dim, 1.2)) +
-        pups.join('')
+        label(x - 36, 26, isVpa ? 'VPA' : { en: 'Saline', ko: '식염수' }, {
+          anchor: 'middle',
+          color: isVpa ? COLOR.pink : COLOR.soft,
+          role: 'head',
+        }) +
+        motherSvg +
+        fade(
+          phase(time, 0.95, 1.2) * (1 - phase(time, 2.2, 2.7)),
+          dots(flow, 1.7, isVpa ? COLOR.pink : COLOR.soft, 'opacity="0.85"')
+        ) +
+        fade(
+          syrOpacity,
+          placeMotif('vpa-syringe', syrTipX - 3 * press + 10 * syrOut, syrTipY + 2 * press - 7 * syrOut, 0.205, {
+            color: isVpa ? COLOR.pink : COLOR.dim,
+          })
+        ) +
+        fade(arrowProg, line(arrow([x, 146], [x, 178], 4.5), COLOR.dim, 1.1)) +
+        pups.join('') +
+        (isVpa && pupsReady > 0
+          ? fade(pupsReady, line(`M${n1(x - 72)} 237H${n1(x + 72)}`, COLOR.pink, 1, 'stroke-opacity="0.45"'))
+          : '')
       )
     })
+
     return (
       mothers.join('') +
-      label(240, 126, { en: 'Day 10 of pregnancy', ko: '임신 10일째' }, { anchor: 'middle' }) +
-      fade(phase(time, PUPS + 0.9, PUPS + 1.3), label(240, 254, { en: 'Young mice, 6–7 weeks after birth', ko: '태어난 지 6~7주 된 새끼' }, { anchor: 'middle' }))
+      label(240, 134, { en: 'Day 10 of pregnancy', ko: '임신 10일째' }, { anchor: 'middle', color: COLOR.soft, role: 'meta' }) +
+      fade(
+        phaseOut(time, PUPS + 0.85, PUPS + 1.35),
+        label(240, 260, { en: 'Young mice, 6–7 weeks after birth', ko: '태어난 지 6~7주 된 새끼' }, {
+          anchor: 'middle',
+          color: COLOR.soft,
+          role: 'meta',
+        })
+      )
     )
   }
 
@@ -208,34 +259,59 @@ export function create(random: Random): Scene {
     const door = middle + CHAMBER.door
     const bottom = top + CHAMBER.h
     const walls = [-1, 1]
-      .map((s) => `M${n1(x + s * CHAMBER.wall)} ${n1(top)}V${n1(door - CHAMBER.gap)}M${n1(x + s * CHAMBER.wall)} ${n1(door + CHAMBER.gap)}V${n1(bottom)}`)
+      .map(
+        (s) =>
+          `M${n1(x + s * CHAMBER.wall)} ${n1(top)}V${n1(door - CHAMBER.gap)}M${n1(x + s * CHAMBER.wall)} ${n1(door + CHAMBER.gap)}V${n1(bottom)}`
+      )
       .join('')
+    // Subtle shading in the "new mouse" side chamber to anchor the comparison cleanly.
+    const novelTint = `<rect x="${n1(x + CHAMBER.wall)}" y="${n1(top)}" width="${n1(HALF - CHAMBER.wall)}" height="${CHAMBER.h}" fill="${COLOR.ink}" fill-opacity="0.035"/>`
+
     const cups = [-1, 1]
       .map((s) => {
         const [cx, cy] = [x + s * CUP.x, middle + CUP.y]
         return (
-          `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${CUP.r + 1.5}" fill="${COLOR.bg}" stroke="${COLOR.soft}" stroke-width="1.3" stroke-dasharray="2 1.8"/>` +
-          place(cx, cy, 0.72, 0, above(s > 0 ? 1.5 : 2.5, 0, s > 0 ? 160 : 20, s > 0 ? COLOR.ink : COLOR.dim))
+          `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${CUP.r + 1.8}" fill="${COLOR.bg}" stroke="${s > 0 ? COLOR.soft : COLOR.dim}" stroke-width="1.15" stroke-dasharray="2.2 1.8"/>` +
+          `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${CUP.r - 1.2}" fill="none" stroke="${COLOR.faint}" stroke-width="0.6"/>` +
+          above(cx + (s > 0 ? -0.5 : 0.5), cy, s > 0 ? 158 : 22, s > 0 ? COLOR.ink : COLOR.dim, 0.066)
         )
       })
       .join('')
+
     const at = Math.min(STEPS - 1, Math.floor(k))
     const trail = range(Math.floor(at / 5)).map((i): Point => [x + path[i * 5][0], middle + path[i * 5][1]])
+    const recentStart = Math.max(0, at - 48)
+    const ribbon =
+      at > 2
+        ? 'M' +
+          range(Math.floor((at - recentStart) / 3) + 1)
+            .map((j) => {
+              const p = path[Math.min(at, recentStart + j * 3)]
+              return `${n1(x + p[0])} ${n1(middle + p[1])}`
+            })
+            .join('L')
+        : ''
     const [now, before, after] = [path[at], path[Math.max(0, at - 5)], path[Math.min(STEPS - 1, at + 5)]]
     const turn = k <= 0 ? 0 : (Math.atan2(after[1] - before[1], after[0] - before[0]) * 180) / Math.PI
-    const width = (side: number) => (near[side][Math.min(STEPS, Math.floor(k))] / longest) * (HALF - 2)
+    const width = (side: number) => (near[side][Math.min(STEPS, Math.floor(k))] / longest) * (HALF - 3)
     const bar = y + TIME.y
+
     return (
-      line(box(x - HALF, top, 2 * HALF, CHAMBER.h) + walls, COLOR.soft, 1.3) +
-      // Places where the mouse stayed longer build up, as in the heat maps of the paper.
-      range(6).map((layer) => dots(trail.filter((_, i) => i % 6 === layer), 3.4, COLOR.soft, 'opacity="0.17"')).join('') +
+      novelTint +
+      `<rect x="${n1(x - HALF)}" y="${n1(top)}" width="${2 * HALF}" height="${CHAMBER.h}" rx="2.5" fill="none" stroke="${COLOR.soft}" stroke-width="1.2"/>` +
+      line(walls, COLOR.soft, 1.15) +
+      // Density build-up where the mouse stays longer, plus a fine recent trajectory trace.
+      range(6)
+        .map((layer) => dots(trail.filter((_, i) => i % 6 === layer), 3.3, COLOR.soft, 'opacity="0.14"'))
+        .join('') +
+      line(ribbon, COLOR.soft, 0.85, 'stroke-opacity="0.28"') +
       cups +
-      above(x + now[0], middle + now[1], turn, COLOR.ink) +
-      label(x - 37, bottom + 14, { en: 'Familiar', ko: '아는 마우스' }, { anchor: 'middle' }) +
-      label(x + 37, bottom + 14, { en: 'New', ko: '낯선 마우스' }, { anchor: 'middle', color: COLOR.ink }) +
-      area(box(x - 1 - width(0), bar, width(0), TIME.h), COLOR.dim) +
-      area(box(x + 1, bar, width(1), TIME.h), COLOR.ink) +
-      line(`M${n1(x)} ${n1(bar - 3)}V${n1(bar + TIME.h + 3)}`, COLOR.soft, 1)
+      above(x + now[0], middle + now[1], turn, COLOR.ink, 0.104) +
+      label(x - 38, bottom + 13, { en: 'Familiar', ko: '아는 마우스' }, { anchor: 'middle', color: COLOR.soft, role: 'meta' }) +
+      label(x + 38, bottom + 13, { en: 'New', ko: '낯선 마우스' }, { anchor: 'middle', color: COLOR.ink, role: 'meta' }) +
+      `<rect x="${n1(x - 1.5 - width(0))}" y="${n1(bar)}" width="${n1(width(0))}" height="${TIME.h}" rx="1.5" fill="${COLOR.dim}"/>` +
+      `<rect x="${n1(x + 1.5)}" y="${n1(bar)}" width="${n1(width(1))}" height="${TIME.h}" rx="1.5" fill="${COLOR.ink}"/>` +
+      line(`M${n1(x)} ${n1(bar - 2.5)}V${n1(bar + TIME.h + 2.5)}`, COLOR.soft, 0.9)
     )
   }
 
@@ -243,82 +319,137 @@ export function create(random: Random): Scene {
   function inside(g: number, x: number, shown: number, rise: number): string {
     const { extra, tags } = groups[g]
     const usual = groups[0].tags
-    const spot: Point = [x + 13, BRAIN - 1]
-    const outline = area(
-      `M${n1(x + 24)} ${BRAIN + 5}c4 -3 2 -8 -4 -8c-3 -9 -22 -11 -30 -5c-4 -4 -14 -2 -13 6c-1 8 7 9 12 8l4 4l8 -2c6 2 13 2 17 -2z`,
-      COLOR.faint, `stroke="${COLOR.soft}" stroke-width="1.1" stroke-linejoin="round"`
+    const spot: Point = [x + BRAIN.pfcX, BRAIN.y + BRAIN.pfcY]
+    const isElevated = g > 0 && rise > 0.05
+
+    const calloutBeam = area(
+      `M${n1(spot[0])} ${n1(spot[1] + 2)}L${n1(x - HALF + 1)} ${CELL.top}H${n1(x + HALF - 1)}Z`,
+      isElevated ? COLOR.pink : COLOR.soft,
+      `fill-opacity="${isElevated ? '0.06' : '0.035'}"`
     )
+    const calloutLines = line(
+      `M${n1(spot[0])} ${n1(spot[1] + 2)}L${n1(x - HALF + 1)} ${CELL.top}M${n1(spot[0])} ${n1(spot[1] + 2)}L${n1(x + HALF - 1)} ${CELL.top}`,
+      COLOR.dim,
+      0.75,
+      'stroke-opacity="0.7"'
+    )
+
     const proteins = range(RNF146 + extra)
       .map((i) => {
-        const size = i < RNF146 ? 1 : phase(rise, ((i - RNF146) / extra) * 0.45, ((i - RNF146) / extra) * 0.45 + 0.15)
-        return size > 0 ? `<circle cx="${n1(x - 13 + 8.4 * i)}" cy="${CELL.top + 16}" r="${n1(3.8 * size)}" fill="${COLOR.pink}"/>` : ''
+        const raw = i < RNF146 ? 1 : clamp((rise - ((i - RNF146) / extra) * 0.45) / 0.18)
+        const size = i < RNF146 ? 1 : raw <= 0 ? 0 : easeOutBack(raw, 1.2)
+        return size > 0
+          ? `<circle cx="${n1(x - 21 + 8.6 * i)}" cy="${CELL.top + 17}" r="${n1(3.5 * size)}" fill="${COLOR.pink}"/>`
+          : ''
       })
       .join('')
+
     const catenin = range(CATENIN)
       .map((i) => {
-        const [cx, cy] = [x + 2 + 12.3 * (i % 6), CELL.top + 38 + 15 * Math.floor(i / 6)]
-        const lost = rank[i] >= tags && rank[i] < usual ? phase(rise, 0.55 + 0.3 * ((rank[i] - tags) / (usual - tags)), 0.7 + 0.3 * ((rank[i] - tags) / (usual - tags))) : 0
+        const [cx, cy] = [x - 4 + 12.6 * (i % 6), CELL.top + 40 + 15.5 * Math.floor(i / 6)]
+        const lost =
+          rank[i] >= tags && rank[i] < usual
+            ? phaseOut(rise, 0.52 + 0.3 * ((rank[i] - tags) / (usual - tags)), 0.72 + 0.3 * ((rank[i] - tags) / (usual - tags)))
+            : 0
         const on = rank[i] < usual ? 1 - lost : 0
         return (
-          `<circle cx="${n1(cx)}" cy="${cy}" r="5.4" fill="none" stroke="${COLOR.soft}" stroke-width="1.1"/>` +
-          fade(on, `<circle cx="${n1(cx)}" cy="${cy}" r="5.4" fill="${COLOR.ink}"/><text x="${n1(cx)}" y="${cy + 3.2}" text-anchor="middle" font-size="9" font-weight="700" fill="${COLOR.bg}">P</text>`)
+          `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="5.2" fill="none" stroke="${COLOR.soft}" stroke-width="1"/>` +
+          fade(
+            on,
+            `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="5.2" fill="${COLOR.ink}"/>` +
+              `<text x="${n1(cx)}" y="${n1(cy + 3.1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${COLOR.bg}">P</text>`
+          )
         )
       })
       .join('')
+
     return fade(
       shown,
-      line(`M${n1(spot[0])} ${BRAIN}L${n1(x - HALF)} ${CELL.top}M${n1(spot[0])} ${BRAIN}L${n1(x + HALF)} ${CELL.top}`, COLOR.dim, 0.8) +
-        outline +
-        `<circle cx="${n1(spot[0])}" cy="${spot[1]}" r="3.8" fill="${COLOR.pink}"/>` +
-        area(box(x - HALF, CELL.top, 2 * HALF, CELL.h), COLOR.bg, `stroke="${COLOR.dim}"`) +
-        label(x - HALF + 4, CELL.top + 20, 'Rnf146', { color: COLOR.pink }) +
-        label(x - HALF + 4, CELL.top + 50, 'β-catenin') +
+      calloutBeam +
+        calloutLines +
+        placeMotif('vpa-brain', x, BRAIN.y, BRAIN.scale) +
+        `<circle cx="${n1(spot[0])}" cy="${n1(spot[1])}" r="${n1(5.8 + 1.4 * rise)}" fill="${COLOR.pink}" fill-opacity="${(0.18 + 0.14 * rise).toFixed(2)}"/>` +
+        `<circle cx="${n1(spot[0])}" cy="${n1(spot[1])}" r="2.7" fill="${COLOR.pink}"/>` +
+        `<rect x="${n1(x - HALF)}" y="${CELL.top}" width="${2 * HALF}" height="${CELL.h}" rx="3" fill="${COLOR.bg}" stroke="${COLOR.dim}" stroke-width="0.9"/>` +
+        `<rect x="${n1(x - HALF)}" y="${CELL.top}" width="${2 * HALF}" height="${CELL.h}" rx="3" fill="${COLOR.faint}" fill-opacity="0.14"/>` +
+        line(`M${n1(x - HALF + 6)} ${CELL.top + 30}H${n1(x + HALF - 6)}`, COLOR.faint, 0.75) +
+        label(x - HALF + 6, CELL.top + 20.5, 'Rnf146', { color: COLOR.pink, role: 'meta' }) +
+        label(x - HALF + 6, CELL.top + 51, 'β-catenin', { color: COLOR.soft, role: 'meta' }) +
         proteins +
         catenin
     )
   }
 
-  function draw(time: number): string {
-    const early = 1 - phase(time, TEST - 0.8, TEST - 0.4)
-    if (early > 0) return fade(early, pregnancy(time))
-    const boxes = phase(time, TEST - 0.4, TEST)
-    const y = LOW * (1 - phase(time, INSIDE - 0.4, INSIDE + 0.4))
-    const third = phase(time, THIRD, THIRD + 0.8)
+  function render(time: number): string {
+    // Smooth crossfade between Act 1 (pregnancy) and Act 2 (three-chamber), eliminating any dark flash.
+    const early = 1 - phaseInOut(time, TEST - 0.55, TEST + 0.05)
+    const boxes = phaseInOut(time, TEST - 0.35, TEST + 0.2)
+    let out = early > 0 ? fade(early, pregnancy(time)) : ''
+    if (boxes <= 0) return out
+
+    const y = LOW * (1 - phaseInOut(time, INSIDE - 0.35, INSIDE + 0.55))
+    const third = phaseInOut(time, THIRD, THIRD + 0.9)
     const xs = [mix(130, 80, third), mix(350, 240, third), 400]
     const k = ((time - TEST) / RUN) * STEPS
     const late = ((time - TEST_THREE) / RUN) * STEPS
-    const shown = phase(time, INSIDE + 0.3, INSIDE + 0.8)
-    const joined = phase(time, THIRD + 0.6, THIRD + 1.1)
-    let out = ''
+    const shown = phaseOut(time, INSIDE + 0.35, INSIDE + 0.9)
+    const joined = phaseOut(time, THIRD + 0.55, THIRD + 1.15)
+
     xs.forEach((x, g) => {
       const last = g === 2
       if (last && joined <= 0) return
       out += fade(
         last ? joined : boxes,
-        label(x, y + 16, GROUPS[g].name, { anchor: 'middle', color: COLOR.ink }) + chamber(g, x, y, Math.max(0, last ? late : k))
+        label(x, y + 15, GROUPS[g].name, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
+          chamber(g, x, y, Math.max(0, last ? late : k))
       )
       const start = last ? RAISE : EXTRA
-      out += inside(g, x, last ? joined : shown, phase(time, start, start + 2.4))
+      out += inside(g, x, last ? joined : shown, phaseInOut(time, start, start + 2.4))
     })
-    // More Rnf146 is brought into the prefrontal cortex of the third group.
-    const needle = phase(time, RAISE - 0.8, RAISE - 0.4) * (1 - phase(time, RAISE + 1.4, RAISE + 1.8))
-    out += fade(needle, syringe(xs[2] + 15, BRAIN - 3, 180 - 24, 1 - 0.85 * phase(time, RAISE - 0.3, RAISE + 1), COLOR.pink))
+
+    // Stereotaxic-like delivery of Rnf146 directly into the prefrontal cortex of the third group.
+    const syrIn = phaseOut(time, RAISE - 0.85, RAISE - 0.35)
+    const syrOut = 1 - phaseOut(time, RAISE + 1.35, RAISE + 1.85)
+    const needle = syrIn * syrOut
+    if (needle > 0) {
+      const push = phaseInOut(time, RAISE - 0.3, RAISE + 1.0)
+      const tx = xs[2] + BRAIN.pfcX + mix(9, 1, syrIn) - 1.5 * push
+      const ty = BRAIN.y + BRAIN.pfcY + mix(-6, -1, syrIn) + 1 * push
+      out += fade(needle, placeMotif('vpa-syringe', tx, ty, 0.142, { color: COLOR.pink }))
+    }
+
     return (
       out +
-      fade(boxes, label(240, y + 148, { en: 'Time near each mouse', ko: '곁에 머문 시간' }, { anchor: 'middle', extra: HALO })) +
+      fade(
+        boxes,
+        label(240, y + 139, { en: 'Time near each mouse', ko: '곁에 머문 시간' }, {
+          anchor: 'middle',
+          color: COLOR.soft,
+          role: 'meta',
+          extra: HALO,
+        })
+      ) +
       fade(
         shown,
-        label(8, 282, { en: 'Prefrontal cortex: Wnt/β-catenin signal', ko: '전전두엽의 Wnt/β-catenin 신호' }) +
-          label(472, 282, { en: 'P: tag for breakdown', ko: 'P: 분해하라는 표시' }, { anchor: 'end' })
+        label(8, 285, { en: 'Prefrontal cortex: Wnt/β-catenin signal', ko: '전전두엽의 Wnt/β-catenin 신호' }, {
+          color: COLOR.soft,
+          role: 'meta',
+        }) +
+          label(472, 285, { en: 'P: tag for breakdown', ko: 'P: 분해하라는 표시' }, {
+            anchor: 'end',
+            color: COLOR.soft,
+            role: 'meta',
+          })
       )
     )
   }
 
   return {
     seconds: END,
-    draw,
+    defs: VPA_DEFS,
+    draw: (time, includeDefs = true) => (includeDefs ? `<defs>${VPA_DEFS}</defs>` : '') + render(time),
     caption(time) {
-      if (time < TEST - 0.4) return { en: 'Mice exposed to VPA in the womb', ko: '어미 배 속에서 VPA에 노출된 마우스' }
+      if (time < TEST - 0.2) return { en: 'Mice exposed to VPA in the womb', ko: '어미 배 속에서 VPA에 노출된 마우스' }
       if (time < INSIDE) return { en: 'Control mice prefer the new mouse; VPA-exposed mice do not', ko: '낯선 마우스를 더 찾는 대조군과 그렇지 않은 VPA 노출 마우스' }
       if (time < THIRD) return { en: 'VPA-exposed mice: more Rnf146, altered Wnt/β-catenin signal', ko: 'VPA 노출 마우스: Rnf146 증가와 Wnt/β-catenin 신호 변화' }
       if (time < TEST_THREE) return { en: 'Raising only Rnf146 in ordinary adult mice', ko: '평범한 어른 마우스에서 Rnf146만 늘린 실험' }

@@ -13,7 +13,8 @@
  * higher rate of death, as the paper found in its Korean patients.
  */
 import {
-  COLOR, HALO, area, box, clamp, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, label, line, mean, mix, n1, normal, phaseInOut, phaseOut, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
 
 const TUMORS = 200
@@ -189,26 +190,26 @@ export function create(random: Random): Scene {
 
   /** Left edges of the columns and their width. */
   function columns(time: number) {
-    const width = mix(MAP.wide, MAP.narrow, phase(time, SURVIVAL - 1, SURVIVAL))
+    const width = mix(MAP.wide, MAP.narrow, phaseInOut(time, SURVIVAL - 1, SURVIVAL))
     const cell = (width - (RANK - 1) * MAP.gap) / SHOWN
     const x = shown.map((i) => {
       const late = (grouped[i] / SHOWN) * 0.9
       const before = typed[i] * cell + (look[i] ? (RANK - 1) * MAP.gap : 0)
-      return MAP.left + mix(before, grouped[i] * cell + group[i] * MAP.gap, phase(time, SORT + late, SORT + late + 1.2))
+      return MAP.left + mix(before, grouped[i] * cell + group[i] * MAP.gap, phaseInOut(time, SORT + late, SORT + late + 1.2))
     })
-    return { x, w: cell - Math.min(1, cell * 0.16) }
+    return { x, w: cell - Math.min(1, cell * 0.16), width }
   }
 
   function heatmap(time: number): string {
-    const { x, w } = columns(time)
+    const { x, w, width } = columns(time)
     const seen = shown.filter((i) => time >= 0.2 + (1.6 * typed[i]) / SHOWN)
     // The two layers of chemical tags join the protein amounts one after the other.
     const swept = LAYERS.map((_, l) => (l === 0 ? SHOWN : (time - TAGS - 0.2 - (l - 1) * 1.1) * SHOWN))
-    const settle = phase(time, SORT + 1.6, SORT + 2.8)
+    const settle = phaseInOut(time, SORT + 1.6, SORT + 2.8)
     const y = SIGNALS.map(({ layer }, s) => TOPS[layer] + SIGNAL.row * mix(mixed[s], sorted[s], settle))
     const f = clamp((time - FACTORIZE - 0.6) / (SORT - 1 - FACTORIZE)) * (member.length - 1)
     const k = Math.min(member.length - 2, Math.floor(f))
-    const started = phase(time, FACTORIZE, FACTORIZE + 0.5)
+    const started = phaseOut(time, FACTORIZE, FACTORIZE + 0.5)
 
     const part = (which: number[]) => {
       const cells = range(LEVELS).map(() => '')
@@ -224,21 +225,22 @@ export function create(random: Random): Scene {
       return paint(cells, COLOR.pink) + fade(started, paint(shares, COLOR.ink))
     }
     const looks = LOOK_COLOR.map((color, l) => area(seen.filter((i) => look[i] === l).map((i) => box(x[i], LOOK.top, w, LOOK.h)).join(''), color)).join('')
+    const sep = fade(started, line(`M${MAP.left} 198H${n1(MAP.left + width)}`, COLOR.faint, 0.9))
     // At the end the hypoxic group stands out. The types keep their colors.
-    const others = 1 - 0.5 * phase(time, SURVIVAL - 0.6, SURVIVAL)
-    if (others === 1) return looks + part(seen)
-    return looks + fade(others, part(seen.filter((i) => group[i] !== HYPOXIC))) + part(seen.filter((i) => group[i] === HYPOXIC))
+    const others = 1 - 0.5 * phaseOut(time, SURVIVAL - 0.6, SURVIVAL)
+    if (others === 1) return looks + sep + part(seen)
+    return looks + sep + fade(others, part(seen.filter((i) => group[i] !== HYPOXIC))) + part(seen.filter((i) => group[i] === HYPOXIC))
   }
 
   function names(time: number): string {
     const row = (g: number) => MEMBER.top + (g + 0.5) * MEMBER.row + 3.6
-    const byGroup = phase(time, NAMES, NAMES + 0.6)
+    const byGroup = phaseOut(time, NAMES, NAMES + 0.6)
     const focus = time >= SURVIVAL - 0.4
     return (
       LAYERS.map(({ name, rows }, l) =>
-        fade(l ? phase(time, TAGS + (l - 1) * 1.1, TAGS + (l - 1) * 1.1 + 0.4) : 1, label(MAP.left - 8, TOPS[l] + (rows * SIGNAL.row) / 2 + 4, name, { anchor: 'end' }))
+        fade(l ? phaseOut(time, TAGS + (l - 1) * 1.1, TAGS + (l - 1) * 1.1 + 0.4) : 1, label(MAP.left - 8, TOPS[l] + (rows * SIGNAL.row) / 2 + 4, name, { anchor: 'end', role: 'meta' }))
       ).join('') +
-      fade(phase(time, FACTORIZE, FACTORIZE + 0.5) * (1 - phase(time, NAMES - 0.4, NAMES)), label(MAP.left - 8, row(0), { en: 'Five patterns', ko: '다섯 패턴' }, { anchor: 'end' })) +
+      fade(phaseOut(time, FACTORIZE, FACTORIZE + 0.5) * (1 - phaseOut(time, NAMES - 0.4, NAMES)), label(MAP.left - 8, row(0), { en: 'Five patterns', ko: '다섯 패턴' }, { anchor: 'end', role: 'meta' })) +
       fade(
         byGroup,
         GROUPS.map((g, k) =>
@@ -250,13 +252,13 @@ export function create(random: Random): Scene {
 
   /** The two types: above their columns at first, below the heatmap once the columns are mixed. */
   function types(time: number): string {
-    const key = (at: number, l: number) => area(box(at, 285, 9, 9), LOOK_COLOR[l]) + label(at + 15, 294, LOOKS[l])
+    const key = (at: number, l: number) => area(box(at, 285, 9, 9), LOOK_COLOR[l]) + label(at + 15, 294, LOOKS[l], { role: 'meta' })
     return (
       fade(
-        1 - phase(time, SORT - 0.4, SORT),
-        label(MAP.left, LOOK.top - 9, LOOKS[0], { color: COLOR.ink }) +
-          label(MAP.left + MAP.wide, LOOK.top - 9, LOOKS[1], { anchor: 'end', color: COLOR.ink })
-      ) + fade(phase(time, SORT, SORT + 0.5), key(MAP.left, 0) + key(MAP.left + 140, 1))
+        1 - phaseOut(time, SORT - 0.4, SORT),
+        label(MAP.left, LOOK.top - 9, LOOKS[0], { color: COLOR.ink, role: 'head' }) +
+          label(MAP.left + MAP.wide, LOOK.top - 9, LOOKS[1], { anchor: 'end', color: COLOR.ink, role: 'head' })
+      ) + fade(phaseOut(time, SORT, SORT + 0.5), key(MAP.left, 0) + key(MAP.left + 140, 1))
     )
   }
 
@@ -266,11 +268,13 @@ export function create(random: Random): Scene {
     const until = YEARS * clamp((time - SURVIVAL - 0.5) / 2.4)
     const step = (curve: Point[]) =>
       `M${X(0)} ${Y(1)}` + curve.filter(([t]) => t > 0 && t <= until).map(([t, s]) => `H${n1(X(t))}V${n1(Y(s))}`).join('') + `H${n1(X(until))}`
-    const named = phase(time, SURVIVAL + 2.8, SURVIVAL + 3.3)
+    const named = phaseOut(time, SURVIVAL + 2.8, SURVIVAL + 3.3)
     return (
-      label(PLOT.left, PLOT.top - 16, { en: 'Patients alive', ko: '생존한 환자의 비율' }) +
+      `<rect x="${PLOT.left}" y="${PLOT.top}" width="${PLOT.right - PLOT.left}" height="${PLOT.bottom - PLOT.top}" rx="3" fill="${COLOR.faint}" fill-opacity="0.14"/>` +
+      line(`M${PLOT.left} ${n1(Y(0.5))}H${PLOT.right}`, COLOR.faint, 0.8, 'stroke-dasharray="2 4"') +
+      label(PLOT.left, PLOT.top - 16, { en: 'Patients alive', ko: '생존한 환자의 비율' }, { color: COLOR.ink, role: 'head' }) +
       line(`M${PLOT.left} ${PLOT.top}V${PLOT.bottom}H${PLOT.right}`, COLOR.dim) +
-      label(PLOT.right, PLOT.bottom + 18, { en: 'Time after surgery →', ko: '수술 후 시간 →' }, { anchor: 'end' }) +
+      label(PLOT.right, PLOT.bottom + 18, { en: 'Time after surgery →', ko: '수술 후 시간 →' }, { anchor: 'end', role: 'meta' }) +
       (until > 0 ? line(step(curves[0]), COLOR.soft, 2) + line(step(curves[1]), COLOR.pink, 2.2) : '') +
       fade(
         named,
@@ -282,7 +286,7 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => types(time) + names(time) + heatmap(time) + fade(phase(time, SURVIVAL, SURVIVAL + 0.5), curvesPlot(time)),
+    draw: (time) => types(time) + names(time) + heatmap(time) + fade(phaseOut(time, SURVIVAL, SURVIVAL + 0.5), curvesPlot(time)),
     caption(time) {
       if (time < READ) return { en: 'Lung tumors in the two types seen under a microscope', ko: '현미경으로 본 모양에 따라 두 종류로 나눈 폐 종양' }
       if (time < TAGS) return { en: 'One column is one tumor; vivid pink is a strong signal', ko: '세로줄 하나는 종양 하나, 선명한 분홍은 강한 신호' }

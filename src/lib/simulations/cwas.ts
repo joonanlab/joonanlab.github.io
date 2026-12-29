@@ -11,7 +11,8 @@
  * paper.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mix, n1, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, range, type Bilingual,
+  type Random, type Scene,
 } from './core'
 import { binomialP } from './noncoding'
 
@@ -184,8 +185,8 @@ export function create(random: Random): Scene {
       line(`M${n1(left)} ${DNA.y}H${n1(right)}`, COLOR.dim, 1.2) +
       area(EXONS.map((e) => span(e, DNA.y, 12)).join(''), COLOR.soft) +
       area(span(UTR, DNA.y, 6), COLOR.soft) +
-      label(left, 16, condition.up, { color: COLOR.ink }) +
-      label(right, 16, condition.down, { anchor: 'end' }) +
+      label(left, 16, condition.up, { color: COLOR.ink, role: 'head' }) +
+      label(right, 16, condition.down, { anchor: 'end', role: 'meta' }) +
       label(clamp(x((from + to) / 2), left + 100, right - 100), TRACK.base + 17, condition.place, { anchor: 'middle', color: COLOR.pink, extra: HALO })
 
     // Variants of the two sets of people, above and below the DNA.
@@ -221,30 +222,31 @@ export function create(random: Random): Scene {
     }
     return (
       out +
+      `<rect x="${n1(left)}" y="${PLOT.top}" width="${n1(right - left)}" height="${PLOT.bottom - PLOT.top}" rx="3" fill="${COLOR.faint}" fill-opacity="0.12"/>` +
       line(`M${n1(left)} ${PLOT.bottom}H${n1(right)}`, COLOR.dim) +
       line(`M${n1(zero)} ${PLOT.bottom}V${PLOT.top + 8}`, COLOR.faint) +
       line(`M${n1(left)} ${PLOT.top}H${n1(right)}`, COLOR.dim, 1, 'stroke-dasharray="2 4"') +
-      label(left, PLOT.top + 15, { en: 'Threshold', ko: '유의 기준' }, { color: COLOR.dim, extra: HALO }) +
+      label(left + 4, PLOT.top + 15, { en: 'Threshold', ko: '유의 기준' }, { color: COLOR.dim, extra: HALO, role: 'meta' }) +
       dots(groups[0], 1.6, COLOR.soft, 'opacity="0.4"') +
       dots(groups[1], 2.5, COLOR.soft, 'opacity="0.55"') +
       dots(groups[2], 2.3, COLOR.pink, 'opacity="0.9"') +
       dots(groups[3], 3.8, COLOR.pink) +
-      label(left, PLOT.bottom + 16, condition.left) +
-      label(right, PLOT.bottom + 16, condition.right, { anchor: 'end', color: COLOR.ink })
+      label(left, PLOT.bottom + 16, condition.left, { role: 'meta' }) +
+      label(right, PLOT.bottom + 16, condition.right, { anchor: 'end', color: COLOR.ink, role: 'meta' })
     )
   }
 
   return {
     seconds: END,
     draw(time) {
-      const move = phase(time, MOVE, MOVE + 1.2)
+      const move = phaseInOut(time, MOVE, MOVE + 1.2)
       const edges = LEFT.map((to, k) => mix(FULL[k], to, move))
-      const second = phase(time, MOVE + 0.9, MOVE + 1.5)
+      const second = phaseOut(time, MOVE + 0.9, MOVE + 1.5)
       return (
         panel(0, edges, clamp((time - FALL) / (FALLEN - FALL)), FALLEN - FALL) +
         fade(second, second > 0 ? panel(1, RIGHT, clamp((time - SECOND) / (SECOND_FALLEN - SECOND)), SECOND_FALLEN - SECOND) : '') +
-        fade(1 - phase(time, FALL, FALL + 0.7), label(mix(FULL[0], FULL[1], 0.585), 42, { en: 'Gene', ko: '유전자' }, { anchor: 'middle' })) +
-        label(240, 296, { en: 'One dot is one group of variants', ko: '점 하나가 변이 묶음 하나' }, { anchor: 'middle', color: COLOR.dim })
+        fade(1 - phaseOut(time, FALL, FALL + 0.7), label(mix(FULL[0], FULL[1], 0.585), 42, { en: 'Gene', ko: '유전자' }, { anchor: 'middle', role: 'meta' })) +
+        label(240, 296, { en: 'One dot is one group of variants', ko: '점 하나가 변이 묶음 하나' }, { anchor: 'middle', color: COLOR.dim, role: 'meta' })
       )
     },
     caption(time) {

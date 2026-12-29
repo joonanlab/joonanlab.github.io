@@ -11,7 +11,8 @@
  * child support and the reads of the parents do not.
  */
 import {
-  COLOR, HEIGHT, area, box, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, box, clamp, label, line, mix, n1, phase, phaseInOut, phaseOut, range, shuffle, type Bilingual,
+  type Random, type Scene,
 } from './core'
 import { dot, fit, sigmoid, type Row } from './logistic'
 
@@ -241,34 +242,34 @@ export function create(random: Random): Scene {
   const decided = (k: number) => CHECK + EACH * k + 0.3
 
   function shortReads(time: number): string {
-    const shown = 1 - phase(time, LONG_READS - 0.3, LONG_READS + 0.2)
+    const shown = 1 - phaseInOut(time, LONG_READS - 0.3, LONG_READS + 0.25)
     if (shown <= 0) return ''
     const fills = blank()
     order.forEach((i, k) => {
       const read = short[i]
       const start = 0.4 + 0.058 * k
       if (time < start) return
-      const rise = phase(time, start, start + 0.7)
+      const rise = phaseOut(time, start, start + 0.7)
       const home = LARGE.y + read.row * LARGE.row
       let from = mix(scatter[i].x, read.from, rise)
-      let y = mix(HEIGHT, home, rise)
+      let y = mix(266, home, rise)
       const slot = lost.indexOf(i)
       if (slot >= 0) {
         // Try another place that fits just as well, then leave the pile.
         const others = read.places.filter((p) => p !== read.from)
-        from = mix(from, others[Math.floor(scatter[i].hop * others.length)], phase(time, start + 0.8, start + 1.1))
-        const drop = phase(time, start + 1.25, start + 1.8)
+        from = mix(from, others[Math.floor(scatter[i].hop * others.length)], phaseInOut(time, start + 0.8, start + 1.1))
+        const drop = phaseInOut(time, start + 1.25, start + 1.8)
         from = mix(from, (slot % TRAY.perRow) * (SHORT + 1), drop)
         y = mix(y, TRAY.y + Math.floor(slot / TRAY.perRow) * TRAY.row, drop)
       }
       strip(read.letters, from, y, LARGE.h, fills, SHORT, 0.45)
     })
-    const named = phase(time, 3.9, 4.4)
+    const named = phaseOut(time, 3.9, 4.4)
     const rows = Math.ceil(lost.length / TRAY.perRow)
     return fade(
       shown,
       paint(fills) +
-        fade(named, label(LEFT, TRAY.y + rows * TRAY.row + 15, { en: 'Reads that fit more than one place', ko: '자리를 정하지 못한 조각' }))
+        fade(named, label(LEFT, TRAY.y + rows * TRAY.row + 15, { en: 'Reads that fit more than one place', ko: '자리를 정하지 못한 조각' }, { role: 'meta' }))
     )
   }
 
@@ -280,16 +281,16 @@ export function create(random: Random): Scene {
       const start = LONG_READS + 0.2 + 0.06 * k
       const shown = Math.round(link.letters.length * clamp((time - start) / 0.8))
       const at = ASSEMBLE + step * link.chain
-      const join = phase(time, at, at + 0.6)
-      const merge = phase(time, MERGE, MERGE + 0.7)
+      const join = phaseInOut(time, at, at + 0.6)
+      const merge = phaseInOut(time, MERGE, MERGE + 0.7)
       const line = joinedY(link.haplotype, link.chain)
       const y = mix(mix(looseY(link.row), line, join), contigY[link.haplotype], merge)
       strip(link.letters, mix(link.x + slack[link.row], link.from, join), y, mix(LOOSE.h, ASSEMBLY.h, merge), fills, shown, 0.45)
       // Outline the shared letters while the read is being joined.
-      const seen = phase(time, at + 0.4, at + 0.6) * (1 - phase(time, at + step + 0.4, at + step + 0.7))
+      const seen = phaseOut(time, at + 0.4, at + 0.6) * (1 - phaseOut(time, at + step + 0.4, at + step + 0.7))
       if (link.overlap && seen > 0) {
         const [from, to] = link.overlap
-        boxes += area(box(X(from) - 2, line - JOINED.row - 2, (to - from) * CELL + 3, JOINED.row + JOINED.h + 4), 'none', `stroke="${COLOR.ink}" stroke-width="1.2" opacity="${seen.toFixed(2)}"`)
+        boxes += area(box(X(from) - 2, line - JOINED.row - 2, (to - from) * CELL + 3, JOINED.row + JOINED.h + 4), 'none', `stroke="${COLOR.pink}" stroke-width="1.3" opacity="${seen.toFixed(2)}"`)
       }
     })
     return paint(fills) + boxes
@@ -361,38 +362,39 @@ export function create(random: Random): Scene {
     const used = 1 - phase(time, LONG_READS - 0.3, LONG_READS + 0.2) + phase(time, COMPARE + 0.2, COMPARE + 0.8)
     let out = fade(
       used,
-      paint(fills) +
-      line(`M${X(REPEAT.from)} 24v-4H${X(REPEAT.to) - 1}v4`, COLOR.soft, 1.1) +
-      label(middle, 14, { en: 'Repeated sequence', ko: '반복 구간' }, { anchor: 'middle' }) +
-      label(8, REFERENCE.y + 9, { en: 'Reference', ko: '표준 유전체' })
+      area(box(X(REPEAT.from), REFERENCE.y - 3, (REPEAT.to - REPEAT.from) * CELL, 224), COLOR.faint, 'fill-opacity="0.16"') +
+        paint(fills) +
+        line(`M${X(REPEAT.from)} 24v-4H${X(REPEAT.to) - 1}v4`, COLOR.soft, 1.1) +
+        label(middle, 14, { en: 'Repeated sequence', ko: '반복 구간' }, { anchor: 'middle', role: 'meta' }) +
+        label(8, REFERENCE.y + 9, { en: 'Reference', ko: '표준 유전체' }, { role: 'meta' })
     )
-    const early = phase(time, 0.2, 0.6) * (1 - phase(time, MERGE, MERGE + 0.5))
+    const early = phaseOut(time, 0.2, 0.6) * (1 - phaseOut(time, MERGE, MERGE + 0.5))
     out += fade(
       early,
-      label(8, 118, { en: "Child's", ko: '자녀의' }, { color: COLOR.ink }) + label(8, 134, { en: 'DNA reads', ko: 'DNA 조각' }, { color: COLOR.ink })
+      label(8, 118, { en: "Child's", ko: '자녀의' }, { color: COLOR.ink, role: 'head' }) + label(8, 134, { en: 'DNA reads', ko: 'DNA 조각' }, { color: COLOR.ink, role: 'head' })
     )
     out += fade(
-      phase(time, MERGE + 0.5, MERGE + 0.9),
-      label(8, mix(JOINED.middle, ASSEMBLY.y[0] + 13, phase(time, COMPARE, COMPARE + 0.7)), { en: 'Assembled', ko: '조립한 유전체' }, { color: COLOR.ink })
+      phaseOut(time, MERGE + 0.5, MERGE + 0.9),
+      label(8, mix(JOINED.middle, ASSEMBLY.y[0] + 13, phaseInOut(time, COMPARE, COMPARE + 0.7)), { en: 'Assembled', ko: '조립한 유전체' }, { color: COLOR.ink, role: 'head' })
     )
     out += fade(
-      phase(time, ASSEMBLE + 0.4, ASSEMBLE + 0.9) * (1 - phase(time, MERGE, MERGE + 0.4)),
-      area(box(LEFT, 281, 14, 8), 'none', `stroke="${COLOR.ink}" stroke-width="1.2"`) + label(LEFT + 21, 290, { en: 'Overlap', ko: '겹치는 부분' })
+      phaseOut(time, ASSEMBLE + 0.4, ASSEMBLE + 0.9) * (1 - phaseOut(time, MERGE, MERGE + 0.4)),
+      area(box(LEFT, 281, 14, 8), 'none', `stroke="${COLOR.pink}" stroke-width="1.3"`) + label(LEFT + 21, 290, { en: 'Overlap', ko: '겹치는 부분' }, { color: COLOR.pink, role: 'meta' })
     )
     PEOPLE.forEach((name, person) => {
       const y = SMALL.y[person] + (DEPTH * SMALL.row) / 2 + 4
-      out += fade(phase(time, FAMILY + 0.25 * person, FAMILY + 0.25 * person + 0.5), label(8, y, name, { color: COLOR.ink }))
+      out += fade(phaseOut(time, FAMILY + 0.25 * person, FAMILY + 0.25 * person + 0.5), label(8, y, name, { color: COLOR.ink, role: 'head' }))
     })
     out += fade(
-      phase(time, FAMILY + 0.8, FAMILY + 1.3),
-      area(box(LEFT, 262, CELL * 0.88, 8), COLOR.ink) + label(LEFT + 13, 271, { en: 'Differs from the reference', ko: '표준 유전체와 다른 글자' })
+      phaseOut(time, FAMILY + 0.8, FAMILY + 1.3),
+      area(box(LEFT, 262, CELL * 0.88, 8), COLOR.ink) + label(LEFT + 13, 271, { en: 'Differs from the reference', ko: '표준 유전체와 다른 글자' }, { role: 'meta' })
     )
     out += fade(
-      phase(time, decided(0), decided(0) + 0.4),
+      phaseOut(time, decided(0), decided(0) + 0.4),
       area(`M${LEFT + 3} 281l3.8 6.6h-7.6z`, COLOR.pink) +
-        label(LEFT + 13, 289, { en: 'New variant in the child', ko: '자녀에게만 있는 새 변이' }) +
+        label(LEFT + 13, 289, { en: 'New variant in the child', ko: '자녀에게만 있는 새 변이' }, { role: 'meta' }) +
         line('M294 281.4l5.2 5.2m0 -5.2l-5.2 5.2', COLOR.dim, 1.4) +
-        label(306, 289, { en: 'Candidate ruled out', ko: '제외한 후보' })
+        label(306, 289, { en: 'Candidate ruled out', ko: '제외한 후보' }, { role: 'meta' })
     )
     return out
   }

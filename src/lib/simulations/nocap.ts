@@ -8,10 +8,13 @@
  * groups that hold most of them carry the names of clusters C9 and C10 of the paper.
  */
 import {
-  COLOR, HALO, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random,
-  type Scene,
+  COLOR, HALO, area, box, clamp, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
+  shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 import { dot, fit, sigmoid, type Row } from './logistic'
+import { MOTIF_AI_VIRTUAL_CELL, MOTIF_ORGANOID_3D } from './motifs/organoid'
+
+const DEFS = MOTIF_ORGANOID_3D + MOTIF_AI_VIRTUAL_CELL
 
 const GENES = 44
 const COLUMNS = 32
@@ -164,24 +167,28 @@ export function create(random: Random): Scene {
   }
 
   function ball(time: number): string {
-    const shown = 1 - phase(time, AUTISM - 0.7, AUTISM)
+    const shown = 1 - phaseInOut(time, AUTISM - 0.7, AUTISM)
     if (shown <= 0) return ''
-    const virtual = phase(time, LEARN - 0.2, LEARN + 0.4)
+    const virtual = phaseInOut(time, LEARN - 0.3, LEARN + 0.5)
     const now = current(time)
     let out = ''
-    for (const c of cells) {
-      const reached = now ? clamp((now.spread * 1.3 * BALL.r - c.radius) / 12 + (now.spread >= 1 ? 1 : 0)) : 0
-      const light = now ? mix(0.16, 0.16 + 0.84 * (now.row[c.column] / (LEVELS - 1)), reached) : 0.16
-      const at = `cx="${n1(c.x)}" cy="${n1(c.y)}"`
-      if (virtual < 1) out += `<circle ${at} r="5.2" fill="${COLOR.ink}" fill-opacity="${(light * (1 - virtual)).toFixed(2)}"/>`
-      if (virtual > 0)
-        out +=
-          `<circle ${at} r="4.6" fill="none" stroke="${COLOR.soft}" stroke-opacity="${(0.7 * virtual).toFixed(2)}" stroke-width="0.8"/>` +
-          `<circle ${at} r="2.9" fill="${COLOR.ink}" fill-opacity="${(light * virtual).toFixed(2)}"/>`
+    if (virtual < 1) {
+      out += placeMotif('m-organoid-3d', BALL.x, BALL.y, 0.145, { opacity: 0.34 * (1 - virtual) })
+      for (const c of cells) {
+        const reached = now ? clamp((now.spread * 1.3 * BALL.r - c.radius) / 12 + (now.spread >= 1 ? 1 : 0)) : 0
+        const light = now ? mix(0.18, 0.18 + 0.82 * (now.row[c.column] / (LEVELS - 1)), reached) : 0.18
+        out += `<circle cx="${n1(c.x)}" cy="${n1(c.y)}" r="4.1" fill="${COLOR.ink}" fill-opacity="${(light * (1 - virtual)).toFixed(2)}"/>`
+      }
+    }
+    if (virtual > 0) {
+      const pulse = now ? mean(now.row) / (LEVELS - 1) : 0.4
+      out +=
+        `<circle cx="${n1(BALL.x + 20)}" cy="${n1(BALL.y)}" r="${n1(28 + 10 * pulse)}" fill="${COLOR.pink}" fill-opacity="${(0.12 * virtual * (0.5 + pulse)).toFixed(2)}"/>` +
+        placeMotif('m-ai-virtual-cell', BALL.x, BALL.y, 0.78, { color: COLOR.pink, opacity: 0.94 * virtual })
     }
     const mid = { anchor: 'middle' as const, extra: HALO }
     out += label(BALL.x, 180, virtual < 0.5 ? { en: 'Brain organoid', ko: '뇌 오가노이드' } : { en: 'AI virtual cell', ko: 'AI 가상세포' }, {
-      ...mid, color: COLOR.ink,
+      ...mid, color: COLOR.ink, role: 'head',
     })
     if (now) {
       const letter = 'ABC'[now.gene]
@@ -195,22 +202,25 @@ export function create(random: Random): Scene {
   }
 
   function lesson(time: number): string {
-    const shown = phase(time, LEARN + 0.3, LEARN + 0.8) * (1 - phase(time, PREDICT - 0.1, PREDICT + 0.3))
+    const shown = phaseOut(time, LEARN + 0.3, LEARN + 0.8) * (1 - phaseOut(time, PREDICT - 0.1, PREDICT + 0.3))
     if (shown <= 0) return ''
     const fills = blank()
     strip(rows[measured[0]], STRIP.x, STRIP.measured, STRIP.w, STRIP.h, fills)
     strip(learned(time), STRIP.x, STRIP.predicted, STRIP.w, STRIP.h, fills)
+    const frame = (top: number) =>
+      `<rect x="${STRIP.x - 1}" y="${top - 1}" width="${STRIP.w + 2}" height="${STRIP.h + 2}" rx="1.5" fill="none" stroke="${COLOR.faint}" stroke-width="0.8"/>`
     return (
       `<g opacity="${shown.toFixed(2)}">` +
+      frame(STRIP.measured) + frame(STRIP.predicted) +
       paint(fills, COLOR.ink) +
-      label(STRIP.x, STRIP.measured - 5, { en: 'Measured response', ko: '측정한 반응' }) +
-      label(STRIP.x, STRIP.predicted - 5, { en: 'AI prediction', ko: 'AI의 예측' }) +
+      label(STRIP.x, STRIP.measured - 5, { en: 'Measured response', ko: '측정한 반응' }, { role: 'meta' }) +
+      label(STRIP.x, STRIP.predicted - 5, { en: 'AI prediction', ko: 'AI의 예측' }, { role: 'meta' }) +
       '</g>'
     )
   }
 
   function table(time: number): string {
-    const focus = phase(time, AUTISM + 0.9, AUTISM + 1.7)
+    const focus = phaseInOut(time, AUTISM + 0.9, AUTISM + 1.7)
     const near = blank()
     const far = blank()
     const marked = blank()
@@ -219,8 +229,8 @@ export function create(random: Random): Scene {
     for (const i of inOrder) {
       const place = members.findIndex((list) => list.includes(i))
       const start = GROUP + 0.3 + 0.012 * (after[i] - TABLE.top) / TABLE.row
-      const top = mix(before[i], after[i], phase(time, start, start + 1.6))
-      const s = phase(time, leaves[i], leaves[i] + FLIGHT)
+      const top = mix(before[i], after[i], phaseInOut(time, start, start + 1.5))
+      const s = phaseOut(time, leaves[i], leaves[i] + FLIGHT)
       if (s < 1) slots += box(TABLE.left, before[i] + 0.4, TABLE_WIDTH - 1, TABLE.row - 0.8)
       if (time < leaves[i]) continue
       const w = mix(60, TABLE_WIDTH, s)
@@ -239,27 +249,27 @@ export function create(random: Random): Scene {
   }
 
   function notes(time: number): string {
-    let out = label(TABLE.left, 20, { en: 'Change in gene activity (bright: large)', ko: '유전자 활동의 변화 (밝을수록 큼)' })
-    out += label(TABLE.left, 284, { en: 'Each row: cells with one gene altered', ko: '가로 한 줄: 유전자 하나를 바꾼 세포' })
-    const measuring = phase(time, 1.4, 1.9)
+    let out = label(TABLE.left, 20, { en: 'Change in gene activity (bright: large)', ko: '유전자 활동의 변화 (밝을수록 큼)' }, { role: 'meta' })
+    out += label(TABLE.left, 284, { en: 'Each row: cells with one gene altered', ko: '가로 한 줄: 유전자 하나를 바꾼 세포' }, { role: 'meta' })
+    const measuring = phaseOut(time, 1.4, 1.9)
     if (measuring > 0) {
       const text = time < LEARN ? { en: 'Measured gene', ko: '측정한 유전자' } : { en: 'Gene used in training', ko: '학습에 쓴 유전자' }
-      out += `<g opacity="${measuring.toFixed(2)}">${line('M20 280h.01', COLOR.soft, 4)}${label(30, 284, text)}</g>`
+      out += `<g opacity="${measuring.toFixed(2)}">${line('M20 280h.01', COLOR.soft, 4)}${label(30, 284, text, { role: 'meta' })}</g>`
     }
 
     const dotX = TABLE.left - 7
     known.forEach((i, k) => {
-      const s = phase(time, AUTISM + 0.08 * k, AUTISM + 0.08 * k + 0.4)
+      const s = phaseOut(time, AUTISM + 0.08 * k, AUTISM + 0.08 * k + 0.4)
       if (s > 0) out += `<circle cx="${dotX}" cy="${n1(after[i] + TABLE.row / 2)}" r="${n1(2.3 * s)}" fill="${COLOR.pink}"/>`
     })
     candidates.forEach((i, k) => {
-      const s = phase(time, AUTISM + 2.1 + 0.12 * k, AUTISM + 2.5 + 0.12 * k)
+      const s = phaseOut(time, AUTISM + 2.1 + 0.12 * k, AUTISM + 2.5 + 0.12 * k)
       if (s > 0)
         out += `<circle cx="${dotX}" cy="${n1(after[i] + TABLE.row / 2)}" r="${n1(2 * s)}" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.1"/>`
     })
-    const first = phase(time, AUTISM, AUTISM + 0.5)
-    const groups = phase(time, AUTISM + 0.9, AUTISM + 1.6)
-    const next = phase(time, AUTISM + 2, AUTISM + 2.6)
+    const first = phaseOut(time, AUTISM, AUTISM + 0.5)
+    const groups = phaseInOut(time, AUTISM + 0.9, AUTISM + 1.6)
+    const next = phaseOut(time, AUTISM + 2, AUTISM + 2.6)
     const x = TABLE.left - 17
     if (groups > 0) {
       const marks = spans.slice(0, 2).map(([a, b]) => `M${x + 4} ${n1(a)}h-4V${n1(b - 0.6)}h4`).join('')
@@ -287,7 +297,9 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => table(time) + ball(time) + lesson(time) + notes(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + table(time) + ball(time) + lesson(time) + notes(time),
     caption(time) {
       if (time < LEARN)
         return { en: 'Organoids with one neurodevelopmental gene altered at a time', ko: '자폐 등 신경발달 관련 유전자를 하나씩 바꾼 뇌 오가노이드의 반응' }

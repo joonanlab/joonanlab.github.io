@@ -12,9 +12,12 @@
  * above it, as the paper found more genes with the second definition.
  */
 import {
-  COLOR, HALO, arrow, clamp, dots, label, line, mix, n1, normal, phase, range, type Bilingual, type Random,
-  type Scene,
+  COLOR, HALO, arrow, clamp, dots, label, line, mix, n1, normal, phaseInOut, phaseOut, placeMotif, range,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_PERSON_BUST } from './motifs/common'
+
+const DEFS = MOTIF_PERSON_BUST
 
 const FAMILIES = 16
 const POPULATION = 50
@@ -85,27 +88,25 @@ export function create(random: Random): Scene {
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-  const person = (x: number, at: number, color: string, filled: boolean) => {
-    const style = `fill="${filled ? color : COLOR.bg}" stroke="${color}" stroke-width="1.5"`
-    return (
-      `<path d="M${n1(x - 8)} ${n1(at + FEET)}v-3a8 8 0 0 1 16 0v3z" ${style} stroke-linejoin="round"/>` +
-      `<circle cx="${n1(x)}" cy="${n1(at - 5.5)}" r="5" ${style}/>`
-    )
-  }
+  const person = (x: number, at: number, color: string, filled: boolean) =>
+    placeMotif('m-person-bust', x, at + 0.5, 0.088, { color, opacity: filled ? 1 : 0.72 })
 
   /** The scale on the left, with the names of the two lines. */
   function scale(time: number): string {
-    const within = phase(time, ALIGN, ALIGN + 0.6)
-    const severe = phase(time, LINE, LINE + 0.6)
+    const within = phaseOut(time, ALIGN, ALIGN + 0.6)
+    const oldOp = Math.max(0, 1 - within * 2.3)
+    const newOp = Math.max(0, (within - 0.45) * 1.9)
+    const severe = phaseOut(time, LINE, LINE + 0.6)
     const name = (at: number, first: Bilingual, second: Bilingual, color: string = COLOR.soft) =>
-      label(PLOT.axis - 8, at - 3, first, { anchor: 'end', color }) + label(PLOT.axis - 8, at + 13, second, { anchor: 'end', color })
+      label(PLOT.axis - 8, at - 3, first, { anchor: 'end', color, role: 'meta' }) + label(PLOT.axis - 8, at + 11, second, { anchor: 'end', color, role: 'meta' })
     return (
+      `<rect x="${PLOT.axis}" y="${PLOT.top - 4}" width="${PLOT.right - PLOT.axis + 8}" height="${PLOT.bottom - PLOT.top + 8}" rx="4" fill="${COLOR.faint}" fill-opacity="0.1"/>` +
       line(arrow([PLOT.axis, PLOT.bottom + 4], [PLOT.axis, 26], 5), COLOR.dim, 1.1) +
-      fade(1 - within, label(8, 16, { en: 'Autism symptom score', ko: '자폐 증상 점수' }, { color: COLOR.ink })) +
-      fade(within, label(8, 16, { en: 'Distance from the parents', ko: '부모와의 차이' }, { color: COLOR.ink })) +
+      fade(oldOp, label(8, 16, { en: 'Autism symptom score', ko: '자폐 증상 점수' }, { color: COLOR.ink, role: 'head' })) +
+      fade(newOp, label(8, 16, { en: 'Distance from the parents', ko: '부모와의 차이' }, { color: COLOR.ink, role: 'head' })) +
       line(`M${PLOT.axis} ${n1(y(POPULATION))}H${PLOT.right + 8}`, COLOR.dim, 1, 'stroke-dasharray="3 4"') +
-      fade(1 - within, name(y(POPULATION), { en: 'Population', ko: '일반 인구의' }, { en: 'average', ko: '평균' })) +
-      fade(within, name(y(POPULATION), { en: 'Average of', ko: '부모의' }, { en: 'the parents', ko: '평균' }, COLOR.ink)) +
+      fade(oldOp, name(y(POPULATION), { en: 'Population', ko: '일반 인구의' }, { en: 'average', ko: '평균' })) +
+      fade(newOp, name(y(POPULATION), { en: 'Average of', ko: '부모의' }, { en: 'the parents', ko: '평균' }, COLOR.ink)) +
       fade(
         severe,
         line(`M${PLOT.axis} ${n1(y(SEVERE))}H${n1(mix(PLOT.axis, PLOT.right + 8, severe))}`, COLOR.ink, 1.1) +
@@ -118,34 +119,34 @@ export function create(random: Random): Scene {
   function pair(time: number): string {
     const top = y(families[PLACES[0]].child)
     let out = ''
-    const joined = phase(time, SAME, SAME + 0.8)
+    const joined = phaseOut(time, SAME, SAME + 0.8)
     const [a, b] = PAIR.map((x) => x + 30)
     if (joined > 0) out += line(`M${a + 14} ${n1(top)}H${n1(mix(a + 14, b - 14, joined))}`, COLOR.pink, 1.2, 'stroke-dasharray="2 4"')
-    out += fade(phase(time, SAME + 0.5, SAME + 1), label((a + b) / 2, top - 9, { en: 'Same score', ko: '같은 점수' }, { anchor: 'middle', color: COLOR.pink, extra: HALO }))
+    out += fade(phaseOut(time, SAME + 0.5, SAME + 1), label((a + b) / 2, top - 11, { en: 'Same score', ko: '같은 점수' }, { anchor: 'middle', color: COLOR.pink, extra: HALO }))
     out += fade(
-      phase(time, 0.2, 0.7),
+      phaseOut(time, 0.2, 0.7),
       label((a + b) / 2, top - 36, { en: 'Autistic children with a new variant', ko: '새로운 유전변이가 있는 자폐인 자녀' }, { anchor: 'middle', color: COLOR.ink })
     )
     PLACES.forEach((place, k) => {
       const f = families[place]
       const x = PAIR[k]
       const base = y(f.middle)
-      out += fade(phase(time, 0.1, 0.6), person(x + 30, top, COLOR.pink, true))
-      const seen = phase(time, PARENTS + 0.5 * k, PARENTS + 0.6 + 0.5 * k)
+      out += fade(phaseOut(time, 0.1, 0.6), person(x + 30, top, COLOR.pink, true))
+      const seen = phaseOut(time, PARENTS + 0.5 * k, PARENTS + 0.6 + 0.5 * k)
       out += fade(
         seen,
         line(`M${x - 48} ${n1(base)}H${x + 38}`, COLOR.soft, 1.2) +
           person(x - 34, y(f.parents[0]), COLOR.soft, false) +
           person(x - 8, y(f.parents[1]), COLOR.soft, false) +
-          label(x - 21, base + 41, { en: 'Parents', ko: '부모' }, { anchor: 'middle', extra: HALO })
+          label(x - 21, base + 41, { en: 'Parents', ko: '부모' }, { anchor: 'middle', extra: HALO, role: 'meta' })
       )
-      const reach = phase(time, DISTANCE + 0.9 * k, DISTANCE + 0.9 + 0.9 * k)
+      const reach = phaseOut(time, DISTANCE + 0.9 * k, DISTANCE + 0.9 + 0.9 * k)
       if (reach > 0.05) out += line(arrow([x + 30, base], [x + 30, mix(base, top + FEET + 4, reach)], 6), COLOR.ink, 1.8)
       const middle = (base + top + FEET) / 2
       const large = f.child - f.middle > families[PLACES[1 - k]].child - families[PLACES[1 - k]].middle
       const style = { color: COLOR.ink, extra: HALO }
       out += fade(
-        phase(time, DISTANCE + 0.7 + 0.9 * k, DISTANCE + 1.2 + 0.9 * k),
+        phaseOut(time, DISTANCE + 0.7 + 0.9 * k, DISTANCE + 1.2 + 0.9 * k),
         label(x + 40, middle - 2, large ? { en: 'Large', ko: '큰' } : { en: 'Small', ko: '작은' }, style) +
           label(x + 40, middle + 14, { en: 'distance', ko: '차이' }, style)
       )
@@ -163,17 +164,17 @@ export function create(random: Random): Scene {
     const judged = time >= LINE + 0.6
     families.forEach((f, i) => {
       const place = PLACES.indexOf(i)
-      const grown = place >= 0 ? 1 : phase(time, enters[i], enters[i] + 0.5)
+      const grown = place >= 0 ? 1 : phaseOut(time, enters[i], enters[i] + 0.5)
       if (grown <= 0) return
-      const x = place >= 0 ? mix(PAIR[place] + 30, column(i), phase(time, MANY, MANY + 1)) : column(i)
-      const shift = (POPULATION - f.middle) * phase(time, moves[i], moves[i] + 1.3)
+      const x = place >= 0 ? mix(PAIR[place] + 30, column(i), phaseInOut(time, MANY, MANY + 1)) : column(i)
+      const shift = (POPULATION - f.middle) * phaseInOut(time, moves[i], moves[i] + 1.3)
       const base = y(f.middle + shift)
       const top = y(mix(f.middle, f.child, grown) + shift)
       links += `M${n1(x)} ${n1(base)}V${n1(top)}`
       parents += `M${n1(x - 6)} ${n1(base)}h12`
       ;(!judged || f.child + shift >= SEVERE ? above : below).push([x, top])
       if (risen.includes(i)) {
-        const r = 8 * phase(time, RESULT + 0.08 * risen.indexOf(i), RESULT + 0.5 + 0.08 * risen.indexOf(i))
+        const r = 8 * phaseOut(time, RESULT + 0.08 * risen.indexOf(i), RESULT + 0.5 + 0.08 * risen.indexOf(i))
         if (r > 0) rings += `<circle cx="${n1(x)}" cy="${n1(top)}" r="${n1(r)}" fill="none" stroke="${COLOR.ink}" stroke-width="1.5"/>`
       }
     })
@@ -187,35 +188,42 @@ export function create(random: Random): Scene {
   }
 
   function key(time: number): string {
-    const ringed = phase(time, RESULT, RESULT + 0.5)
+    const ringed = phaseOut(time, RESULT, RESULT + 0.5)
     return (
       line('M124 274h12', COLOR.soft, 2.4) +
-      label(143, 278.5, { en: "Average of a child's parents", ko: '한 가족의 부모 평균' }) +
+      label(143, 278.5, { en: "Average of a child's parents", ko: '한 가족의 부모 평균' }, { role: 'meta' }) +
       dots([[130, 291]], 4.6, COLOR.pink) +
-      label(143, 295.5, { en: 'Autistic child with a new variant', ko: '새로운 유전변이가 있는 자폐인 자녀' }) +
+      label(143, 295.5, { en: 'Autistic child with a new variant', ko: '새로운 유전변이가 있는 자폐인 자녀' }, { role: 'meta' }) +
       fade(
         ringed,
         `<circle cx="338" cy="274" r="6" fill="none" stroke="${COLOR.ink}" stroke-width="1.5"/>` +
-          label(350, 278.5, { en: 'Newly above the line', ko: '기준을 새로 넘은 자녀' }, { color: COLOR.ink })
+          label(350, 278.5, { en: 'Newly above the line', ko: '기준을 새로 넘은 자녀' }, { color: COLOR.ink, role: 'meta' })
       )
     )
   }
 
   return {
     seconds: END,
-    draw(time) {
-      const change = phase(time, MANY, MANY + 0.6)
-      return scale(time) + fade(1 - change, pair(time)) + fade(change, columns(time)) + fade(phase(time, MANY + 0.6, MANY + 1.1), key(time))
+    defs: DEFS,
+    draw(time, includeDefs = true) {
+      const change = phaseOut(time, MANY, MANY + 0.6)
+      return (
+        (includeDefs ? `<defs>${DEFS}</defs>` : '') +
+        scale(time) +
+        fade(1 - change, pair(time)) +
+        fade(change, columns(time)) +
+        fade(phaseOut(time, MANY + 0.6, MANY + 1.1), key(time))
+      )
     },
     caption(time) {
       if (time < PARENTS) return { en: 'Two autistic children with the same symptom score', ko: '증상 점수가 같은 두 자폐인 자녀' }
       if (time < MANY) return { en: 'The same score at different distances from the parents', ko: '점수는 같지만 부모와의 차이는 다른 두 자녀' }
       if (time < ALIGN)
-        return { en: `Children of ${FAMILIES} simulated families, judged by their own scores`, ko: `모의 가족 ${FAMILIES}가구에서 자녀의 점수만으로 나눈 결과` }
+        return { en: `${FAMILIES} simulated families, judged by each child's score alone`, ko: `모의 가족 ${FAMILIES}가구에서 자녀의 점수만으로 나눈 결과` }
       if (time < RESULT)
         return { en: 'Families moved until their parents stand at the same height', ko: '부모의 평균이 같은 높이에 오도록 옮긴 가족들' }
       return {
-        en: `${risen.length} children newly above the line when compared with their parents`,
+        en: `${risen.length} children newly above the threshold relative to parents`,
         ko: `부모와 비교했을 때 기준을 새로 넘은 자녀 ${risen.length}명`,
       }
     },

@@ -15,7 +15,8 @@
  * Only 5 of the 30 modules are shown. The links are synthetic, and no dot stands for a named gene.
  */
 import {
-  COLOR, HALO, box, clamp, dots, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, box, clamp, dots, label, line, mix, n1, phaseInOut, phaseOut, range, shuffle, type Bilingual,
+  type Random, type Scene,
 } from './core'
 
 type Spot = [number, number]
@@ -250,31 +251,33 @@ export function create(random: Random): Scene {
 
   function separate(time: number): string {
     if (time >= MERGE + 2) return ''
-    const m = phase(time, MERGE, MERGE + 1.8)
+    const m = phaseInOut(time, MERGE, MERGE + 1.8)
     const scale = mix(SMALL, 1, m)
     const at = (d: number) => (i: number): Spot => [
       mix(CORNERS[d][0], MIDDLE[0], m) + (place[i][0] - MIDDLE[0]) * scale,
       mix(CORNERS[d][1], MIDDLE[1], m) + (place[i][1] - MIDDLE[1]) * scale,
     ]
-    const linked = phase(time, NET + 0.5, NET + 1.6)
+    const linked = phaseOut(time, NET + 0.5, NET + 1.6)
     const size = mix(3.6, 5, m)
+    const headerOp = 1 - phaseOut(time, MERGE - 0.1, MERGE + 0.4)
     return (
+      fade(headerOp * 0.55, line('M240 6V294M8 152H472', COLOR.faint, 0.9)) +
       fade(linked, line(own.map(({ list }, d) => strokes(list, at(d))).join(''), COLOR.dim, mix(0.7, 0.9, m))) +
-      fade(phase(time, NET, NET + 0.8), dots(own.flatMap(({ others }, d) => others.map(at(d))), mix(1.5, 2.3, m), COLOR.soft)) +
-      LAYERS.map((d) => own[d].members.map((i, k) => shape(d, at(d)(i), size, COLOR.ink, phase(time, 0.5 + 0.3 * d + 0.08 * k, 0.8 + 0.3 * d + 0.08 * k))).join('')).join('') +
+      fade(phaseOut(time, NET, NET + 0.8), dots(own.flatMap(({ others }, d) => others.map(at(d))), mix(1.5, 2.3, m), COLOR.soft)) +
+      LAYERS.map((d) => own[d].members.map((i, k) => shape(d, at(d)(i), size, COLOR.ink, phaseOut(time, 0.5 + 0.3 * d + 0.08 * k, 0.8 + 0.3 * d + 0.08 * k))).join('')).join('') +
       fade(
-        1 - phase(time, MERGE - 0.1, MERGE + 0.4),
+        headerOp,
         NAMES.map((name, d) => {
           const x = d % 2 ? 254 : 12
           const y = d < 2 ? 15 : 167
-          const shared = phase(time, 2.6, 3.1)
+          const shared = phaseOut(time, 2.6, 3.1)
           return (
             shape(d, [x + 5, y - 4], 4.6, COLOR.ink) +
-            label(x + 17, y, name, { color: COLOR.ink }) +
-            label(x + 68, y, GENES[d][0], { color: shared > 0.5 ? COLOR.pink : COLOR.soft }) +
-            label(x + 120, y, `${GENES[d][1]}, …`) +
-            label(x, y + 17, FULL[d]) +
-            (d === 1 ? label(x, y + 33, REST) : '')
+            label(x + 17, y, name, { color: COLOR.ink, role: 'head' }) +
+            label(x + 68, y, GENES[d][0], { color: shared > 0.5 ? COLOR.pink : COLOR.soft, role: 'meta' }) +
+            label(x + 120, y, `${GENES[d][1]}, …`, { role: 'meta' }) +
+            label(x, y + 17, FULL[d], { role: 'meta' }) +
+            (d === 1 ? label(x, y + 32, REST, { role: 'meta' }) : '')
           )
         }).join('')
       )
@@ -283,11 +286,11 @@ export function create(random: Random): Scene {
 
   function together(time: number): string {
     if (time < MERGE + 2) return ''
-    const apart = phase(time, TEST, TEST + 1.2) - phase(time, BACK, BACK + 1.2)
+    const apart = phaseInOut(time, TEST, TEST + 1.2) - phaseInOut(time, BACK, BACK + 1.2)
     const at = (i: number): Spot => (i < candidates ? [mix(place[i][0], left[i][0], apart), mix(place[i][1], left[i][1], apart)] : place[i])
-    const grouped = phase(time, GROUP, GROUP + 0.8)
-    const pink = phase(time, SHARED, SHARED + 0.6)
-    const lead = (g: number) => phase(time, MIXES + 0.6 * (g - 1), MIXES + 0.6 * g)
+    const grouped = phaseOut(time, GROUP, GROUP + 0.8)
+    const pink = phaseOut(time, SHARED, SHARED + 0.6)
+    const lead = (g: number) => phaseOut(time, MIXES + 0.6 * (g - 1), MIXES + 0.6 * g)
     const within = ([a, b]: Link) => proteins[a].group === 0 && proteins[b].group === 0
     const color = (i: number, d: number) => {
       const { group } = proteins[i]
@@ -308,57 +311,59 @@ export function create(random: Random): Scene {
       LAYERS.map((d) => own[d].members.map((i) => shape(d, at(i), 5, color(i, d))).join('')).join('') +
       fade(
         pink,
-        label(240, 64, GROUPS[0].name, { anchor: 'middle', color: COLOR.pink, extra: HALO }) +
-          label(240, 81, { en: 'genes from all four', ko: '네 목록의 유전자' }, { anchor: 'middle', color: COLOR.pink, extra: HALO })
+        label(240, 64, GROUPS[0].name, { anchor: 'middle', color: COLOR.pink, extra: HALO, role: 'head' }) +
+          label(240, 81, { en: 'genes from all four', ko: '네 목록의 유전자' }, { anchor: 'middle', color: COLOR.pink, extra: HALO, role: 'meta' })
       ) +
       GROUPS.slice(1).map(({ name }, d) => {
         const [x, anchor] = d % 2 ? [472, 'end' as const] : [8, 'start' as const]
         const y = d < 2 ? 39 : 256
         const most = { en: `${NAMES[d]}: largest share`, ko: `${NAMES[d]}의 비중이 가장 큼` }
-        return fade(lead(d + 1), label(x, y, name, { anchor, color: COLOR.ink, extra: HALO }) + label(x, y + 16, most, { anchor, extra: HALO }))
+        return fade(lead(d + 1), label(x, y, name, { anchor, color: COLOR.ink, extra: HALO }) + label(x, y + 16, most, { anchor, extra: HALO, role: 'meta' }))
       }).join('')
     )
   }
 
   function comparison(time: number): string {
-    const seen = phase(time, TEST + 0.6, TEST + 1.2) * (1 - phase(time, BACK - 0.1, BACK + 0.4))
+    const seen = phaseOut(time, TEST + 0.6, TEST + 1.2) * (1 - phaseOut(time, BACK - 0.1, BACK + 0.4))
     if (seen <= 0) return ''
-    const linked = phase(time, RANDOM + 1, RANDOM + 1.8)
-    const count = phase(time, RANDOM + 1.8, RANDOM + 2.8)
+    const linked = phaseOut(time, RANDOM + 1, RANDOM + 1.8)
+    const count = phaseOut(time, RANDOM + 1.8, RANDOM + 2.8)
     const most = Math.max(inside.length, chance.length)
     const bars = [inside, chance].map((list, side) => {
       const x = PANEL.x[side]
       const name = { en: 'Links', ko: '연결 수' }
-      return label(x, 276, name) + line(`M${x + 54} 272h${n1(150 * count * (list.length / most) + 0.1)}`, side ? COLOR.soft : COLOR.pink, 7)
+      return label(x, 276, name, { role: 'meta' }) + line(`M${x + 54} 272h${n1(150 * count * (list.length / most) + 0.1)}`, side ? COLOR.soft : COLOR.pink, 7)
     })
     return fade(
       seen,
-      label(PANEL.x[0], 48, { en: 'Proteins of candidate genes', ko: '후보 유전자의 단백질' }, { color: COLOR.ink }) +
+      `<rect x="${PANEL.x[0]}" y="${PANEL.y}" width="${PANEL.w}" height="${PANEL.h}" rx="5" fill="${COLOR.faint}" fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"/>` +
+        `<rect x="${PANEL.x[1]}" y="${PANEL.y}" width="${PANEL.w}" height="${PANEL.h}" rx="5" fill="${COLOR.faint}" fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"/>` +
+        label(PANEL.x[0], 48, { en: 'Proteins of candidate genes', ko: '후보 유전자의 단백질' }, { color: COLOR.ink, role: 'head' }) +
         fade(
-          phase(time, RANDOM, RANDOM + 0.6),
-          label(PANEL.x[1], 48, { en: 'Same number at random', ko: '같은 수를 무작위로 고름' }, { color: COLOR.ink }) +
+          phaseOut(time, RANDOM, RANDOM + 0.6),
+          label(PANEL.x[1], 48, { en: 'Same number at random', ko: '같은 수를 무작위로 고름' }, { color: COLOR.ink, role: 'head' }) +
             fade(linked, line(strokes(chance, (i) => right[i]), COLOR.dim, 0.9)) +
             dots(right, 3.8, COLOR.soft)
         ) +
-        fade(phase(time, RANDOM + 1.6, RANDOM + 2), bars.join(''))
+        fade(phaseOut(time, RANDOM + 1.6, RANDOM + 2), bars.join(''))
     )
   }
 
   /** What the shapes, dots and lines are. */
   function key(time: number): string {
-    const names = phase(time, MERGE + 0.4, MERGE + 1)
-    const plain = names * (1 - phase(time, TEST, TEST + 0.5)) + phase(time, BACK + 0.6, BACK + 1.2)
+    const names = phaseOut(time, MERGE + 0.4, MERGE + 1)
+    const plain = names * (1 - phaseOut(time, TEST, TEST + 0.5)) + phaseOut(time, BACK + 0.6, BACK + 1.2)
     return (
       fade(
         names,
-        label(8, 15, { en: 'Linked to', ko: '관련 진단' }) +
-          NAMES.map((name, d) => shape(d, [98 + 98 * d, 11], 4.6, COLOR.ink) + label(110 + 98 * d, 15, name, { color: COLOR.ink })).join('')
+        label(8, 15, { en: 'Linked to', ko: '관련 진단' }, { role: 'meta' }) +
+          NAMES.map((name, d) => shape(d, [98 + 98 * d, 11], 4.6, COLOR.ink) + label(110 + 98 * d, 15, name, { color: COLOR.ink, role: 'meta' })).join('')
       ) +
       fade(
         plain,
-        dots([[13, 290]], 2.3, COLOR.soft) + label(22, 294, { en: 'Other protein', ko: '그 밖의 단백질' }) +
-          line('M138 290h22', COLOR.soft, 1.2) + label(167, 294, { en: 'They interact', ko: '서로 상호작용' }) +
-          shape(3, [286, 290], 5, COLOR.ink) + shape(0, [286, 290], 5, COLOR.ink) + label(299, 294, { en: 'Gene on two lists', ko: '두 목록에 있는 유전자' })
+        dots([[13, 290]], 2.3, COLOR.soft) + label(22, 294, { en: 'Other protein', ko: '그 밖의 단백질' }, { role: 'meta' }) +
+          line('M138 290h22', COLOR.soft, 1.2) + label(167, 294, { en: 'They interact', ko: '서로 상호작용' }, { role: 'meta' }) +
+          shape(3, [286, 290], 5, COLOR.ink) + shape(0, [286, 290], 5, COLOR.ink) + label(299, 294, { en: 'Gene on two lists', ko: '두 목록에 있는 유전자' }, { role: 'meta' })
       )
     )
   }
@@ -367,13 +372,13 @@ export function create(random: Random): Scene {
     seconds: END,
     draw: (time) => separate(time) + together(time) + comparison(time) + key(time),
     caption(time) {
-      if (time < NET) return { en: 'Lists of candidate genes for four conditions; some genes overlap', ko: '네 진단의 후보 유전자 목록, 두 목록에 함께 있는 유전자도 있음' }
+      if (time < NET) return { en: 'Candidate gene lists for four conditions; some genes overlap', ko: '네 진단의 후보 유전자 목록, 두 목록에 함께 있는 유전자도 있음' }
       if (time < MERGE) return { en: 'Lines join proteins that interact: one network for each list', ko: '상호작용하는 단백질을 선으로 이은 목록별 연결망' }
       if (time < TEST) return { en: 'Laid over each other, the four networks become one', ko: '네 연결망을 겹쳐 얻은 하나의 연결망' }
       if (time < BACK) return { en: 'More links than among proteins picked at random', ko: '무작위로 고른 단백질보다 더 많은 연결' }
       if (time < SHARED) return { en: 'Inside it, groups of proteins that are closely linked', ko: '연결망 안에서 서로 촘촘히 이어진 단백질 무리' }
       if (time < MIXES) return { en: 'Signals between nerve cells: a group with genes from all four', ko: '신경세포 사이의 신호를 맡은 무리, 네 목록의 유전자가 모두 있음' }
-      return { en: 'One network: the synapse group holds all four, other mixes differ', ko: '하나의 연결망, 시냅스 무리에는 네 목록이 모두 있고 다른 무리는 비중이 다름' }
+      return { en: 'One network: synapse group holds all four, other mixes differ', ko: '하나의 연결망, 시냅스 무리에는 네 목록이 모두 있고 다른 무리는 비중이 다름' }
     },
   }
 }

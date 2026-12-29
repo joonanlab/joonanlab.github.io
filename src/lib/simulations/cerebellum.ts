@@ -15,8 +15,13 @@
  * as in the violin plot of Fig. 5d. The outline of the section and the map of cells are sketches.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
+  shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_MOUSE_SIDE } from './motifs/common'
+import { MOTIF_CEREBELLUM_DORSAL, MOTIF_FEAR_CHAMBER } from './motifs/brain'
+
+const DEFS = MOTIF_FEAR_CHAMBER + MOTIF_MOUSE_SIDE + MOTIF_CEREBELLUM_DORSAL
 
 type Point = [number, number]
 type Region = 'molecular' | 'granular' | 'white' | 'dcn' | 'medulla'
@@ -221,19 +226,26 @@ export function create(random: Random): Scene {
         }
       return out
     })
-    const taken = phase(time, TAKE - 0.6, TAKE - 0.2)
+    const taken = phaseOut(time, TAKE - 0.6, TAKE - 0.2)
     return (
-      ROW.map((y, g) => fade(g === 1 ? phase(time, RECALL - 0.6, RECALL - 0.2) : taken, section(g, TAKEN[g], y - 12, 0.22, 0, 0, 1))).join('') +
-      label(202, 24, { en: 'Day 1', ko: '첫째 날' }, { anchor: 'middle' }) +
-      label(390, 24, { en: 'Day 2', ko: '다음 날' }, { anchor: 'middle' }) +
+      ROW.map((y, g) =>
+        fade(
+          g === 1 ? phaseOut(time, RECALL - 0.6, RECALL - 0.2) : taken,
+          placeMotif('m-cerebellum-dorsal', TAKEN[g], y, 0.145)
+        )
+      ).join('') +
+      label(202, 24, { en: 'Day 1', ko: '첫째 날' }, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
+      label(390, 24, { en: 'Day 2', ko: '다음 날' }, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
       line('M334 34V226', COLOR.dim, 1, 'stroke-dasharray="2 4"') +
       rows.join('') +
-      tone(66, 262, DAY.block, 1) +
-      label(92, 266, { en: 'Tone (30 s)', ko: '소리 30초' }) +
+      placeMotif('m-fear-chamber', 34, 263, 0.17, { opacity: 0.85 }) +
+      placeMotif('m-mouse-side', 34, 273, 0.025) +
+      tone(68, 262, DAY.block, 1) +
+      label(93, 266, { en: 'Tone (30 s)', ko: '소리 30초' }, { role: 'meta' }) +
       stimulus(186, 262) +
-      label(196, 266, { en: 'Foot stimulus (2 s)', ko: '발에 주는 전기 자극 2초' }) +
-      section(0, 356, 250, 0.22, 0, 0, 1) +
-      label(376, 266, { en: 'Brain studied', ko: '뇌 관찰' })
+      label(196, 266, { en: 'Foot stimulus (2 s)', ko: '발에 주는 전기 자극 2초' }, { role: 'meta' }) +
+      placeMotif('m-cerebellum-dorsal', 356, 262, 0.135) +
+      label(378, 266, { en: 'Brain studied', ko: '뇌 관찰' }, { role: 'meta' })
     )
   }
 
@@ -279,7 +291,7 @@ export function create(random: Random): Scene {
     COLUMN.forEach((x, g) => {
       const scale = mix(0.9, 1, move)
       out += fade(move, section(g, x, SECTION_TOP + 55 * (1 - scale), scale, gene, glow, plain))
-      out += fade(shown, label(x, 24, CONDITIONS[g], { anchor: 'middle', color: COLOR.ink }))
+      out += fade(shown, label(x, 24, CONDITIONS[g], { anchor: 'middle', color: COLOR.ink, role: 'head' }))
       out += fade(phase(time, SECTION + 0.9, SECTION + 1.3), outline(x, SECTION_TOP))
       GENES.forEach(({ name }, k) => {
         const at = k ? NPAS4 : FOS
@@ -313,8 +325,8 @@ export function create(random: Random): Scene {
       out +
       fade(
         shown,
-        label(10, 286, { en: 'One dot is one measuring spot', ko: '점 하나가 측정 지점 하나' }) +
-          label(470, 286, { en: 'One mouse per condition', ko: '조건마다 마우스 한 마리' }, { anchor: 'end' })
+        label(10, 286, { en: 'One dot is one measuring spot', ko: '점 하나가 측정 지점 하나' }, { role: 'meta' }) +
+          label(470, 286, { en: 'One mouse per condition', ko: '조건마다 마우스 한 마리' }, { anchor: 'end', role: 'meta' })
       )
     )
   }
@@ -332,7 +344,7 @@ export function create(random: Random): Scene {
   function comparison(time: number): string {
     const [floor, unit] = [204, 50]
     return (
-      label(240, 22, { en: 'Fos in the DCN, checked in more mice', ko: '더 많은 마우스에서 확인한 DCN의 Fos' }, { anchor: 'middle', color: COLOR.ink }) +
+      label(240, 22, { en: 'Fos in the DCN, checked in more mice', ko: '더 많은 마우스에서 확인한 DCN의 Fos' }, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
       CONTROLS.map((panel, p) => {
         const left = p ? 254 : 14
         const xs = range(4).map((i) => left + 82 + 38 * i)
@@ -352,8 +364,8 @@ export function create(random: Random): Scene {
             }).join('')
         )
       }).join('') +
-      label(10, 286, { en: 'One small dot is one mouse', ko: '작은 점 하나가 마우스 한 마리' }) +
-      label(470, 286, { en: 'Dashed line: home cage', ko: '점선: 대조군 평균' }, { anchor: 'end' })
+      label(10, 286, { en: 'One small dot is one mouse', ko: '작은 점 하나가 마우스 한 마리' }, { role: 'meta' }) +
+      label(470, 286, { en: 'Dashed line: home cage', ko: '점선: 대조군 평균' }, { anchor: 'end', role: 'meta' })
     )
   }
 
@@ -410,7 +422,7 @@ export function create(random: Random): Scene {
     )
     return fade(
       appear,
-      label(10, 24, { en: 'Cells of the DCN', ko: 'DCN의 세포' }, { color: COLOR.ink }) + out + label(10, 286, { en: 'One dot is one cell', ko: '점 하나가 세포 하나' })
+      label(10, 24, { en: 'Cells of the DCN', ko: 'DCN의 세포' }, { color: COLOR.ink, role: 'head' }) + out + label(10, 286, { en: 'One dot is one cell', ko: '점 하나가 세포 하나' }, { role: 'meta' })
     )
   }
 
@@ -452,17 +464,21 @@ export function create(random: Random): Scene {
     )
   }
 
-  function draw(time: number): string {
-    let out = time < TAKE + 0.7 ? fade(1 - phase(time, TAKE + 0.2, TAKE + 0.6), protocol(time)) : ''
-    if (time < CHECK) out += fade(1 - phase(time, CHECK - 0.4, CHECK), sections(time))
-    else if (time < NUCLEI) out += fade(phase(time, CHECK, CHECK + 0.4) * (1 - phase(time, NUCLEI - 0.4, NUCLEI)), comparison(time))
-    else if (time < GRM) out += fade(1 - phase(time, GRM - 0.4, GRM), nuclei(time))
-    else out += fade(phase(time, GRM, GRM + 0.4), grm5(time))
+  function draw(time: number, includeDefs = true): string {
+    let out = includeDefs ? `<defs>${DEFS}</defs>` : ''
+    if (time < TAKE + 0.7) out += fade(1 - phaseInOut(time, TAKE + 0.2, TAKE + 0.65), protocol(time))
+    if (time < CHECK + 0.3) out += fade(1 - phaseInOut(time, CHECK - 0.4, CHECK + 0.2), sections(time))
+    if (time >= CHECK - 0.25 && time < NUCLEI + 0.3)
+      out += fade(phaseInOut(time, CHECK - 0.2, CHECK + 0.35) * (1 - phaseInOut(time, NUCLEI - 0.4, NUCLEI + 0.2)), comparison(time))
+    if (time >= NUCLEI - 0.25 && time < GRM + 0.3)
+      out += fade(phaseInOut(time, NUCLEI - 0.2, NUCLEI + 0.45) * (1 - phaseInOut(time, GRM - 0.4, GRM + 0.2)), nuclei(time))
+    if (time >= GRM - 0.25) out += fade(phaseInOut(time, GRM - 0.2, GRM + 0.35), grm5(time))
     return out
   }
 
   return {
     seconds: END,
+    defs: DEFS,
     draw,
     caption(time) {
       if (time < RECALL) return { en: 'Mice learn a tone paired with a brief stimulus', ko: '소리와 짧은 자극의 짝을 배우는 마우스' }

@@ -20,8 +20,13 @@
  * The letters of the animals are made up, and every family is simulated.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, dots, easeOutBack, label, line, mean, mix, n1, phase, phaseInOut, phaseOut,
+  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_CHICKEN, MOTIF_MOUSE_SIDE, MOTIF_PERSON_BUST, MOTIF_PRIMATE } from './motifs/common'
+import { MOTIF_TF_DIMER } from './motifs/cells'
+
+const DEFS = MOTIF_PERSON_BUST + MOTIF_PRIMATE + MOTIF_MOUSE_SIDE + MOTIF_CHICKEN + MOTIF_TF_DIMER
 
 /** Groups of variants: their number, how many have an excess, and its size. */
 const PARTS: Array<{ groups: number; excess: number[]; name: Bilingual }> = [
@@ -61,7 +66,7 @@ const PARENT = { left: 96, step: 15.4, y: [170, 198, 226], n: 24, at: 9 }
 const MAP = { y: 62, promoter: [150, 318], gene: [318, 436] }
 const COLUMNS = { left: 23, step: 18.4, gap: 16, base: 122, dot: 4.9, points: 226 }
 const TEST = { zero: 262, right: 462, y: [82, 134, 190, 238] }
-const ANIMAL = { left: 82, step: 17.2, y: [118, 146, 174, 202], n: 22, same: [7, 15], at: 10 }
+const ANIMAL = { left: 96, step: 16.8, y: [122, 152, 182, 212], n: 22, same: [7, 15], at: 10 }
 const PLOT = { left: 14, right: 388, base: 154, unit: 108, top: 34, floor: 182 }
 const BANDS = [198, 218]
 const DNA = 250
@@ -82,7 +87,8 @@ const END = 34.6
 
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-const during = (time: number, from: number, to: number) => (from ? phase(time, from, from + 0.5) : 1) * (1 - phase(time, to - 0.4, to))
+const during = (time: number, from: number, to: number) =>
+  (from ? phaseInOut(time, from - 0.25, from + 0.35) : 1) * (1 - phaseInOut(time, to - 0.45, to + 0.15))
 
 /** Number of rare events in one child (Knuth). */
 function poisson(rate: number, random: Random): number {
@@ -204,7 +210,7 @@ export function create(random: Random): Scene {
   }))
 
   const person = (px: number, y: number, color: string) =>
-    `<g fill="${color}"><circle cx="${n1(px)}" cy="${n1(y - 5)}" r="3.8"/><path d="M${n1(px - 7.5)} ${n1(y + 7)}a7.500 6.500 0 0 1 15 0z"/></g>`
+    placeMotif('m-person-bust', px, y, 0.08, { color })
   const base = (px: number, y: number, text: string, color: string) =>
     label(px, y, text, { anchor: 'middle', color, extra: 'style="font-size:15px"' })
   /** The bent arrow that marks where a gene starts. */
@@ -215,20 +221,22 @@ export function create(random: Random): Scene {
     if (seen <= 0) return ''
     const at = PARENT.left + (PARENT.at + 0.5) * PARENT.step
     const from = MAP.promoter[0] + 74
-    const zoom = phase(time, 0.5, 1.1)
-    const flip = phase(time, CHANGE, CHANGE + 0.5)
+    const zoom = phaseOut(time, 0.5, 1.1)
+    const flip = phaseOut(time, CHANGE, CHANGE + 0.5)
+    const oldOp = Math.max(0, 1 - flip * 2.2)
+    const newOp = Math.max(0, (flip - 0.45) * 1.9)
     const names: Bilingual[] = [{ en: 'Mother', ko: '어머니' }, { en: 'Father', ko: '아버지' }, { en: 'Child', ko: '자녀' }]
     const right = PARENT.left + PARENT.n * PARENT.step
     const letters = names
       .map((name, k) => {
         const y = PARENT.y[k]
         return (
-          label(14, y, name, { color: COLOR.ink }) +
+          label(14, y, name, { color: COLOR.ink, role: 'head' }) +
           inherited
             .map((b, i) => {
               const px = PARENT.left + (i + 0.5) * PARENT.step
               if (k < 2 || i !== PARENT.at) return base(px, y, b, i === PARENT.at ? COLOR.ink : COLOR.soft)
-              return fade(1 - flip, base(px, y, b, COLOR.ink)) + fade(flip, area(box(px - 7.5, y - 14, 15, 19), COLOR.pink, 'fill-opacity="0.25"') + base(px, y, changed, COLOR.pink))
+              return fade(oldOp, base(px, y, b, COLOR.ink)) + fade(newOp, area(box(px - 7.5, y - 14, 15, 19), COLOR.pink, 'fill-opacity="0.25"') + base(px, y, changed, COLOR.pink))
             })
             .join('')
         )
@@ -240,8 +248,8 @@ export function create(random: Random): Scene {
         area(box(MAP.promoter[0], MAP.y - 7, MAP.promoter[1] - MAP.promoter[0], 14), COLOR.pink, 'fill-opacity="0.45"') +
         area(box(MAP.gene[0], MAP.y - 7, MAP.gene[1] - MAP.gene[0], 14), COLOR.soft) +
         start(MAP.gene[0], MAP.y - 8) +
-        label((MAP.promoter[0] + MAP.promoter[1]) / 2, MAP.y - 17, { en: 'Promoter', ko: '프로모터' }, { anchor: 'middle', color: COLOR.pink }) +
-        label((MAP.gene[0] + MAP.gene[1]) / 2 + 8, MAP.y - 17, { en: 'Gene', ko: '유전자' }, { anchor: 'middle', color: COLOR.ink }) +
+        label((MAP.promoter[0] + MAP.promoter[1]) / 2, MAP.y - 17, { en: 'Promoter', ko: '프로모터' }, { anchor: 'middle', color: COLOR.pink, role: 'head' }) +
+        label((MAP.gene[0] + MAP.gene[1]) / 2 + 8, MAP.y - 17, { en: 'Gene', ko: '유전자' }, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
         fade(
           zoom,
           area(`M${from - 3} ${MAP.y + 8}h6L${n1(right)} ${PARENT.y[0] - 22}H${PARENT.left}z`, COLOR.ink, 'fill-opacity="0.07"') +
@@ -336,43 +344,54 @@ export function create(random: Random): Scene {
   function species(time: number): string {
     const seen = during(time, ANIMALS, CURVE)
     if (seen <= 0) return ''
-    const names: Bilingual[] = [{ en: 'Human', ko: '사람' }, { en: 'Mouse', ko: '생쥐' }, { en: 'Dog', ko: '개' }, { en: 'Chicken', ko: '닭' }]
+    const entries: Array<{ name: Bilingual; id: string; scale: number; dy: number }> = [
+      { name: { en: 'Human', ko: '사람' }, id: 'm-person-bust', scale: 0.082, dy: -4 },
+      { name: { en: 'Primate', ko: '영장류' }, id: 'm-primate', scale: 0.09, dy: -4 },
+      { name: { en: 'Mouse', ko: '생쥐' }, id: 'm-mouse-side', scale: 0.024, dy: -4 },
+      { name: { en: 'Chicken', ko: '닭' }, id: 'm-chicken', scale: 0.098, dy: -5 },
+    ]
     const px = (i: number) => ANIMAL.left + (i + 0.5) * ANIMAL.step
-    const marked = phase(time, ANIMALS + 0.8, ANIMALS + 1.3)
-    const bind = phase(time, BIND, BIND + 0.6)
-    const hit = phase(time, BIND + 1, BIND + 1.4)
+    const marked = phaseOut(time, ANIMALS + 0.8, ANIMALS + 1.3)
+    const rawBind = clamp((time - BIND) / 0.65)
+    const bind = phaseOut(time, BIND, BIND + 0.65)
+    const snap = rawBind > 0 ? easeOutBack(rawBind, 0.9) : 0
+    const hit = phaseOut(time, BIND + 1, BIND + 1.4)
+    const oldOp = Math.max(0, 1 - hit * 2.2)
+    const newOp = Math.max(0, (hit - 0.45) * 1.9)
     const [a, b] = [px(ANIMAL.same[0]) - ANIMAL.step / 2, px(ANIMAL.same[1]) - ANIMAL.step / 2]
     const mid = (a + b) / 2
     return fade(
       seen,
-      fade(marked, area(box(a, ANIMAL.y[0] - 18, b - a, ANIMAL.y[3] - ANIMAL.y[0] + 26), COLOR.ink, 'fill-opacity="0.13"')) +
+      fade(marked, area(box(a, ANIMAL.y[0] - 18, b - a, ANIMAL.y[3] - ANIMAL.y[0] + 28), COLOR.ink, 'fill-opacity="0.13"')) +
         animals
           .map((row, k) => {
             const y = ANIMAL.y[k]
+            const e = entries[k]
             return (
-              label(14, y, names[k], { color: COLOR.ink }) +
+              placeMotif(e.id, 22, y + e.dy, e.scale, { color: k === 0 ? COLOR.ink : COLOR.soft }) +
+              label(38, y, e.name, { color: COLOR.ink }) +
               row
                 .map((text, i) => {
                   const color = conserved(i) ? COLOR.ink : text === human[i] ? COLOR.soft : COLOR.dim
                   if (k || i !== ANIMAL.at) return base(px(i), y, text, color)
-                  return fade(1 - hit, base(px(i), y, text, color)) + fade(hit, area(box(px(i) - 8, y - 14, 16, 19), COLOR.pink, 'fill-opacity="0.35"') + base(px(i), y, broken, COLOR.pink))
+                  return fade(oldOp, base(px(i), y, text, color)) + fade(newOp, area(box(px(i) - 8, y - 14, 16, 19), COLOR.pink, 'fill-opacity="0.35"') + base(px(i), y, broken, COLOR.pink))
                 })
                 .join('')
             )
           })
           .join('') +
-        fade(marked, label(mid, ANIMAL.y[3] + 32, { en: 'Conserved site: the same in all these animals', ko: '보존된 자리: 여러 동물에서 글자가 같은 곳' }, { anchor: 'middle', color: COLOR.ink })) +
+        fade(marked, label(mid, ANIMAL.y[3] + 34, { en: 'Conserved site: the same in all these animals', ko: '보존된 자리: 여러 동물에서 글자가 같은 곳' }, { anchor: 'middle', color: COLOR.ink })) +
         fade(
           bind,
-          `<ellipse cx="${n1(mid)}" cy="${n1(mix(48, 78, bind))}" rx="${n1((b - a) / 2 + 5)}" ry="17" fill="${COLOR.dim}"/>` +
-            label(mid, mix(52, 82, bind), { en: 'Transcription factor', ko: '전사인자' }, { anchor: 'middle', color: COLOR.ink }) +
-            label(mid, 44, { en: 'A protein that attaches here to control the gene', ko: '이 자리에 붙어 유전자를 조절하는 단백질' }, { anchor: 'middle' })
+          placeMotif('m-tf-dimer', mid, mix(46, 76, snap), 0.28, { color: COLOR.pink }) +
+            label(mid + 30, mix(50, 80, snap), { en: 'Transcription factor', ko: '전사인자' }, { color: COLOR.ink, role: 'head' }) +
+            label(mid, 26, { en: 'A protein that attaches here to control the gene', ko: '이 자리에 붙어 유전자를 조절하는 단백질' }, { anchor: 'middle', role: 'meta' })
         )
     )
   }
 
   function promoter(time: number): string {
-    const seen = phase(time, CURVE, CURVE + 0.5)
+    const seen = phaseInOut(time, CURVE - 0.25, CURVE + 0.35)
     if (seen <= 0) return ''
     const starts = [CURVE + 0.5, SITES, BOUND]
     const colors = [COLOR.soft, COLOR.ink, COLOR.pink]
@@ -435,7 +454,9 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => family3(time) + learn(time) + test(time) + species(time) + promoter(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + family3(time) + learn(time) + test(time) + species(time) + promoter(time),
     caption(time) {
       if (time < LEARN) return { en: 'Promoter: the DNA just before a gene, where its reading starts', ko: '프로모터: 유전자 바로 앞에서 유전자 읽기를 시작하게 하는 DNA' }
       if (time < CHILD) return { en: 'First families: points for groups that differ', ko: '첫 번째 가족들: 차이가 나는 변이 묶음에 점수 주기' }

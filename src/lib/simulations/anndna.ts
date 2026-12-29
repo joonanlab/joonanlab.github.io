@@ -17,7 +17,8 @@
  * drawn again until the picture shows this order.
  */
 import {
-  COLOR, arrow, area, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, arrow, area, box, clamp, label, line, mix, n1, normal, phase, phaseInOut, phaseOut, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
 import { dot, fit, sigmoid, type Row } from './logistic'
 
@@ -192,14 +193,16 @@ export function create(random: Random): Scene {
     piece.letters.forEach((l, i) => {
       if (i >= typed) return
       const k = piece === test.piece ? test.all.indexOf(i) : -1
-      const turn = k < 0 ? 0 : phase(time, CHANGE + 0.07 * k, CHANGE + 0.07 * k + 0.4)
+      const turn = k < 0 ? 0 : phaseOut(time, CHANGE + 0.07 * k, CHANGE + 0.07 * k + 0.4)
       const lit = piece.kinds[i] === NONE ? COLOR.soft : marked > 0.5 ? COLOR.ink : COLOR.soft
-      if (turn < 1) out += fade(1 - turn, label(X(i), LETTER_Y, LETTERS[l], { anchor: 'middle', color: lit, extra: SMALL }))
-      if (turn > 0) {
-        const told = test.effect.includes(i) ? phase(time, ANSWER, ANSWER + 0.5) : 0
+      const oldOp = Math.max(0, 1 - turn * 2.2)
+      const newOp = Math.max(0, (turn - 0.45) * 1.9)
+      if (oldOp > 0) out += fade(oldOp, label(X(i), LETTER_Y, LETTERS[l], { anchor: 'middle', color: lit, extra: SMALL }))
+      if (newOp > 0) {
+        const told = test.effect.includes(i) ? phaseOut(time, ANSWER, ANSWER + 0.5) : 0
         const tile = box(X(i) - 5.2, LETTER_Y - 11.7, 10.4, 15)
         out += fade(
-          turn,
+          newOp,
           area(tile, COLOR.bg, `stroke="${COLOR.ink}" stroke-width="1"`) +
             fade(told, area(tile, COLOR.pink, `stroke="${COLOR.pink}" stroke-width="1"`)) +
             label(X(i), LETTER_Y, LETTERS[test.swap[k]], { anchor: 'middle', color: told > 0.5 ? COLOR.bg : COLOR.ink, extra: SMALL })
@@ -234,7 +237,8 @@ export function create(random: Random): Scene {
       else plain += bar
     })
     let out =
-      label(LEFT - 5, y, titles[m], { color: COLOR.ink }) +
+      `<rect x="${LEFT - 5}" y="${y + 4}" width="${X(LENGTH) - LEFT}" height="${LANE.base - 3}" rx="2" fill="${COLOR.faint}" fill-opacity="0.12"/>` +
+      label(LEFT - 5, y, titles[m], { color: COLOR.ink, role: 'head' }) +
       area(plain, COLOR.soft, `opacity="${mix(1, 0.4, tested).toFixed(2)}"`) +
       area(changed, tested > 0 ? COLOR.ink : COLOR.soft) +
       line(`M${LEFT - 5} ${base + 0.5}H${X(LENGTH) - 5}`, COLOR.dim)
@@ -273,11 +277,11 @@ export function create(random: Random): Scene {
 
   function legend(time: number): string {
     const y = 292
-    const told = phase(time, ANSWER, ANSWER + 0.5)
-    const key = (x: number, look: string, text: Bilingual) => `<circle cx="${x}" cy="${y - 4}" r="3.2" ${look}/>` + label(x + 9, y, text)
+    const told = phaseOut(time, ANSWER, ANSWER + 0.5)
+    const key = (x: number, look: string, text: Bilingual) => `<circle cx="${x}" cy="${y - 4}" r="3.2" ${look}/>` + label(x + 9, y, text, { role: 'meta' })
     return (
-      fade(phase(time, LEARN[0], LEARN[0] + 0.5), label(LEFT - 5, y, { en: 'Tall bar: seen as a working part', ko: '높은 막대: AI가 기능 부위로 본 글자' })) +
-      fade(phase(time, PICK, PICK + 0.4) * (1 - phase(time, ANSWER - 0.4, ANSWER)), key(346, `fill="${COLOR.ink}"`, { en: 'AI pick', ko: 'AI의 선택' })) +
+      fade(phaseOut(time, LEARN[0], LEARN[0] + 0.5), label(LEFT - 5, y, { en: 'Tall bar: seen as a working part', ko: '높은 막대: AI가 기능 부위로 본 글자' }, { role: 'meta' })) +
+      fade(phaseOut(time, PICK, PICK + 0.4) * (1 - phaseOut(time, ANSWER - 0.4, ANSWER)), key(346, `fill="${COLOR.ink}"`, { en: 'AI pick', ko: 'AI의 선택' })) +
       fade(told, key(346, `fill="${COLOR.pink}"`, { en: 'Right', ko: '맞음' }) + key(406, `fill="none" stroke="${COLOR.soft}" stroke-width="1.1"`, { en: 'Wrong', ko: '틀림' }))
     )
   }
@@ -285,16 +289,16 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     draw(time) {
-      const old = 1 - phase(time, NEW, NEW + 0.5)
-      const fresh = phase(time, NEW + 0.5, NEW + 1)
-      const told = phase(time, ANSWER, ANSWER + 0.5)
+      const old = 1 - phaseInOut(time, NEW, NEW + 0.55)
+      const fresh = phaseInOut(time, NEW + 0.3, NEW + 0.9)
+      const told = phaseOut(time, ANSWER, ANSWER + 0.5)
       return (
-        `<g transform="translate(0 ${n1(88 * (1 - phase(time, LEARN[0] - 1, LEARN[0] - 0.3)))})">` +
-        fade(old, strand(shown, time, time * 26, phase(time, MARKS, MARKS + 0.8)) + label(LEFT - 5, 17, { en: 'DNA letters', ko: 'DNA 글자' })) +
+        `<g transform="translate(0 ${n1(88 * (1 - phaseInOut(time, LEARN[0] - 1, LEARN[0] - 0.3)))})">` +
+        fade(old, strand(shown, time, time * 26, phaseOut(time, MARKS, MARKS + 0.8)) + label(LEFT - 5, 17, { en: 'DNA letters', ko: 'DNA 글자' }, { role: 'meta' })) +
         '</g>' +
         fade(fresh, strand(test.piece, time, LENGTH, 1)) +
-        fade(fresh, label(LEFT - 5, 17, { en: 'New DNA, changed letters boxed', ko: '새로운 DNA, 네모는 바뀐 글자' })) +
-        fade(told, area(box(346, 7.5, 10, 11), COLOR.pink) + label(361, 17, { en: 'Has an effect', ko: '영향이 있는 변화' }, { color: COLOR.pink })) +
+        fade(fresh, label(LEFT - 5, 17, { en: 'New DNA, changed letters boxed', ko: '새로운 DNA, 네모는 바뀐 글자' }, { role: 'meta' })) +
+        fade(told, area(box(346, 7.5, 10, 11), COLOR.pink) + label(361, 17, { en: 'Has an effect', ko: '영향이 있는 변화' }, { color: COLOR.pink, role: 'meta' })) +
         range(3).map((m) => lane(m, time)).join('') +
         lesson(time) +
         legend(time)

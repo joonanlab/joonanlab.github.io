@@ -9,8 +9,8 @@
  * the suppressor pair in Fig. 4e.
  */
 import {
-  COLOR, HALO, arrow, clamp, dots, label, line, mean, mix, n1, normal, phase, range, type Bilingual, type Random,
-  type Scene,
+  COLOR, HALO, arrow, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range,
+  type Bilingual, type Random, type Scene,
 } from './core'
 
 type Point = [number, number]
@@ -152,41 +152,42 @@ export function create(random: Random): Scene {
   }
 
   const name = (x: number, y: number, first: Bilingual, second?: Bilingual, color: string = COLOR.ink) =>
-    label(x, y, first, { anchor: 'middle', color, extra: HALO }) +
+    label(x, y, first, { anchor: 'middle', color, extra: HALO, role: second ? 'label' : 'head' }) +
     (second ? label(x, y + 16, second, { anchor: 'middle', color, extra: HALO }) : '')
 
   function draw(time: number): string {
     const now = current(time)
-    const quiet = 1 - 0.55 * phase(time, PAIR, PAIR + 0.6)
-    let out = arrows(time)
-    out += dots(control, 2.6, COLOR.dim, `opacity="${phase(time, 0.1, 0.8).toFixed(2)}"`)
-    out += fade(phase(time, MEASURED_A, MEASURED_A + 0.8) * quiet, dots(measuredA, 2.6, COLOR.ink, 'opacity="0.75"'))
-    out += fade(phase(time, MEASURED_B, MEASURED_B + 0.8) * quiet, dots(measuredB, 2.6, COLOR.ink, 'opacity="0.75"'))
-    out += fade(phase(time, COMPARE, COMPARE + 0.8), dots(measuredAB, 2.6, COLOR.ink, 'opacity="0.75"'))
+    const quiet = 1 - 0.55 * phaseInOut(time, PAIR, PAIR + 0.6)
+    let out = `<rect x="16" y="30" width="448" height="242" rx="5" fill="${COLOR.faint}" fill-opacity="0.10" stroke="${COLOR.faint}" stroke-width="0.8"/>`
+    out += arrows(time)
+    out += dots(control, 2.6, COLOR.dim, `opacity="${phaseOut(time, 0.1, 0.8).toFixed(2)}"`)
+    out += fade(phaseOut(time, MEASURED_A, MEASURED_A + 0.8) * quiet, dots(measuredA, 2.6, COLOR.ink, 'opacity="0.75"'))
+    out += fade(phaseOut(time, MEASURED_B, MEASURED_B + 0.8) * quiet, dots(measuredB, 2.6, COLOR.ink, 'opacity="0.75"'))
+    out += fade(phaseOut(time, COMPARE, COMPARE + 0.8), dots(measuredAB, 2.6, COLOR.ink, 'opacity="0.75"'))
     if (now) {
       const seen = now.middle.slice(0, Math.floor(now.s * STEPS) + 1).concat([at(now.middle, now.s)])
-      out += line('M' + seen.map((p) => `${n1(p[0])} ${n1(p[1])}`).join('L'), COLOR.pink, 2, 'stroke-linejoin="round" opacity="0.8"')
+      out += line('M' + seen.map((p) => `${n1(p[0])} ${n1(p[1])}`).join('L'), COLOR.pink, 2.2, 'stroke-linejoin="round" opacity="0.85"')
       out += dots(now.paths.map((path) => at(path, now.s)), 2.6, COLOR.pink, 'opacity="0.85"')
     }
-    const added = phase(time, COMPARE - 0.9, COMPARE - 0.3)
+    const added = phaseOut(time, COMPARE - 0.9, COMPARE - 0.3)
     out += fade(
       added,
       `<circle cx="${SUM[0]}" cy="${SUM[1]}" r="6" fill="${COLOR.bg}" stroke="${COLOR.soft}" stroke-width="1.6"/>` +
         name(SUM[0], SUM[1] + 25, { en: 'The two effects', ko: '두 효과를' }, { en: 'simply added', ko: '단순히 더한 위치' }, COLOR.soft)
     )
-    out += fade(phase(time, 0.1, 0.8), name(CONTROL[0], CONTROL[1] + 53, { en: 'Before', ko: '변경 전' }, undefined, COLOR.soft))
-    out += fade(phase(time, MEASURED_A, MEASURED_A + 0.8), label(TARGET_A[0] + 50, TARGET_A[1] + 4, { en: 'Gene A altered', ko: '유전자 A 변경' }, { color: COLOR.ink, extra: HALO }))
-    out += fade(phase(time, MEASURED_B, MEASURED_B + 0.8), name(TARGET_B[0], TARGET_B[1] + 55, { en: 'Gene B altered', ko: '유전자 B 변경' }))
-    out += fade(phase(time, PAIR + 0.2, PAIR + 0.8), name(TARGET_AB[0] + 6, TARGET_AB[1] + 55, { en: 'A and B altered', ko: '유전자 A와 B 변경' }))
+    out += fade(phaseOut(time, 0.1, 0.8), name(CONTROL[0], CONTROL[1] + 53, { en: 'Before', ko: '변경 전' }, undefined, COLOR.soft))
+    out += fade(phaseOut(time, MEASURED_A, MEASURED_A + 0.8), label(TARGET_A[0] + 50, TARGET_A[1] + 4, { en: 'Gene A altered', ko: '유전자 A 변경' }, { color: COLOR.ink, extra: HALO, role: 'head' }))
+    out += fade(phaseOut(time, MEASURED_B, MEASURED_B + 0.8), name(TARGET_B[0], TARGET_B[1] + 55, { en: 'Gene B altered', ko: '유전자 B 변경' }))
+    out += fade(phaseOut(time, PAIR + 0.2, PAIR + 0.8), name(TARGET_AB[0] + 6, TARGET_AB[1] + 55, { en: 'A and B altered', ko: '유전자 A와 B 변경' }))
 
-    out += label(20, 20, { en: 'Map of cell states (closer: more alike)', ko: '세포 상태 지도 (가까울수록 비슷한 세포)' })
-    out += dots([[23, 286]], 2.6, COLOR.ink, 'opacity="0.75"') + label(32, 290, { en: 'Measured', ko: '측정한 세포' })
+    out += label(18, 20, { en: 'Map of cell states (closer: more alike)', ko: '세포 상태 지도 (가까울수록 비슷한 세포)' }, { role: 'meta' })
+    out += dots([[23, 286]], 2.6, COLOR.ink, 'opacity="0.75"') + label(32, 290, { en: 'Measured', ko: '측정한 세포' }, { role: 'meta' })
     out += fade(
-      phase(time, LEARN_A, LEARN_A + 0.6),
+      phaseOut(time, LEARN_A, LEARN_A + 0.6),
       dots([[139, 286]], 2.6, COLOR.pink) +
-        label(148, 290, { en: 'AI prediction', ko: 'AI의 예측' }) +
+        label(148, 290, { en: 'AI prediction', ko: 'AI의 예측' }, { role: 'meta' }) +
         line(arrow([262, 286], [280, 286], 4), COLOR.soft, 1.2) +
-        label(288, 290, { en: 'Learned direction', ko: '학습한 이동 방향' })
+        label(288, 290, { en: 'Learned direction', ko: '학습한 이동 방향' }, { role: 'meta' })
     )
     return out
   }

@@ -15,8 +15,12 @@
  * genes can be read by eye. The DNA sequence and the amounts of RNA are schematic.
  */
 import {
-  COLOR, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
+  shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_BRAIN_ADULT, MOTIF_BRAIN_FETAL, MOTIF_BRAIN_LATE } from './motifs/brain'
+
+const DEFS = MOTIF_BRAIN_FETAL + MOTIF_BRAIN_LATE + MOTIF_BRAIN_ADULT
 
 /** Ages on the time axis run from 10 weeks after conception (0) over birth to 20 years (1). */
 const BIRTH = 0.5
@@ -171,22 +175,19 @@ function associations(random: Random): Pair[] {
   })
 }
 
-/** Side view of a brain that faces left. `folds` goes from the smooth fetal brain to the adult one. */
+/** Side view of a brain that faces left, cross-fading across real developmental brain motifs with a PFC highlight. */
 function brain(x: number, y: number, scale: number, folds: number): string {
-  const outline = 'M-88 8C-94 -30 -62 -68 -14 -72C40 -76 86 -44 90 -4C92 14 80 26 62 28C48 30 40 26 30 30C14 44 -14 48 -36 42C-46 40 -50 32 -48 26C-66 30 -84 26 -88 8z'
-  const under = 'M20 38C26 48 27 58 27 68H40C40 58 41 54 45 49C62 56 82 48 82 32C82 28 80 24 76 22'
-  const front = 'M-84 -20C-74 -46 -52 -61 -26 -67C-22 -52 -25 -36 -30 -22C-46 -13 -66 -11 -84 -20z'
-  const sulci =
-    'M4 -72C-2 -54 12 -40 4 -14M-78 -28C-64 -38 -50 -32 -34 -42M-84 -4C-66 -14 -48 -6 -26 -14M-18 -68C-22 -52 -10 -44 -14 -22' +
-    'M26 -68C22 -52 36 -44 32 -24M44 -54C52 -44 66 -44 74 -36M48 -18C58 -14 70 -20 82 -14M-30 36C-10 32 12 28 34 12M52 6C62 12 74 8 84 10'
-  const pen = 1.3 / scale
+  const w = 180 * scale
+  const fetal = 1 - phase(folds, 0.08, 0.52)
+  const late = phase(folds, 0.08, 0.48) * (1 - phase(folds, 0.54, 0.94))
+  const adult = phase(folds, 0.54, 0.94)
+  const pfc = 'M-76 2C-78 -22 -60 -46 -36 -54C-31 -38 -33 -18 -40 -2C-54 6 -66 8 -76 2Z'
   return (
+    placeMotif('m-brain-fetal', x, y, w / 382, { opacity: fetal }) +
+    placeMotif('m-brain-late', x, y, w / 215.6, { opacity: late }) +
+    placeMotif('m-brain-adult', x, y, w / 382.8, { opacity: adult }) +
     `<g transform="translate(${n1(x)} ${n1(y)}) scale(${scale.toFixed(3)})">` +
-    line(under, COLOR.soft, pen) +
-    area(outline, COLOR.faint) +
-    area(front, COLOR.pink, 'opacity="0.75"') +
-    (folds > 0 ? line(sulci, COLOR.soft, pen * 0.8, `opacity="${folds.toFixed(2)}"`) : '') +
-    line(outline + 'M-48 26C-30 12 -4 6 26 0', COLOR.soft, pen) +
+    area(pfc, COLOR.pink, 'fill-opacity="0.58"') +
     '</g>'
   )
 }
@@ -214,10 +215,10 @@ export function create(random: Random): Scene {
 
   /** The brain grows from 10 weeks after conception to 20 years, and each gene is one bar. */
   function growth(time: number): string {
-    const shown = 1 - phase(time, DNA - 0.6, DNA)
+    const shown = 1 - phaseInOut(time, DNA - 0.5, DNA + 0.15)
     if (shown <= 0) return ''
     const age = ageAt(time)
-    const sorted = (gene: number) => phase(time, SORT + wait[gene], SORT + wait[gene] + 1)
+    const sorted = (gene: number) => phaseInOut(time, SORT + wait[gene], SORT + wait[gene] + 1)
     const fill = ['', '', '', '']
     let marks = ''
     let lost = ''
@@ -234,11 +235,11 @@ export function create(random: Random): Scene {
       if (h < before) lost += box(x, BARS.base - before, BARS.step - 1.7, before - h)
       else marks += `M${n1(x)} ${n1(BARS.base - before)}h${n1(BARS.step - 1.7)}`
     })
-    const named = phase(time, SORT + 1.2, SORT + 1.7)
+    const named = phaseOut(time, SORT + 1.2, SORT + 1.7)
     const X = (u: number) => mix(AXIS.left, AXIS.right, u)
     const tick = (u: number, text: Bilingual, up: boolean, anchor: 'start' | 'middle' | 'end' = 'middle') =>
-      line(`M${n1(X(u))} ${AXIS.y - 5}v10`, COLOR.soft) + label(X(u), AXIS.y + (up ? -11 : 20), text, { anchor })
-    const turning = phase(time, GROW[0] + 1.2, GROW[0] + 1.8)
+      line(`M${n1(X(u))} ${AXIS.y - 5}v10`, COLOR.soft) + label(X(u), AXIS.y + (up ? -11 : 20), text, { anchor, role: 'meta' })
+    const turning = phaseOut(time, GROW[0] + 1.2, GROW[0] + 1.8)
     let first = 0
     const names = GROUPS.map(({ name }, g) => {
       const n = group.filter((v) => v === g).length
@@ -249,10 +250,10 @@ export function create(random: Random): Scene {
     }).join('')
     return fade(
       shown,
-      brain(75, 112, mix(0.2, 0.68, age ** 0.8), phase(age, 0.3, 0.62)) +
-        label(75, 190, { en: 'Prefrontal cortex', ko: '전전두엽' }, { anchor: 'middle', color: COLOR.pink }) +
-        label(BARS.left, 26, { en: 'Each bar: one gene', ko: '막대 하나: 유전자 하나' }) +
-        label(466, 26, { en: 'Taller: more active', ko: '높을수록 활발' }, { anchor: 'end' }) +
+      brain(75, 112, mix(0.22, 0.68, age ** 0.8), phase(age, 0.2, 0.72)) +
+        label(75, 190, { en: 'Prefrontal cortex', ko: '전전두엽' }, { anchor: 'middle', color: COLOR.pink, role: 'head' }) +
+        label(BARS.left, 26, { en: 'Each bar: one gene', ko: '막대 하나: 유전자 하나' }, { role: 'meta' }) +
+        label(466, 26, { en: 'Taller: more active', ko: '높을수록 활발' }, { anchor: 'end', role: 'meta' }) +
         area(lost, 'none', `stroke="${COLOR.dim}" stroke-width="0.7"`) +
         area(fill[1], COLOR.dim) +
         area(fill[0], COLOR.ink) +
@@ -275,14 +276,14 @@ export function create(random: Random): Scene {
 
   /** Three people who differ in one letter near the gene, and the RNA made from it. */
   function letters(time: number): string {
-    const shown = phase(time, DNA, DNA + 0.5) * (1 - phase(time, PLOT - 0.5, PLOT))
+    const shown = phaseInOut(time, DNA - 0.25, DNA + 0.35) * (1 - phaseInOut(time, PLOT - 0.45, PLOT + 0.15))
     if (shown <= 0) return ''
-    const lit = phase(time, DNA + 1, DNA + 1.5)
+    const lit = phaseOut(time, DNA + 1, DNA + 1.5)
     const step = 14.4
     const left = 78
     const big = 'style="font-size:15px"'
     const people = PERSON_Y.map((y, g) => {
-      const seen = phase(time, DNA + 0.25 * g, DNA + 0.25 * g + 0.5)
+      const seen = phaseOut(time, DNA + 0.25 * g, DNA + 0.25 * g + 0.5)
       const copies = [0, 1].map((copy) => {
         const base = copy < 2 - g ? 'A' : 'G'
         const at = y - 12 + 25 * copy
@@ -304,7 +305,7 @@ export function create(random: Random): Scene {
       // RNA leaves the gene one copy at a time.
       const rna = range(COPIES[g]).map((i) => {
         const start = RNA + 0.28 * i
-        const t = phase(time, start, start + 0.7)
+        const t = phaseOut(time, start, start + 0.7)
         // The far places fill first, so that no copy passes over another one.
         const row = Math.floor(i / 4)
         const column = Math.min(4, COPIES[g] - 4 * row) - 1 - (i % 4)
@@ -314,16 +315,16 @@ export function create(random: Random): Scene {
       return fade(
         seen,
         brain(38, y - 6, 0.25, 1) +
-          label(38, y + 27, LETTERS[g], { anchor: 'middle', color: COLOR.ink }) +
+          label(38, y + 27, LETTERS[g], { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
           copies.join('') +
-          fade(phase(time, RNA - 0.4, RNA), line(arrow([218, y], [246, y], 5), COLOR.soft, 1.4)) +
+          fade(phaseOut(time, RNA - 0.4, RNA), line(arrow([218, y], [246, y], 5), COLOR.soft, 1.4)) +
           rna.join('')
       )
     })
     return fade(
       shown,
-      label(left - 3, 36, { en: 'DNA near a gene (two copies)', ko: '유전자 근처의 DNA (두 벌)' }, { color: COLOR.ink }) +
-        fade(phase(time, RNA - 0.4, RNA), label(466, 36, { en: 'RNA from the gene', ko: '유전자에서 나온 RNA' }, { anchor: 'end', color: COLOR.ink })) +
+      label(left - 3, 36, { en: 'DNA near a gene (two copies)', ko: '유전자 근처의 DNA (두 벌)' }, { color: COLOR.ink, role: 'head' }) +
+        fade(phaseOut(time, RNA - 0.4, RNA), label(466, 36, { en: 'RNA from the gene', ko: '유전자에서 나온 RNA' }, { anchor: 'end', color: COLOR.ink, role: 'head' })) +
         people.join('')
     )
   }
@@ -338,6 +339,7 @@ export function create(random: Random): Scene {
     const tip = [mix(a[0], b[0], fitted), mix(a[1], b[1], fitted)]
     const own = points[period]
     return (
+      `<rect x="${n1(x[0])}" y="${n1(y[0])}" width="${n1(x[1] - x[0])}" height="${n1(y[1] - y[0])}" rx="3" fill="${COLOR.faint}" fill-opacity="0.14"/>` +
       line(`M${n1(x[0])} ${n1(y[1])}H${n1(x[1])}`, COLOR.dim) +
       dots(own.filter((d) => d.x <= drawn).map(at), size, COLOR.soft, 'opacity="0.8"') +
       (fitted > 0
@@ -354,12 +356,12 @@ export function create(random: Random): Scene {
   ]
 
   function plots(time: number): string {
-    const shown = phase(time, PLOT, PLOT + 0.5)
+    const shown = phaseInOut(time, PLOT - 0.2, PLOT + 0.4)
     if (shown <= 0) return ''
-    const move = phase(time, ROWS, ROWS + 1)
+    const move = phaseInOut(time, ROWS, ROWS + 1)
     const spot = (from: number[], to: number[]) => from.map((v, i) => mix(v, to[i], move))
     const x = [0, 1].map((period) => spot(LARGE.x[period], SMALL.x[period]))
-    const known = [phase(time, PLOT, PLOT + 0.5), phase(time, LATER, LATER + 0.5)]
+    const known = [phaseOut(time, PLOT, PLOT + 0.5), phaseOut(time, LATER, LATER + 0.5)]
     const heads: Bilingual[] = [{ en: 'Before birth', ko: '출생 전' }, { en: 'After birth', ko: '출생 후' }]
     let out = ''
     heads.forEach((head, period) => {
@@ -367,20 +369,20 @@ export function create(random: Random): Scene {
       const middle = mean(x[period])
       out += fade(
         known[period],
-        label(middle, mix(40, 28, move), head, { anchor: 'middle', color: COLOR.ink }) +
-          LETTERS.map((text, g) => label(mix(x[period][0], x[period][1], (g + 0.5) / 3), mix(LARGE.y[1] + 18, 291, move), text, { anchor: 'middle', color: COLOR.ink })).join('') +
-          panel(FIRST, period, x[period], spot(LARGE.y, SMALL.y[FIRST]), clamp((time - start - 0.3) / 1.4), phase(time, start + 1.8, start + 2.4))
+        label(middle, mix(40, 28, move), head, { anchor: 'middle', color: COLOR.ink, role: 'head' }) +
+          LETTERS.map((text, g) => label(mix(x[period][0], x[period][1], (g + 0.5) / 3), mix(LARGE.y[1] + 18, 291, move), text, { anchor: 'middle', color: COLOR.ink, role: 'meta' })).join('') +
+          panel(FIRST, period, x[period], spot(LARGE.y, SMALL.y[FIRST]), clamp((time - start - 0.3) / 1.4), phaseOut(time, start + 1.8, start + 2.4))
       )
     })
     const rows = ROW_NAMES.map((name, c) => {
       const start = ROWS + (c === FIRST ? 0.6 : c ? 1.9 : 1)
       const y = SMALL.y[c]
       const text = name.map((part, i) => label(14, mean(y) - 3 + 17 * i, part, { color: COLOR.ink })).join('')
-      const fitted = phase(time, start + 0.5, start + 1)
-      return fade(phase(time, start, start + 0.5), text + (c === FIRST ? '' : [0, 1].map((k) => panel(c, k, SMALL.x[k], y, 1, fitted)).join('')))
+      const fitted = phaseOut(time, start + 0.5, start + 1)
+      return fade(phaseOut(time, start, start + 0.5), text + (c === FIRST ? '' : [0, 1].map((k) => panel(c, k, SMALL.x[k], y, 1, fitted)).join('')))
     })
-    const guide = 1 - phase(time, ROWS, ROWS + 0.4)
-    const small = phase(time, ROWS + 0.6, ROWS + 1.1)
+    const guide = 1 - phaseOut(time, ROWS, ROWS + 0.4)
+    const small = phaseOut(time, ROWS + 0.6, ROWS + 1.1)
     const dot: Bilingual = { en: 'Each dot: one brain', ko: '점 하나: 뇌 하나' }
     const activity: Bilingual = { en: 'Gene activity ↑', ko: '유전자 활동 ↑' }
     const dna: Bilingual = { en: 'DNA letters →', ko: 'DNA 글자 →' }
@@ -388,14 +390,16 @@ export function create(random: Random): Scene {
       shown,
       out +
         rows.join('') +
-        fade(guide, label(14, 20, activity) + label(LARGE.x[0][0], 284, dot) + label(466, 284, { en: 'DNA letters in each brain', ko: '뇌마다 다른 DNA 글자' }, { anchor: 'end' })) +
-        fade(small, label(14, 15, dot) + label(14, 32, activity) + label(14, 291, dna))
+        fade(guide, label(14, 20, activity, { role: 'meta' }) + label(LARGE.x[0][0], 284, dot, { role: 'meta' }) + label(466, 284, { en: 'DNA letters in each brain', ko: '뇌마다 다른 DNA 글자' }, { anchor: 'end', role: 'meta' })) +
+        fade(small, label(14, 15, dot, { role: 'meta' }) + label(14, 32, activity, { role: 'meta' }) + label(14, 291, dna, { role: 'meta' }))
     )
   }
 
   return {
     seconds: END,
-    draw: (time) => growth(time) + letters(time) + plots(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + growth(time) + letters(time) + plots(time),
     caption(time) {
       if (time < GROW[0] + 1.6) return { en: 'Gene activity in the prefrontal cortex as the brain grows', ko: '뇌가 자라는 동안 전전두엽의 유전자 활동' }
       if (time < DNA - 0.3) return { en: 'Over half of the genes become more or less active around birth', ko: '출생 무렵 활동이 늘거나 줄어드는 절반 넘는 유전자' }

@@ -17,8 +17,13 @@
  * schematic: their shapes, sizes and places are simplified.
  */
 import {
-  COLOR, HALO, area, box, dots, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_PYRAMIDAL_MINI } from './motifs/common'
+import { MOTIF_GROWTH_CONE } from './motifs/cells'
+
+const DEFS = MOTIF_GROWTH_CONE + MOTIF_PYRAMIDAL_MINI
 
 type Origin = 'mother' | 'father' | 'new'
 interface Hit { gene: number; origin: Origin }
@@ -309,23 +314,21 @@ export function create(random: Random): Scene {
     return group(write, legend) + list
   }
 
-  /** Two nerve cells, and the proteins in the membrane of the growing one. */
+  /** Two nerve cells connecting via a growth cone, and the L1CAM pathway proteins in the membrane. */
   const cell = (time: number) => {
-    const show = phase(time, CELL, CELL + 1)
+    const show = phaseOut(time, CELL, CELL + 1)
     if (show <= 0) return ''
-    const meet = phase(time, MEET, MEET + 0.8)
-    const grow = mix(0.45, 1, phase(time, CELL + 0.4, MEET))
-    const body = (x: number, y: number) =>
-      line(`M${x} ${y}l-14 -9M${x} ${y}l-13 11M${x} ${y}l5 -17M${x} ${y}l13 -10`, COLOR.soft, 2) + area(circle(x, y, 9), COLOR.soft)
+    const meet = phaseOut(time, MEET, MEET + 0.8)
+    const grow = mix(0.82, 1, phaseInOut(time, CELL + 0.4, MEET))
     const nerve =
-      label(8, 149, { en: 'Nerve cells', ko: '신경세포' }) +
-      line(`M49 203.5L${PANEL.x} ${PANEL.y}M52 215L${PANEL.x} ${PANEL.y + PANEL.h}`, COLOR.dim, 0.8) +
-      line(circle(44, 211, 9), COLOR.ink, 1.2) +
-      body(26, 180) +
-      body(100, 238) +
-      line('M26 180C34 214 58 226 90 236', COLOR.soft, 3, `pathLength="1" stroke-dasharray="${n1(grow * 10) === '10' ? 1 : Math.round(grow * 100) / 100} 2"`)
+      label(8, 149, { en: 'Nerve cells', ko: '신경세포' }, { color: COLOR.ink, role: 'head' }) +
+      line(`M90 210L${PANEL.x} ${PANEL.y}M90 227L${PANEL.x} ${PANEL.y + PANEL.h}`, COLOR.dim, 0.8, 'stroke-dasharray="2.5 2.5"') +
+      placeMotif('m-pyramidal-mini', 106, 238, 0.21, { color: COLOR.soft, opacity: 0.85 }) +
+      placeMotif('m-growth-cone', 55, 202, 0.29 * grow, { rotate: 22, color: meet > 0.5 ? COLOR.pink : COLOR.ink }) +
+      line(circle(86, 218, 9), meet > 0.5 ? COLOR.pink : COLOR.ink, 1.3)
     const lipids = range(48).map((i) => PANEL.x + 7 + 7 * i)
     const membrane =
+      `<rect x="${PANEL.x}" y="${PANEL.y}" width="${PANEL.w}" height="${PANEL.h}" rx="4" fill="${COLOR.faint}" fill-opacity="0.14"/>` +
       line(lipids.map((x) => `M${x} ${MEMBRANE[0] + 2}v4M${x} ${MEMBRANE[1] - 2}v-4`).join(''), COLOR.faint, 1) +
       dots(lipids.flatMap((x): Spot[] => [[x, MEMBRANE[0]], [x, MEMBRANE[1]]]), 2, COLOR.dim)
     // Ankyrin holds the L1 family and the sodium channel from inside.
@@ -336,7 +339,7 @@ export function create(random: Random): Scene {
     const started = (child: number, i: number) => DROP + child * STEP + 0.35 + 0.15 * i
     const parts = GENES.map((name, g) => {
       const arrivals = sets.flatMap((hits, child) => hits.flatMap((h, i) => (h.gene === g ? [started(child, i) + 0.8] : [])))
-      const hit = phase(time, Math.min(...arrivals), Math.min(...arrivals) + 0.3)
+      const hit = phaseOut(time, Math.min(...arrivals), Math.min(...arrivals) + 0.3)
       const [x, y] = PROTEIN[g].name
       return protein(g, COLOR.dim) + group(hit, protein(g, COLOR.pink)) + label(x, y, name, { anchor: 'middle', color: hit > 0.5 ? COLOR.pink : COLOR.soft })
     }).join('')
@@ -345,7 +348,7 @@ export function create(random: Random): Scene {
         hits
           .map((h, i) => {
             const from = started(child, i)
-            const go = phase(time, from, from + 0.8)
+            const go = phaseInOut(time, from, from + 0.8)
             if (go <= 0) return ''
             const [x0, y0] = rows(child)[i]
             const [x1, y1] = place(child, h)
@@ -358,24 +361,26 @@ export function create(random: Random): Scene {
     const funnel = sets
       .map((hits, child) => {
         const x = columns[child]
-        const t = phase(time, DROP + child * STEP + 0.2, DROP + child * STEP + 0.9)
+        const t = phaseOut(time, DROP + child * STEP + 0.2, DROP + child * STEP + 0.9)
         const y = 57 + 16 * (hits.length - 1)
         const end = 301 + (x - 240) * 0.05
         return group(t * mix(0.6, 1, meet), line(`M${x} ${y}V92C${x} 108 ${n1(end)} 98 ${n1(end)} 112`, COLOR.pink, 1.3))
       })
       .join('')
     const title = label(301, 126, { en: 'L1CAM pathway: proteins that help nerve cells connect', ko: 'L1CAM 경로: 신경세포의 연결을 돕는 단백질들' }, {
-      anchor: 'middle', color: meet > 0.5 ? COLOR.pink : COLOR.ink, extra: HALO,
+      anchor: 'middle', color: meet > 0.5 ? COLOR.pink : COLOR.ink, extra: HALO, role: 'head',
     })
     return group(
       show,
-      nerve + membrane + fixed + parts + funnel + title + line(box(PANEL.x, PANEL.y, PANEL.w, PANEL.h), meet > 0.5 ? COLOR.pink : COLOR.dim, mix(0.8, 1.6, meet)) + marks
+      nerve + membrane + fixed + parts + funnel + title + `<rect x="${PANEL.x}" y="${PANEL.y}" width="${PANEL.w}" height="${PANEL.h}" rx="4" fill="none" stroke="${meet > 0.5 ? COLOR.pink : COLOR.dim}" stroke-width="${n1(mix(0.8, 1.6, meet))}"/>` + marks
     )
   }
 
   return {
     seconds: END,
-    draw: (time) => family(time) + crowd(time) + four(time) + cell(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + family(time) + crowd(time) + four(time) + cell(time),
     caption(time) {
       if (time < NEW - 0.6) return { en: 'Variants passed on from each parent', ko: '부모가 저마다 자녀에게 물려준 변이' }
       if (time < CROWD) return { en: 'A new variant that neither parent has', ko: '부모에게는 없고 자녀에게 새로 생긴 변이' }

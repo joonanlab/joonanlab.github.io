@@ -11,8 +11,12 @@
  * The sizes and numbers of cubes are not estimates from the paper.
  */
 import {
-  COLOR, HALO, area, clamp, label, line, mix, n1, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, box, clamp, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_BRAIN_ADULT } from './motifs/brain'
+
+const DEFS = MOTIF_BRAIN_ADULT
 
 /** Inside of a glass, water at the start and the line of diagnosis, in the units of the cubes. */
 const GLASS = { half: 42, height: 112, water: 60, line: 88 }
@@ -31,8 +35,9 @@ const SMALL = 9
 const CROWD = 14
 const POUR = 15.2
 const NAMED = 18.4
-const MESSAGE = 21
-const END = 23
+const MESSAGE = 20.6
+const COHORT = 23.2
+const END = 28.8
 
 /** The three glasses on their own, and the places of all eight afterwards. */
 const FIRST = { x: [76, 240, 404], y: 204, scale: 1.06 }
@@ -157,11 +162,13 @@ function glass(g: Glass, x: number, y: number, scale: number, time: number, focu
   const wall = half + 2.5
   return (
     `<g transform="translate(${n1(x)} ${n1(y)}) scale(${scale.toFixed(3)})">` +
-    area(water, COLOR.dim, `fill-opacity="${mix(0.5, 0.1, focus).toFixed(2)}"`) +
-    (over > 0 ? area(water, COLOR.pink, `fill-opacity="${(mix(0.6, 0.16, focus) * over).toFixed(2)}"`) : '') +
+    area(water, COLOR.dim, `fill-opacity="${mix(0.48, 0.1, focus).toFixed(2)}"`) +
+    (over > 0 ? area(water, COLOR.pink, `fill-opacity="${(mix(0.58, 0.16, focus) * over).toFixed(2)}"`) : '') +
     ice +
     line(surface, over > 0.5 ? COLOR.pink : COLOR.soft, width) +
+    line(`M${n1(-wall + 4.5)} ${n1(-height + 10)}V-14`, COLOR.ink, 0.8 * width, 'opacity="0.16"') +
     line(`M${-wall} ${-height}V-4Q${-wall} 3 ${4 - wall} 3H${wall - 4}Q${wall} 3 ${wall} -4V${-height}`, COLOR.soft, 1.5 * width) +
+    `<ellipse cx="0" cy="${-height}" rx="${wall}" ry="3.2" fill="none" stroke="${COLOR.dim}" stroke-width="${n1(0.9 * width)}"/>` +
     '</g>'
   )
 }
@@ -185,42 +192,89 @@ export function create(random: Random): Scene {
     line(`M12 ${n1(y)}H468`, COLOR.ink, 1.1, 'stroke-dasharray="1 5"') +
     label(x, y - 7, { en: 'diagnosis', ko: '진단 기준' }, { anchor: 'middle', color: COLOR.ink, extra: HALO })
 
-  function draw(time: number): string {
-    const move = phase(time, CROWD, CROWD + 1.1)
-    const alone = 1 - phase(time, CROWD, CROWD + 0.3)
-    const crowd = phase(time, CROWD + 0.7, CROWD + 1.2)
-    const focus = phase(time, MESSAGE, MESSAGE + 1.1)
+  /** Empirical summary from the 1,559-person Korean WGS + amyloid scan cohort. */
+  const amyloidSpots: Array<[number, number]> = range(18).map((i) => {
+    const a = i * 2.39996
+    const r = 24 * Math.sqrt((i + 0.5) / 18)
+    return [74 + r * Math.cos(a) * 1.15, 134 + r * Math.sin(a) * 0.82]
+  })
+  const COHORT_ROWS: Array<{ name: Bilingual; note: Bilingual; bar: number; pink: boolean }> = [
+    { name: { en: 'Without ε4 (one other type)', ko: 'ε4 없음 (다른 변이 하나)' }, note: { en: 'No clear change', ko: '뚜렷한 차이 없음' }, bar: 0.36, pink: false },
+    { name: { en: 'APOE ε4 alone', ko: 'APOE ε4 단독' }, note: { en: 'Higher amyloid', ko: '아밀로이드 높음' }, bar: 0.64, pink: false },
+    { name: { en: 'ε4 + many small variants', ko: 'ε4 + 작은 변이 다수' }, note: { en: 'More amyloid, lower memory', ko: '아밀로이드 더 높음, 기억력 낮음' }, bar: 0.92, pink: true },
+    { name: { en: 'ε4 + large DNA change', ko: 'ε4 + 큰 유전변이' }, note: { en: 'More amyloid on average', ko: '평균 아밀로이드 더 높음' }, bar: 0.88, pink: true },
+  ]
+
+  function cohort(time: number): string {
+    const shown = phaseInOut(time, COHORT - 0.25, COHORT + 0.4)
+    if (shown <= 0) return ''
+    const brainIn = phaseOut(time, COHORT + 0.2, COHORT + 0.8)
+    const dotsIn = phaseOut(time, COHORT + 1.2, COHORT + 2.2)
+    let out =
+      label(14, 26, { en: '1,559 Korean whole genomes & amyloid scans', ko: '한국인 1,559명 전장유전체와 아밀로이드 영상' }, { color: COLOR.ink, role: 'head' }) +
+      fade(
+        brainIn,
+        placeMotif('m-brain-adult', 74, 136, 0.265) +
+          fade(dotsIn, dots(amyloidSpots, 2.2, COLOR.pink, 'opacity="0.82"')) +
+          label(74, 196, { en: 'Brain amyloid', ko: '뇌 아밀로이드' }, { anchor: 'middle', color: COLOR.pink, role: 'meta' })
+      )
+    COHORT_ROWS.forEach((row, i) => {
+      const y = 76 + 50 * i
+      const g = phaseOut(time, COHORT + 0.5 + 0.35 * i, COHORT + 1.3 + 0.35 * i)
+      const w = 138 * row.bar * g
+      out += fade(
+        phaseOut(time, COHORT + 0.4 + 0.3 * i, COHORT + 0.8 + 0.3 * i),
+        label(148, y - 4, row.name, { color: row.pink ? COLOR.ink : COLOR.soft }) +
+          area(box(148, y + 3, 138, 10), COLOR.faint, 'fill-opacity="0.45"') +
+          area(box(148, y + 3, w, 10), row.pink ? COLOR.pink : COLOR.soft) +
+          fade(g, label(294, y + 12, row.note, { color: row.pink ? COLOR.pink : COLOR.soft, role: 'meta' }))
+      )
+    })
+    out += label(14, 286, { en: 'Group averages only: 39 of 208 with ε4 alone had low amyloid', ko: '집단 평균 비교: ε4 단독 208명 중 39명은 아밀로이드 낮음' }, { role: 'meta' })
+    return fade(shown, out)
+  }
+
+  function draw(time: number, includeDefs = true): string {
+    const move = phaseInOut(time, CROWD, CROWD + 1.1)
+    const alone = 1 - phaseOut(time, CROWD, CROWD + 0.3)
+    const crowd = phaseOut(time, CROWD + 0.7, CROWD + 1.2)
+    const focus = phaseInOut(time, MESSAGE, MESSAGE + 1.1)
+    const glassesOut = 1 - phaseInOut(time, COHORT - 0.5, COHORT + 0.15)
     const beat = 0.05 * Math.sin(Math.PI * clamp((time - NAMED) / 0.9))
     const small = LATER.scale + beat
     const left = -38 * focus // to the middle, once the name of the line is gone
     const text = { anchor: 'middle' as const, color: COLOR.ink }
     let out = ''
-    kinds.forEach((g, i) => {
-      const seat = SEATS[FIRST_SEATS[i]]
-      out += glass(g, mix(FIRST.x[i], seat[0], move) + left, mix(FIRST.y, seat[1], move), mix(FIRST.scale, small, move), time, focus)
-      out += fade(Math.min(alone, phase(time, g.start, g.start + 0.5)), label(FIRST.x[i], FIRST.y + 24, KINDS[i], text))
-    })
-    out += fade(alone, threshold(FIRST.y - GLASS.line * FIRST.scale, 158))
-    return (
-      out +
-      fade(
-        crowd,
-        mixed.map((g, i) => glass(g, SEATS[MIXED_SEATS[i]][0] + left, SEATS[MIXED_SEATS[i]][1], small, time, focus)).join('') +
-          fade(1 - focus, LATER.y.map((y) => threshold(y - GLASS.line * LATER.scale, 46)).join(''))
-      ) +
-      fade(
-        phase(time, NAMED, NAMED + 0.6) * (1 - phase(time, MESSAGE - 0.4, MESSAGE)),
-        label(278, 28, { en: "Eight people with Alzheimer's disease", ko: '알츠하이머병이 있는 8명' }, text)
-      ) +
-      fade(
-        phase(time, MESSAGE + 0.2, MESSAGE + 1),
-        label(240, 30, { en: 'One disease, a different genetic mix in each person', ko: '하나의 병, 사람마다 다른 유전적 조성' }, { ...text, extra: 'style="font-size:17px"' })
-      )
-    )
+    if (glassesOut > 0) {
+      let gOut = ''
+      kinds.forEach((g, i) => {
+        const seat = SEATS[FIRST_SEATS[i]]
+        gOut += glass(g, mix(FIRST.x[i], seat[0], move) + left, mix(FIRST.y, seat[1], move), mix(FIRST.scale, small, move), time, focus)
+        gOut += fade(Math.min(alone, phaseOut(time, g.start, g.start + 0.5)), label(FIRST.x[i], FIRST.y + 24, KINDS[i], text))
+      })
+      gOut += fade(alone, threshold(FIRST.y - GLASS.line * FIRST.scale, 158))
+      gOut +=
+        fade(
+          crowd,
+          mixed.map((g, i) => glass(g, SEATS[MIXED_SEATS[i]][0] + left, SEATS[MIXED_SEATS[i]][1], small, time, focus)).join('') +
+            fade(1 - focus, LATER.y.map((y) => threshold(y - GLASS.line * LATER.scale, 46)).join(''))
+        ) +
+        fade(
+          phaseOut(time, NAMED, NAMED + 0.6) * (1 - phaseOut(time, MESSAGE - 0.4, MESSAGE)),
+          label(278, 28, { en: "Eight people with Alzheimer's disease", ko: '알츠하이머병이 있는 8명' }, { ...text, role: 'head' })
+        ) +
+        fade(
+          phaseOut(time, MESSAGE + 0.2, MESSAGE + 1),
+          label(240, 30, { en: 'One disease, a different genetic mix in each person', ko: '하나의 병, 사람마다 다른 유전적 조성' }, { ...text, extra: 'style="font-size:17px"' })
+        )
+      out += fade(glassesOut, gOut)
+    }
+    return (includeDefs ? `<defs>${DEFS}</defs>` : '') + out + cohort(time)
   }
 
   return {
     seconds: END,
+    defs: DEFS,
     draw,
     caption(time): Bilingual {
       if (time < LARGE) return { en: 'Ice: variants a person is born with. Line: diagnosis', ko: '얼음은 타고난 유전변이, 점선은 병의 진단 기준' }
@@ -228,7 +282,8 @@ export function create(random: Random): Scene {
       if (time < SMALL) return { en: 'A few variants with medium effects add up', ko: '중간 효과의 변이 몇 개가 쌓여 넘는 경우' }
       if (time < CROWD) return { en: 'Many variants with small effects add up', ko: '작은 효과의 변이 여럿이 쌓여 넘는 경우' }
       if (time < MESSAGE) return { en: 'Different mixes of variants, and all of them pass the line', ko: '변이의 조합은 달라도 모두 선을 넘은 사람들' }
-      return { en: 'Why the study read whole genomes and many kinds of variant', ko: '유전체 전체를 읽고 여러 종류의 변이를 함께 본 까닭' }
+      if (time < COHORT) return { en: 'Why the study read whole genomes and many kinds of variant', ko: '유전체 전체를 읽고 여러 종류의 변이를 함께 본 까닭' }
+      return { en: 'In 1,559 Koreans, ε4 plus other variants linked to more amyloid', ko: '한국인 1,559명에서 ε4와 다른 변이가 겹칠수록 높았던 평균 아밀로이드' }
     },
   }
 }

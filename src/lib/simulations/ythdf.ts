@@ -21,8 +21,13 @@
  * growth rates and shares of T and NK cells set near the published group means.
  */
 import {
-  COLOR, HALO, area, clamp, dots, label, line, mean, mix, n1, normal, phase, range, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, clamp, dots, easeOutBack, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif,
+  range, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_MOUSE_SIDE, MOTIF_TCELL_ACT } from './motifs/common'
+import { MOTIF_GASTRIC_CANCER, MOTIF_RIBOSOME } from './motifs/cells'
+
+const DEFS = MOTIF_TCELL_ACT + MOTIF_GASTRIC_CANCER + MOTIF_RIBOSOME + MOTIF_MOUSE_SIDE
 
 const LETTERS = 'AUGCCUUGGACUCCUGAAAAAAAA'
 /** The A that carries the m6A mark. */
@@ -110,14 +115,8 @@ const token = (x: number, y: number, number: number) =>
 /** A mouse from the side, nose to the left, with a tumor under the skin of its back. */
 function mouse(x: number, y: number, tumor: number): string {
   return (
-    line(`M${x + 34} ${y + 9}c12 6 14 -8 25 -3`, COLOR.soft, 1.8) +
-    circle(x + 17, y - 13 - 0.45 * tumor, tumor, COLOR.soft, COLOR.bg) +
-    area(
-      `M${x + 34} ${y + 13}c6 -17 -8 -28 -26 -28c-11 0 -17 3 -22 7c-7 1 -15 7 -21 14c2 5 8 6 15 7l3 3h47z`,
-      COLOR.faint, `stroke="${COLOR.soft}" stroke-width="1.4" stroke-linejoin="round"`
-    ) +
-    circle(x - 14, y - 9, 5.4, COLOR.faint, COLOR.soft) +
-    circle(x - 25, y + 1, 1.4, COLOR.ink)
+    circle(x + 12, y - 10 - 0.4 * tumor, tumor, COLOR.soft, COLOR.bg) +
+    placeMotif('m-mouse-side', x + 5, y + 4, -0.105, { scaleY: 0.105 })
   )
 }
 
@@ -183,22 +182,24 @@ export function create(random: Random): Scene {
 
   /** IFN-gamma from an immune cell reaches a cancer cell, and IRF1 mRNA leaves the nucleus. */
   function arrival(time: number): string {
-    const gone = phase(time, ZOOM, ZOOM + 0.6)
+    const gone = phaseInOut(time, ZOOM, ZOOM + 0.6)
     if (gone >= 1) return ''
     const flying = signal.flatMap(({ start, lift }): Point[] => {
       const t = clamp((time - start) / 1.1)
       if (t <= 0 || t >= 1) return []
       return [[mix(92, 236, t), mix(56, 126, t) + 26 * lift * Math.sin(Math.PI * t)]]
     })
-    const on = phase(time, 1.3, 1.7)
-    const run = phase(time, 1.6, 2.3)
+    const on = phaseOut(time, 1.3, 1.7)
+    const run = phaseInOut(time, 1.6, 2.3)
     return fade(
       1 - gone,
-      circle(64, 48, 25, COLOR.faint, COLOR.soft) +
-        circle(60, 50, 13, COLOR.dim) +
-        label(98, 34, { en: 'Immune cell', ko: '면역세포' }) +
+      placeMotif('m-tcell-act', 56, 52, 0.165, { color: on > 0.25 ? COLOR.pink : COLOR.soft }) +
+        label(96, 36, { en: 'Immune cell', ko: '면역세포' }, { color: COLOR.ink, role: 'head' }) +
         label(178, 74, 'IFN-γ', { color: COLOR.ink, extra: HALO }) +
-        ellipse(240, 216, 226, 78, 'none', COLOR.soft) +
+        placeMotif('m-gastric-cancer', 432, 56, 0.17, { color: COLOR.pink }) +
+        label(396, 54, { en: 'Gastric cancer cell', ko: '위암 세포' }, { anchor: 'end', color: COLOR.ink, role: 'head' }) +
+        line('M414 84L396 158M448 84L456 178', COLOR.faint, 1, 'stroke-dasharray="2.5 2.5"') +
+        ellipse(240, 216, 226, 78, COLOR.faint, COLOR.soft, 'fill-opacity="0.22"') +
         dots(flying, 2.6, COLOR.ink) +
         line('M240 150V134M240 134l-7 -8M240 134l7 -8', lit(on), 3.4) +
         (run > 0 && run < 1 ? circle(mix(240, 160, run), mix(152, 196, run), 4, COLOR.ink) : '') +
@@ -206,29 +207,28 @@ export function create(random: Random): Scene {
         line(wave(78, 222, 104, 7, 2.5), lit(phase(time, 2.1, 2.4)), 1.8) +
         line(wave(78, 222, 104, -7, 2.5), COLOR.dim, 1.8) +
         label(130, 206, { en: 'IRF1 gene', ko: 'IRF1 유전자' }, { anchor: 'middle', color: COLOR.ink }) +
-        label(130, 259, { en: 'Nucleus', ko: '핵' }, { anchor: 'middle' }) +
-        label(470, 130, { en: 'Gastric cancer cell', ko: '위암 세포' }, { anchor: 'end' }) +
-        fade(phase(time, 3.2, 3.6), label(344, 196, 'IRF1 mRNA', { anchor: 'middle', color: COLOR.ink }))
+        label(130, 259, { en: 'Nucleus', ko: '핵' }, { anchor: 'middle', role: 'meta' }) +
+        fade(phaseOut(time, 3.2, 3.6), label(344, 196, 'IRF1 mRNA', { anchor: 'middle', color: COLOR.ink }))
     )
   }
 
   /** Height of the first enlarged mRNA. */
-  const first = (time: number) => mix(ALONE, STRAND_Y[0], phase(time, OTHERS - 0.9, OTHERS - 0.2))
+  const first = (time: number) => mix(ALONE, STRAND_Y[0], phaseInOut(time, OTHERS - 0.9, OTHERS - 0.2))
 
   /** The backbone of the mRNA: read from the gene, out of the nucleus, then enlarged. */
   function letters(time: number): string {
-    const over = 1 - phase(time, COMPARE - 0.6, COMPARE - 0.1)
+    const over = 1 - phaseInOut(time, COMPARE - 0.5, COMPARE + 0.15)
     if (time < 2.3 || over <= 0) return ''
     let out = ''
     STRAND_Y.forEach((level, s) => {
       const base = s ? level : first(time)
-      const near = s ? 1 : phase(time, ZOOM, ZOOM + 1)
-      const seen = s ? phase(time, OTHERS - 0.3, OTHERS + 0.1) : 1
+      const near = s ? 1 : phaseInOut(time, ZOOM, ZOOM + 1)
+      const seen = s ? phaseOut(time, OTHERS - 0.3, OTHERS + 0.1) : 1
       if (seen <= 0) return
       const bind = s ? OTHERS + 0.1 : BIND
       const start = s ? OTHERS + 1 : BREAK
       const whole = STEP * LETTERS.length
-      const leave = s ? 1 : phase(time, 3, 3.9)
+      const leave = s ? 1 : phaseInOut(time, 3, 3.9)
       const x = mix(mix(80, 252, leave), LEFT, near)
       const y = mix(mix(239, 216, leave), base, near)
       const length = mix(184, whole, near) * (s ? 1 : mix(0.5, 1, leave)) * (s ? 1 : phase(time, 2.3, 3.1))
@@ -252,10 +252,12 @@ export function create(random: Random): Scene {
       const tag = clamp(LETTERS.length - MARK - lost)
       const top = y0(MARK) - 30
       part += fade(phase(near, 0.7, 1) * tag, line(`M${n1(at(MARK))} ${n1(top + 10)}V${n1(top + 5)}`, COLOR.pink, 2) + circle(at(MARK), top + 5, 4.6, COLOR.pink))
-      const come = phase(time, bind, bind + 0.7)
-      if (!s) part += fade(phase(time, ZOOM + 1, ZOOM + 1.4), label(LEFT, base - 64, 'IRF1 mRNA', { color: COLOR.ink }))
-      if (!s) part += fade(phase(time, BIND - 1, BIND - 0.6) * (1 - come), label(at(MARK) + 10, top + 4, { en: 'm6A mark', ko: 'm6A 표시' }, { color: COLOR.pink }))
-      if (come > 0) part += fade(come, reader(at(MARK) + 60 * (1 - come), top - 1 - 16 * (1 - come), `YTHDF${s + 1}`))
+      const rawCome = clamp((time - bind) / 0.7)
+      const come = phaseOut(time, bind, bind + 0.7)
+      const snap = rawCome > 0 ? easeOutBack(rawCome, 1.1) : 0
+      if (!s) part += fade(phaseOut(time, ZOOM + 1, ZOOM + 1.4), label(LEFT, base - 64, 'IRF1 mRNA', { color: COLOR.ink, role: 'head' }))
+      if (!s) part += fade(phaseOut(time, BIND - 1, BIND - 0.6) * (1 - come), label(at(MARK) + 10, top + 4, { en: 'm6A mark', ko: 'm6A 표시' }, { color: COLOR.pink }))
+      if (come > 0) part += fade(come, reader(at(MARK) + 60 * (1 - snap), top - 1 - 16 * (1 - snap), `YTHDF${s + 1}`))
       out += fade(seen, part)
     })
     return fade(over, out + ribosomes(time))
@@ -263,9 +265,9 @@ export function create(random: Random): Scene {
 
   /** Two ribosomes read the mRNA, and each releases an IRF1 protein that turns on a gene. */
   function ribosomes(time: number): string {
-    const shown = phase(time, ZOOM + 0.8, ZOOM + 1.2) * (1 - phase(time, OTHERS - 0.9, OTHERS - 0.4))
+    const shown = phaseOut(time, ZOOM + 0.8, ZOOM + 1.2) * (1 - phaseOut(time, OTHERS - 0.9, OTHERS - 0.4))
     if (shown <= 0) return ''
-    const lost = phase(time, BREAK + 1, BREAK + 1.6)
+    const lost = phaseInOut(time, BREAK + 1, BREAK + 1.6)
     const y = first(time)
     const stop = LEFT + 15 * STEP
     let out = line(wave(30, GENES.y, 420, -6, 10), COLOR.dim, 1.6) + line(wave(30, GENES.y, 420, 6, 10), COLOR.dim, 1.6)
@@ -273,21 +275,21 @@ export function create(random: Random): Scene {
       const start = RIBOSOME + 0.7 * r
       const t = clamp((time - start) / 1.5)
       const x = mix(LEFT + 12, stop, t)
-      const done = phase(time, start + 1.5, start + 1.8)
-      const land = phase(time, start + 1.6, start + 2.5)
-      const chain: Point[] = range(Math.floor(9 * t)).map((k) => [x + 5 * Math.sin(1.7 * k), y + 22 + 3.4 * k])
+      const done = phaseOut(time, start + 1.5, start + 1.8)
+      const land = phaseInOut(time, start + 1.6, start + 2.5)
+      const chain: Point[] = range(Math.floor(9 * t)).map((k) => [x + 5 * Math.sin(1.7 * k), y + 20 + 3.4 * k])
       out += fade(
         clamp(t * 8) * (1 - done),
-        dots(chain, 2.4, COLOR.ink) + ellipse(x, y - 13, 20, 14, COLOR.faint, COLOR.soft, 'fill-opacity="0.85"') + ellipse(x, y + 7, 15, 7.5, COLOR.faint, COLOR.soft, 'fill-opacity="0.85"')
+        dots(chain, 2.4, COLOR.ink) + placeMotif('m-ribosome', x, y + 1, 0.145, { opacity: 0.94 })
       )
       const gene = GENES.x[1 - r]
-      const on = phase(time, start + 2.4, start + 2.7) * (1 - lost)
+      const on = phaseOut(time, start + 2.4, start + 2.7) * (1 - lost)
       out += fade(done * (1 - lost), circle(mix(stop, gene, land), mix(y + 36, GENES.y - 16, land), 9, COLOR.ink))
       out += fade(on, line(wave(gene - 42, GENES.y, 84, -6, 2), COLOR.ink, 2.6) + line(wave(gene - 42, GENES.y, 84, 6, 2), COLOR.ink, 2.6))
-      out += label(gene, GENES.y + 26, GENES.names[1 - r], { anchor: 'middle', color: lit(on) })
+      out += label(gene, GENES.y + 26, GENES.names[1 - r], { anchor: 'middle', color: lit(on), role: 'head' })
       if (r) out += fade(land * (1 - lost), label(GENES.x[0] + 16, GENES.y - 14, { en: 'IRF1 protein', ko: 'IRF1 단백질' }, { color: COLOR.ink, extra: HALO }))
     })
-    return fade(shown, out + label(LEFT, 294, { en: 'IFN-γ response genes', ko: 'IFN-γ 반응 유전자' }))
+    return fade(shown, out + label(LEFT, 294, { en: 'IFN-γ response genes', ko: 'IFN-γ 반응 유전자' }, { role: 'meta' }))
   }
 
   /** One cell: the YTHDF proteins it has, its IRF1 mRNAs and the IRF1 protein made from them. */
@@ -295,9 +297,9 @@ export function create(random: Random): Scene {
     const { name, present, mrnas } = groups[g]
     const hours = clamp((time - ROW_START[g]) / RUN) * HOURS
     let out =
-      `<rect x="${ROW.left}" y="${n1(y)}" width="${ROW.right - ROW.left}" height="${ROW.h}" rx="15" fill="none" stroke="${COLOR.dim}" stroke-width="1.2"/>` +
+      `<rect x="${ROW.left}" y="${n1(y)}" width="${ROW.right - ROW.left}" height="${ROW.h}" rx="14" fill="${COLOR.faint}" fill-opacity="0.18" stroke="${COLOR.dim}" stroke-width="1.1"/>` +
       label(SLOT.left, y + 17, name, { color: COLOR.ink }) +
-      label(POOL.x - 15, y + 17, 'YTHDF', { anchor: 'end', color: present.length ? COLOR.pink : COLOR.dim })
+      label(POOL.x - 15, y + 17, 'YTHDF', { anchor: 'end', color: present.length ? COLOR.pink : COLOR.dim, role: 'meta' })
     const pool = (p: number): Point => [POOL.x + POOL.step * (p - 1), y + 13]
     range(3).forEach((k) => {
       const [x, py] = pool(k + 1)
@@ -320,10 +322,10 @@ export function create(random: Random): Scene {
         const bits = range(5).map((k) => `M${n1(x + 7.4 * k)} ${n1(base + (k % 2 ? 2.4 : -1))}h${n1(2.6 * broken)}`).join('')
         out += line(bits, COLOR.dim, 1.6, `opacity="${broken.toFixed(2)}"`)
       }
-      const come = by && life < HOURS ? phase(hours, life - 0.34, life - 0.06) : 0
+      const come = by && life < HOURS ? phaseOut(hours, life - 0.34, life - 0.06) : 0
       if (come > 0) {
         const [px, py] = pool(by)
-        out += token(mix(px, mark[0], come), mix(py, base - 11, come), by)
+        out += token(mix(px, mark[0], come), mix(py, base - 11, come) + 14 * Math.sin(Math.PI * come), by)
       }
     })
     const made = stock(g, hours)
@@ -332,20 +334,20 @@ export function create(random: Random): Scene {
   }
 
   function compare(time: number): string {
-    const seen = phase(time, COMPARE - 0.2, COMPARE + 0.4)
+    const seen = phaseInOut(time, COMPARE - 0.35, COMPARE + 0.3)
     if (seen <= 0) return ''
-    const dy = LOW * (1 - phase(time, MOUSE - 0.5, MOUSE + 0.4))
+    const dy = LOW * (1 - phaseInOut(time, MOUSE - 0.5, MOUSE + 0.4))
     const rows = range(3)
-      .map((g) => fade(g ? phase(time, ROW_START[g] - 0.8, ROW_START[g] - 0.3) : 1, cell(g, ROW.top + ROW.pitch * g + dy, time)))
+      .map((g) => fade(g ? phaseOut(time, ROW_START[g] - 0.8, ROW_START[g] - 0.3) : 1, cell(g, ROW.top + ROW.pitch * g + dy, time)))
       .join('')
     const edge = STOCK.left + STOCK.pitch * (Math.ceil(stock(0, HOURS) / STOCK.lines) - 0.5)
     return fade(
       seen,
-      label(ROW.left + 4, 13 + dy, { en: 'IRF1 mRNA in gastric cancer cells', ko: '위암 세포 속 IRF1 mRNA' }) +
-        label(ROW.right - 4, 13 + dy, { en: 'IRF1 protein → response', ko: 'IRF1 단백질 → IFN-γ 반응' }, { anchor: 'end' }) +
+      label(ROW.left + 4, 13 + dy, { en: 'IRF1 mRNA in gastric cancer cells', ko: '위암 세포 속 IRF1 mRNA' }, { role: 'meta' }) +
+        label(ROW.right - 4, 13 + dy, { en: 'IRF1 protein → response', ko: 'IRF1 단백질 → IFN-γ 반응' }, { anchor: 'end', role: 'meta' }) +
         rows +
         fade(
-          phase(time, ROW_START[0] + RUN, ROW_START[0] + RUN + 0.5),
+          phaseOut(time, ROW_START[0] + RUN, ROW_START[0] + RUN + 0.5),
           line(range(3).filter((g) => time >= ROW_START[g] - 0.3).map((g) => `M${n1(edge)} ${n1(ROW.top + ROW.pitch * g + dy + 7)}v40`).join(''), COLOR.soft, 1.2, 'stroke-dasharray="2 3"')
         )
     )
@@ -353,16 +355,16 @@ export function create(random: Random): Scene {
 
   /** Tumors in mice, and the T and NK cells in them. */
   function mice(time: number): string {
-    const seen = phase(time, MOUSE + 0.3, MOUSE + 0.8)
+    const seen = phaseOut(time, MOUSE + 0.3, MOUSE + 0.8)
     if (seen <= 0) return ''
-    const day = DAYS * phase(time, MOUSE + 0.8, MOUSE + 3)
-    const open = phase(time, MOUSE + 2.8, MOUSE + 3.3)
+    const day = DAYS * phaseInOut(time, MOUSE + 0.8, MOUSE + 3)
+    const open = phaseOut(time, MOUSE + 2.8, MOUSE + 3.3)
     const come = clamp((time - MOUSE - 3.3) / 1.6)
     let out = ''
     tumors.forEach((tumor, g) => {
       const x = 236 * g
       const r = 17 * Math.cbrt(tumor.volume(day) / largest)
-      const spot: Point = [x + 75, 256 - 13 - 0.45 * r]
+      const spot: Point = [x + 70, 256 - 10 - 0.4 * r]
       const immune = new Set(tumor.immune.slice(0, Math.round(tumor.immune.length * come)))
       const place = ([fx, fy]: Point): Point => [x + LENS.x + fx, LENS.y + fy]
       out +=
@@ -373,15 +375,17 @@ export function create(random: Random): Scene {
           line(`M${n1(spot[0] + 3)} ${n1(spot[1] - r)}L${x + LENS.x - 8} ${LENS.y - LENS.r + 1}M${n1(spot[0] + r)} ${n1(spot[1] + 4)}L${x + LENS.x - 26} ${LENS.y + 20}`, COLOR.dim, 0.9) +
             circle(x + LENS.x, LENS.y, LENS.r, COLOR.bg, COLOR.soft) +
             dots(field.filter((_, i) => !immune.has(i)).map(place), 2.8, COLOR.dim) +
-            dots(field.filter((_, i) => immune.has(i)).map(place), 3.9, COLOR.ink)
+            dots(field.filter((_, i) => immune.has(i)).map(place), 3.6, COLOR.pink)
         )
     })
-    return fade(seen, out + fade(open, dots([[17, 289]], 3.9, COLOR.ink) + label(27, 294, { en: 'T and NK cells', ko: 'T세포와 NK세포' })))
+    return fade(seen, out + fade(open, dots([[17, 289]], 3.6, COLOR.pink) + label(27, 294, { en: 'T and NK cells', ko: 'T세포와 NK세포' }, { color: COLOR.pink, role: 'meta' })))
   }
 
   return {
     seconds: END,
-    draw: (time) => arrival(time) + letters(time) + compare(time) + mice(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + arrival(time) + letters(time) + compare(time) + mice(time),
     caption(time) {
       if (time < ZOOM + 0.4) return { en: 'IFN-γ from immune cells turns on IRF1 in a cancer cell', ko: '면역세포의 IFN-γ 신호로 IRF1이 켜지는 암세포' }
       if (time < BIND - 0.5) return { en: 'IRF1 protein, made from the mRNA, turns on response genes', ko: 'mRNA로 IRF1 단백질을 만들어 켜는 IFN-γ 반응 유전자' }

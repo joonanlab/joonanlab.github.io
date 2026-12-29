@@ -12,8 +12,8 @@
  * are shown.
  */
 import {
-  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, type Bilingual, type Random,
-  type Scene,
+  COLOR, HALO, area, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range,
+  type Bilingual, type Random, type Scene,
 } from './core'
 
 type Point = [number, number]
@@ -213,21 +213,25 @@ export function create(random: Random): Scene {
           .join('')
       )
     TYPES.forEach((t, i) => {
-      out += label(NAMES[i][0], NAMES[i][1], t, { anchor: 'middle', color: COLOR.ink, extra: HALO })
+      out += label(NAMES[i][0], NAMES[i][1], t, { anchor: 'middle', color: COLOR.ink, extra: HALO, role: 'head' })
     })
-    return out + label(16, 20, { en: 'Each dot is a cell (closer: more alike)', ko: '점 하나가 세포 하나 (가까울수록 비슷)' })
+    return (
+      line('M256 14V286', COLOR.faint, 0.9) +
+      out +
+      label(16, 20, { en: 'Each dot is a cell (closer: more alike)', ko: '점 하나가 세포 하나 (가까울수록 비슷)' }, { role: 'meta' })
+    )
   }
 
   /** The probabilities of the two example cells. */
   function bars(time: number): string {
-    const shown = 1 - phase(time, MANY - 0.4, MANY + 0.1)
+    const shown = 1 - phaseInOut(time, MANY - 0.4, MANY + 0.2)
     if (shown <= 0) return ''
-    const named = phase(time, NAMED, NAMED + 0.5)
-    let out = fade(phase(time, FIRST, FIRST + 0.4), label(PANEL.left, 20, { en: 'Probability of each type', ko: '각 종류일 확률' }))
+    const named = phaseOut(time, NAMED, NAMED + 0.5)
+    let out = fade(phaseOut(time, FIRST, FIRST + 0.4), label(PANEL.left, 20, { en: 'Probability of each type', ko: '각 종류일 확률' }, { role: 'meta' }))
     example.forEach((cell, g) => {
       const start = [FIRST, SECOND][g]
       const top = BLOCK[g]
-      const grow = phase(time, start + 0.6, start + 1.4)
+      const grow = phaseOut(time, start + 0.6, start + 1.4)
       const width = BAR.right - BAR.left
       // Whole percentages that add up to 100.
       const percent = cell.p.map((p) => Math.round(100 * p))
@@ -239,39 +243,39 @@ export function create(random: Random): Scene {
             label(PANEL.left + 4, y + 9, TYPES[t], { color: COLOR.ink }) +
             area(box(BAR.left, y, width, BAR.h), COLOR.faint, 'fill-opacity="0.6"') +
             (grow > 0 ? area(box(BAR.left, y, Math.max(0.6, width * p * grow), BAR.h), tint[g]) : '') +
-            fade(grow, label(PANEL.right, y + 9, `${percent[t]}%`, { anchor: 'end' }))
+            fade(grow, label(PANEL.right, y + 9, `${percent[t]}%`, { anchor: 'end', role: 'meta' }))
           )
         })
         .join('')
       out += fade(
-        phase(time, start, start + 0.4),
+        phaseOut(time, start, start + 0.4),
         `<circle cx="${PANEL.left + 5}" cy="${top - 4}" r="4.5" fill="${tint[g]}"/>` +
-          label(PANEL.left + 16, top, ONE[g], { color: COLOR.ink }) +
+          label(PANEL.left + 16, top, ONE[g], { color: COLOR.ink, role: 'head' }) +
           fade(1 - 0.65 * named, rows) +
-          fade(named, label(PANEL.left, top + 80, { en: 'Name given: SCPN', ko: '붙은 이름: SCPN' }, { color: COLOR.ink }))
+          fade(named, label(PANEL.left, top + 80, { en: 'Name given: SCPN', ko: '붙은 이름: SCPN' }, { color: COLOR.ink, role: 'head' }))
       )
     })
     return fade(shown, out)
   }
 
   function scores(time: number): string {
-    const shown = phase(time, MANY, MANY + 0.5)
+    const shown = phaseInOut(time, MANY - 0.1, MANY + 0.5)
     if (shown <= 0) return ''
-    const ready = phase(time, SCORE - 0.4, SCORE + 0.1)
-    const flagged = phase(time, FLAG, FLAG + 0.6)
-    const limitShown = phase(time, FLAG - 1.4, FLAG - 0.8)
-    let out = fade(ready, label(PANEL.left, 20, { en: 'How unlike normal cells', ko: '정상 세포와 다른 정도' }))
+    const ready = phaseOut(time, SCORE - 0.4, SCORE + 0.1)
+    const flagged = phaseOut(time, FLAG, FLAG + 0.6)
+    const limitShown = phaseOut(time, FLAG - 1.4, FLAG - 0.8)
+    let out = fade(ready, label(PANEL.left, 20, { en: 'How unlike normal cells', ko: '정상 세포와 다른 정도' }, { role: 'meta' }))
     groups.forEach((cells, g) => {
       out += fade(
-        phase(time, MANY + 0.7 * g, MANY + 0.7 * g + 0.5),
+        phaseOut(time, MANY + 0.7 * g, MANY + 0.7 * g + 0.5),
         `<circle cx="${PANEL.left + 4}" cy="${PLOT.base[g] - 80}" r="3.4" fill="${tint[g]}"/>` +
-          label(PANEL.left + 14, PLOT.base[g] - 76, TITLES[g], { color: COLOR.ink })
+          label(PANEL.left + 14, PLOT.base[g] - 76, TITLES[g], { color: COLOR.ink, role: 'head' })
       )
       out += fade(ready, line(`M${PANEL.left} ${PLOT.base[g]}H${PANEL.right}`, COLOR.dim))
       const low: Point[] = []
       const high: Point[] = []
       cells.forEach((c, i) => {
-        const go = phase(time, leaves[g][i], leaves[g][i] + 1)
+        const go = phaseInOut(time, leaves[g][i], leaves[g][i] + 1)
         if (go <= 0) return
         const at: Point = [mix(c.at[0], places[g][i][0], go), mix(c.at[1], places[g][i][1], go)]
         ;(above(c) ? high : low).push(at)
@@ -284,13 +288,13 @@ export function create(random: Random): Scene {
     )
     out += fade(
       ready,
-      label(PANEL.left, PLOT.base[1] + 17, { en: 'Similar', ko: '비슷함' }) +
-        label(PANEL.right, PLOT.base[1] + 17, { en: 'Different', ko: '다름' }, { anchor: 'end' })
+      label(PANEL.left, PLOT.base[1] + 17, { en: 'Similar', ko: '비슷함' }, { role: 'meta' }) +
+        label(PANEL.right, PLOT.base[1] + 17, { en: 'Different', ko: '다름' }, { anchor: 'end', role: 'meta' })
     )
     out += fade(
       flagged,
       dots([[PANEL.left + 4, 280]], 3.4, COLOR.pink) +
-        label(PANEL.left + 14, 284, { en: 'Beyond 90% of normal cells', ko: '정상 세포 90%의 범위 밖' })
+        label(PANEL.left + 14, 284, { en: 'Beyond 90% of normal cells', ko: '정상 세포 90%의 범위 밖' }, { role: 'meta' })
     )
     return fade(shown, out)
   }

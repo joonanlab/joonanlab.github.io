@@ -15,8 +15,12 @@
  * and 62.7). Every person here is simulated.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut,
+  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_PERSON_BUST, MOTIF_PYRAMIDAL_MINI } from './motifs/common'
+
+const DEFS = MOTIF_PERSON_BUST + MOTIF_PYRAMIDAL_MINI
 
 const PEOPLE = 80
 const PLACES = 9
@@ -144,7 +148,8 @@ export function create(random: Random): Scene {
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
-  const window = (time: number, from: number, to: number) => phase(time, from, from + 0.5) * (1 - phase(time, to - 0.4, to))
+  const window = (time: number, from: number, to: number) =>
+    phaseInOut(time, from - 0.25, from + 0.35) * (1 - phaseInOut(time, to - 0.45, to + 0.15))
 
   /** A run of repeat units, `shown` of which may be a fraction. */
   function boxes(x: number, y: number, step: number, h: number, shown: number): string {
@@ -156,8 +161,8 @@ export function create(random: Random): Scene {
   const rowY = (person: number) => PERSON.top + person * PERSON.row
   const placeY = (place: number) => PLACE.top + place * PLACE.row
 
-  const person = (x: number, y: number) =>
-    `<circle cx="${n1(x)}" cy="${n1(y + 1.5)}" r="3.6"/><path d="M${n1(x - 7.5)} ${n1(y + 13)}a7.500 6.500 0 0 1 15 0z"/>`
+  const person = (x: number, y: number, color: string = COLOR.soft) =>
+    placeMotif('m-person-bust', x, y + 6, 0.072, { color })
 
   /**
    * The repeats of two people, first as the letters of both DNA strands and then, as the view
@@ -216,7 +221,7 @@ export function create(random: Random): Scene {
       const end = x + 3 * letter
       const rails = `M${STRAND.left} ${n1(y - 3)}H${n1(end)}M${STRAND.left} ${n1(y + h + 3)}H${n1(end)}`
       return (
-        `<g fill="${COLOR.soft}">${person(mix(STRAND.left + 8, 66, far), mix(y - 28, y, far))}</g>` +
+        person(mix(STRAND.left + 8, 66, far), mix(y - 28, y, far), row && count > USUAL ? COLOR.pink : COLOR.soft) +
         tiles +
         (more > 0 ? area(boxes(x, y, step, h, more), COLOR.pink) : '') +
         fade(
@@ -251,7 +256,7 @@ export function create(random: Random): Scene {
     const known = phase(time, FAR + 1.2, FAR + 1.7)
     return fade(
       1 - gone,
-      fade(seen, `<g fill="${COLOR.soft}">${icons}</g>` + area(box(COUNT.left, 31, 6.5, PERSON.h), COLOR.soft) + label(COUNT.left + 13, 41, `= ${UNIT}`)) +
+      fade(seen, icons + area(box(COUNT.left, 31, 6.5, PERSON.h), COLOR.soft) + label(COUNT.left + 13, 41, `= ${UNIT}`, { role: 'meta' })) +
         area(bars, COLOR.soft) +
         strands(time) +
         fade(known, label(COUNT.right, rowY(CARRIER) - 6, { en: 'Much longer than in others', ko: '다른 사람보다 훨씬 긴 반복' }, { anchor: 'end', color: COLOR.pink }))
@@ -259,7 +264,7 @@ export function create(random: Random): Scene {
   }
 
   function genome(time: number): string {
-    const shown = 1 - phase(time, COMPARE - 0.5, COMPARE)
+    const shown = 1 - phaseInOut(time, COMPARE - 0.45, COMPARE + 0.15)
     if (time < GATHER || shown <= 0) return ''
     const usual: Array<[number, number]> = []
     const rare: Array<[number, number]> = []
@@ -301,26 +306,23 @@ export function create(random: Random): Scene {
   )
 
   function cortex(time: number): string {
-    const lit = phase(time, LAYER, LAYER + 0.6)
-    const cells = (layer: number, color: string, extra = '') => {
-      const body = neurons[layer].map(([x, y]) => `M${n1(x)} ${n1(y - 4)}l4.200 8h-8.400z`).join('')
-      const fibre = neurons[layer].map(([x, y]) => `M${n1(x)} ${n1(y - 4)}v-6`).join('')
-      return `<g ${extra}>${area(body, color)}${line(fibre, color, 1)}</g>`
-    }
+    const lit = phaseOut(time, LAYER, LAYER + 0.6)
+    const cells = (layer: number, color: string, opacity = 1) =>
+      neurons[layer].map(([x, y]) => placeMotif('m-pyramidal-mini', x, y, 0.088, { color, opacity })).join('')
     return (
-      area(box(10, 48, 112, 186), 'none', `stroke="${COLOR.faint}"`) +
+      `<rect x="10" y="48" width="112" height="186" rx="3" fill="${COLOR.faint}" fill-opacity="0.14" stroke="${COLOR.faint}"/>` +
       line('M10 110H122M10 172H122', COLOR.faint, 1, 'stroke-dasharray="3 4"') +
-      fade(lit, area(box(10, 48, 112, 62), COLOR.ink, 'fill-opacity="0.14"')) +
-      cells(0, COLOR.dim) +
-      fade(lit, cells(0, COLOR.ink)) +
-      cells(1, COLOR.dim) +
-      cells(2, COLOR.dim) +
-      label(10, 38, { en: 'Cortex', ko: '대뇌피질' }) +
+      fade(lit, area(box(10, 48, 112, 62), COLOR.pink, 'fill-opacity="0.12"')) +
+      cells(0, COLOR.dim, 0.85) +
+      fade(lit, cells(0, COLOR.ink, 0.95)) +
+      cells(1, COLOR.dim, 0.78) +
+      cells(2, COLOR.dim, 0.78) +
+      label(10, 38, { en: 'Cortex', ko: '대뇌피질' }, { color: COLOR.ink, role: 'head' }) +
       fade(
         lit,
         line('M122 79H136V172H145', COLOR.soft) +
           area(box(10, 246, 9, 9), COLOR.ink) +
-          label(24, 255, { en: 'Upper layers', ko: '위쪽 층' }, { color: COLOR.ink })
+          label(24, 255, { en: 'Upper layers', ko: '위쪽 층' }, { color: COLOR.ink, role: 'meta' })
       )
     )
   }
@@ -359,7 +361,7 @@ export function create(random: Random): Scene {
   }
 
   function phenotype(time: number): string {
-    const shown = phase(time, PHENOTYPE, PHENOTYPE + 0.5)
+    const shown = phaseInOut(time, PHENOTYPE - 0.25, PHENOTYPE + 0.35)
     if (shown <= 0) return ''
     const titles: Bilingual[] = [
       { en: 'Social difficulties', ko: '사회적 어려움' },
@@ -389,14 +391,16 @@ export function create(random: Random): Scene {
       })
     })
     scores.forEach(({ left, right }, k) => {
-      out += label(left, 22, titles[k], { color: COLOR.ink, extra: HALO }) + label(right, 282, { en: 'Higher →', ko: '높음 →' }, { anchor: 'end' })
+      out += label(left, 22, titles[k], { color: COLOR.ink, extra: HALO, role: 'head' }) + label(right, 282, { en: 'Higher →', ko: '높음 →' }, { anchor: 'end', role: 'meta' })
     })
-    return fade(shown, out + label(14, 282, { en: 'Line: average', ko: '세로선: 평균' }))
+    return fade(shown, out + label(14, 282, { en: 'Line: average', ko: '세로선: 평균' }, { role: 'meta' }))
   }
 
   return {
     seconds: END,
-    draw: (time) => people(time) + genome(time) + compare(time) + phenotype(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + people(time) + genome(time) + compare(time) + phenotype(time),
     caption(time) {
       if (time < ADD - 0.3) return { en: 'DNA letters: at this place CAG is repeated', ko: 'DNA 글자: CAG가 되풀이되는 자리' }
       if (time < ZOOM + 0.6) return { en: 'Expansion: extra CAGs make the DNA longer', ko: '반복서열 확장: CAG가 더해져 길어지는 DNA' }

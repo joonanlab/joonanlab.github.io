@@ -14,8 +14,12 @@
  * their places and the puncta are simulated.
  */
 import {
-  COLOR, area, arrow, box, dots, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, arrow, box, dots, label, line, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_ORGANOID_3D, MOTIF_SYNAPSE_ACTIVE } from './motifs/organoid'
+
+const DEFS = MOTIF_ORGANOID_3D + MOTIF_SYNAPSE_ACTIVE
 
 interface Line {
   name: Bilingual
@@ -175,18 +179,18 @@ export function create(random: Random): Scene {
       return left > 0 ? `<circle cx="${n1(11 + 6.3 * i)}" cy="${y + 54}" r="${n1(2.4 * left)}" fill="${COLOR.ink}"/>` : ''
     })
     return (
-      fade(edit, label(8, y + 14, row.name, { color: COLOR.ink })) +
+      fade(edit, label(8, y + 14, row.name, { color: COLOR.ink, role: 'head' })) +
       copies.join('') +
       protein.join('') +
-      label(66, y + 36, { en: 'gene', ko: '유전자' }) +
-      label(66, y + 58, { en: 'protein', ko: '단백질' })
+      label(66, y + 36, { en: 'gene', ko: '유전자' }, { role: 'meta' }) +
+      label(66, y + 58, { en: 'protein', ko: '단백질' }, { role: 'meta' })
     )
   }
 
   /** Cells of one row, from the stem cells to their place on the path. */
   function cells(row: Row, time: number): string {
-    const grown = phase(time, GROW, GROWN)
-    const lift = phase(time, SYNAPSE - 0.6, SYNAPSE + 0.2)
+    const grown = phaseInOut(time, GROW, GROWN)
+    const lift = phaseInOut(time, SYNAPSE - 0.6, SYNAPSE + 0.2)
     const base = row.top + mix(PATH.low, PATH.high, lift)
     const [x0, y0] = [dishX(time), row.top + DISH.y]
     const count = mix(0.1, 1.02, grown)
@@ -194,8 +198,8 @@ export function create(random: Random): Scene {
     let rings = ''
     let lone = ''
     row.cells.forEach((cell) => {
-      const out = phase(time, READ + 1.4 * cell.wait, READ + 1.4 * cell.wait + 1)
-      const along = phase(time, ALIGN + 0.7 * cell.wait, ALIGN + 0.7 * cell.wait + 1.1)
+      const out = phaseInOut(time, READ + 1.4 * cell.wait, READ + 1.4 * cell.wait + 1)
+      const along = phaseInOut(time, ALIGN + 0.7 * cell.wait, ALIGN + 0.7 * cell.wait + 1.1)
       const born = phase(count, cell.born, cell.born + 0.07)
       if (born <= 0) return
       // A new cell starts next to an older one and moves outwards.
@@ -215,8 +219,11 @@ export function create(random: Random): Scene {
       } else lone += fade(1 - along, dots([[x, y]], r, color))
       if (cell.cycling) rings += fade(out * (1 - along), `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r + 0.6)}" fill="none" stroke="${COLOR.ink}" stroke-width="1.5"/>`)
     })
-    const dish = phase(time, GROW, GROW + 1) * (1 - phase(time, ALIGN - 0.4, ALIGN + 0.2))
-    const outline = `<circle cx="${n1(x0)}" cy="${y0}" r="${n1(row.radius * Math.sqrt(Math.min(1, count)) + 4.5)}" fill="none" stroke="${COLOR.dim}" stroke-width="1"/>`
+    const dish = phaseOut(time, GROW, GROW + 1) * (1 - phaseOut(time, ALIGN - 0.4, ALIGN + 0.2))
+    const rad = row.radius * Math.sqrt(Math.min(1, count))
+    const outline =
+      placeMotif('m-organoid-3d', x0, y0, (rad * 2.25) / 790, { opacity: 0.28 }) +
+      `<circle cx="${n1(x0)}" cy="${y0}" r="${n1(rad + 4.5)}" fill="none" stroke="${COLOR.dim}" stroke-width="0.9" stroke-dasharray="2.5 2.5" stroke-opacity="0.7"/>`
     const packed = Object.entries(groups).map(([key, points]) => {
       const [color, r] = key.split(' ')
       return dots(points, Number(r), color)
@@ -226,99 +233,104 @@ export function create(random: Random): Scene {
 
   /** The line under the cells, the median, and how far it lies from the median of WT. */
   function path(row: Row, time: number): string {
-    const lift = phase(time, SYNAPSE - 0.6, SYNAPSE + 0.2)
+    const lift = phaseInOut(time, SYNAPSE - 0.6, SYNAPSE + 0.2)
     const base = row.top + mix(PATH.low, PATH.high, lift)
     const [own, normalX] = [medianX(row), medianX(rows[0])]
-    const shown = phase(time, MEDIAN, MEDIAN + 0.5)
-    const moved = phase(time, MEDIAN + 0.7, MEDIAN + 1.7)
+    const shown = phaseOut(time, MEDIAN, MEDIAN + 0.5)
+    const moved = phaseInOut(time, MEDIAN + 0.7, MEDIAN + 1.7)
     const x = mix(normalX, own, moved)
     return (
-      fade(phase(time, ALIGN, ALIGN + 0.6), line(`M${PATH.x} ${n1(base + 1)}H${DENDRITE.x + DENDRITE.w}`, COLOR.dim, 1)) +
+      fade(phaseOut(time, ALIGN, ALIGN + 0.6), line(`M${PATH.x} ${n1(base + 1)}H${DENDRITE.x + DENDRITE.w}`, COLOR.dim, 1)) +
       fade(
         shown,
         (row === rows[0] ? '' : line(`M${n1(normalX)} ${n1(base - 34)}V${n1(base + 6)}`, COLOR.soft, 1.2, 'stroke-dasharray="2 3"')) +
           line(`M${n1(x)} ${n1(base - 34)}V${n1(base + 6)}`, COLOR.bg, 5) +
           line(`M${n1(x)} ${n1(base - 34)}V${n1(base + 6)}`, COLOR.ink, 2)
       ) +
-      (row === rows[0] ? '' : fade(phase(time, MEDIAN + 1.5, MEDIAN + 1.9) * (1 - lift), line(arrow([normalX, base + 11], [own, base + 11], 5), COLOR.ink, 1.4)))
+      (row === rows[0] ? '' : fade(phaseOut(time, MEDIAN + 1.5, MEDIAN + 1.9) * (1 - lift), line(arrow([normalX, base + 11], [own, base + 11], 5), COLOR.ink, 1.4)))
     )
   }
 
-  /** A dendrite with its puncta. */
+  /** A dendrite with dendritic spine protrusions and synaptic puncta. */
   function dendrite(row: Row, time: number): string {
-    const shown = phase(time, SYNAPSE, SYNAPSE + 0.5)
+    const shown = phaseOut(time, SYNAPSE, SYNAPSE + 0.5)
     if (shown <= 0) return ''
     const y = row.top + DENDRITE.y
-    const front = DENDRITE.x + (DENDRITE.w + 10) * phase(time, SYNAPSE + 0.3, SYNAPSE + 2.8)
-    const lit = phase(time, PAIR, PAIR + 0.7)
+    const front = DENDRITE.x + (DENDRITE.w + 10) * phaseInOut(time, SYNAPSE + 0.3, SYNAPSE + 2.8)
+    const lit = phaseOut(time, PAIR, PAIR + 0.7)
     const pulse = Math.sin(Math.PI * phase(time, PAIR, PAIR + 1.2))
+    const visPost = row.post.filter((x) => x < front)
+    const spines = visPost.map((x) => `M${n1(x)} ${n1(y - 2)}v-4.5`).join('')
     return fade(
       shown,
-      line(`M${DENDRITE.x} ${y}H${DENDRITE.x + DENDRITE.w}`, COLOR.faint, 7) +
-        row.post.filter((x) => x < front && !row.pairs.includes(x)).map((x) => ring(x, y, COLOR.soft)).join('') +
-        dots(row.pre.filter(([x]) => x < front).map(([x, up]): Point => [x, y + up]), 1.7, COLOR.ink) +
+      line(`M${DENDRITE.x} ${y}H${DENDRITE.x + DENDRITE.w}`, COLOR.faint, 6.5) +
+        line(spines, COLOR.dim, 1.4) +
+        visPost.filter((x) => !row.pairs.includes(x)).map((x) => ring(x, y - 5.5, COLOR.soft)).join('') +
+        dots(row.pre.filter(([x]) => x < front).map(([x, up]): Point => [x, y + up - 2]), 1.7, COLOR.ink) +
         row.pairs
           .filter((x) => x < front)
-          .map((x) => both(x, y, COLOR.ink) + fade(lit, both(x, y, COLOR.pink, 1 + 0.35 * pulse)))
+          .map((x) => both(x, y - 5.5, COLOR.ink) + fade(lit, both(x, y - 5.5, COLOR.pink, 1 + 0.35 * pulse)))
           .join('')
     )
   }
 
-  const between = (time: number, from: number, to: number) => phase(time, from, from + 0.4) * (1 - phase(time, to - 0.4, to))
+  const between = (time: number, from: number, to: number) => phaseOut(time, from, from + 0.4) * (1 - phaseOut(time, to - 0.4, to))
 
   /** Titles above and keys below the rows. */
   function words(time: number): string {
-    const day = Math.round(DAYS * phase(time, GROW, GROWN))
+    const day = Math.round(DAYS * phaseInOut(time, GROW, GROWN))
     const middle = { anchor: 'middle' } as const
     const cell = { en: 'One dot is one cell', ko: '점 하나가 세포 하나' }
     return (
-      label(8, 18, 'USP15') +
-      fade(1 - phase(time, GROW - 0.4, GROW), label(DISH.grow, 18, { en: 'Stem cells', ko: '줄기세포' }, middle)) +
-      fade(between(time, GROW, ALIGN), label(dishX(time), 18, { en: `Day ${day}`, ko: `배양 ${day}일째` }, { ...middle, color: COLOR.ink })) +
-      fade(between(time, GROW, ALIGN), label(470, 18, cell, { anchor: 'end' })) +
+      label(8, 18, 'USP15', { color: COLOR.ink, role: 'head' }) +
+      fade(1 - phase(time, GROW - 0.4, GROW), label(DISH.grow, 18, { en: 'Stem cells', ko: '줄기세포' }, { ...middle, role: 'head' })) +
+      fade(between(time, GROW, ALIGN), label(dishX(time), 18, { en: `Day ${day}`, ko: `배양 ${day}일째` }, { ...middle, color: COLOR.ink, role: 'head' })) +
+      fade(between(time, GROW, ALIGN), label(470, 18, cell, { anchor: 'end', role: 'meta' })) +
       fade(
         between(time, READ, ALIGN),
         dots([[138, LEGEND - 4]], 3.9, COLOR.pink) +
-          label(147, LEGEND, { en: 'Progenitor', ko: '전구세포' }) +
+          label(147, LEGEND, { en: 'Progenitor', ko: '전구세포' }, { role: 'meta' }) +
           dots([[234, LEGEND - 4]], 3.9, COLOR.pink) +
           `<circle cx="234" cy="${LEGEND - 4}" r="4.5" fill="none" stroke="${COLOR.ink}" stroke-width="1.5"/>` +
-          label(244, LEGEND, { en: 'Dividing progenitor', ko: '분열하는 전구세포' }) +
+          label(244, LEGEND, { en: 'Dividing progenitor', ko: '분열하는 전구세포' }, { role: 'meta' }) +
           dots([[388, LEGEND - 4]], 3.9, COLOR.ink) +
-          label(397, LEGEND, { en: 'Neuron', ko: '신경세포' })
+          label(397, LEGEND, { en: 'Neuron', ko: '신경세포' }, { role: 'meta' })
       ) +
       fade(
-        phase(time, ALIGN, ALIGN + 0.5),
-        label(PATH.x, 18, { en: 'Progenitor', ko: '전구세포' }, { color: COLOR.pink }) +
+        phaseOut(time, ALIGN, ALIGN + 0.5),
+        label(PATH.x, 18, { en: 'Progenitor', ko: '전구세포' }, { color: COLOR.pink, role: 'head' }) +
           line(arrow([212, 14], [352, 14], 6), COLOR.soft, 1.2) +
-          label(470, 18, { en: 'Neuron (CThPN)', ko: '신경세포 (CThPN)' }, { anchor: 'end', color: COLOR.ink })
+          label(470, 18, { en: 'Neuron (CThPN)', ko: '신경세포 (CThPN)' }, { anchor: 'end', color: COLOR.ink, role: 'head' })
       ) +
-      fade(between(time, ALIGN, SYNAPSE), label(8, LEGEND, cell)) +
+      fade(between(time, ALIGN, SYNAPSE), label(8, LEGEND, cell, { role: 'meta' })) +
       fade(
         between(time, MEDIAN, SYNAPSE),
         line(`M184 ${LEGEND - 10}v12`, COLOR.ink, 2) +
-          label(192, LEGEND, { en: 'Middle cell', ko: '한가운데 세포' }) +
+          label(192, LEGEND, { en: 'Middle cell', ko: '한가운데 세포' }, { role: 'meta' }) +
           line(`M310 ${LEGEND - 10}v12`, COLOR.soft, 1.2, 'stroke-dasharray="2 3"') +
-          label(318, LEGEND, { en: 'Middle cell of WT', ko: 'WT의 한가운데 세포' })
+          label(318, LEGEND, { en: 'Middle cell of WT', ko: 'WT의 한가운데 세포' }, { role: 'meta' })
       ) +
       fade(
-        phase(time, SYNAPSE, SYNAPSE + 0.5),
-        label(8, LEGEND, { en: 'Synapse proteins', ko: '시냅스 단백질' }) +
+        phaseOut(time, SYNAPSE, SYNAPSE + 0.5),
+        label(8, LEGEND, { en: 'Synapse proteins', ko: '시냅스 단백질' }, { role: 'meta' }) +
           dots([[138, LEGEND - 4]], 2.4, COLOR.ink) +
-          label(146, LEGEND, 'SYN1') +
+          label(146, LEGEND, 'SYN1', { role: 'meta' }) +
           ring(209, LEGEND - 4, COLOR.soft) +
-          label(219, LEGEND, 'PSD95')
+          label(219, LEGEND, 'PSD95', { role: 'meta' })
       ) +
       fade(
-        phase(time, PAIR, PAIR + 0.5),
-        both(305, LEGEND - 4, COLOR.pink) +
-          label(318, LEGEND, { en: 'Both in one place', ko: '두 단백질이 만난 곳' }, { color: COLOR.pink })
+        phaseOut(time, PAIR, PAIR + 0.5),
+        placeMotif('m-synapse-active', 302, LEGEND - 5, 0.125, { color: COLOR.pink }) +
+          label(316, LEGEND, { en: 'Both in one place', ko: '두 단백질이 만난 곳' }, { color: COLOR.pink, role: 'meta' })
       )
     )
   }
 
   return {
     seconds: END,
-    draw: (time) => words(time) + rows.map((row) => gene(row, time) + cells(row, time) + path(row, time) + dendrite(row, time)).join(''),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + words(time) + rows.map((row) => gene(row, time) + cells(row, time) + path(row, time) + dendrite(row, time)).join(''),
     caption(time) {
       if (time < GROW) return { en: 'One stem cell line, edited only in USP15', ko: '같은 줄기세포에서 USP15만 바꾼 세 세포주' }
       if (time < READ) return { en: 'Brain organoids grown from the three lines', ko: '세 세포주에서 자란 뇌 오가노이드' }

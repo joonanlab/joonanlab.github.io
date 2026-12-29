@@ -17,9 +17,12 @@
  * In the round plot the new drug is in the middle and the others are placed by similarity rank.
  */
 import {
-  COLOR, area, arrow, box, clamp, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random,
-  type Scene,
+  COLOR, area, arrow, box, clamp, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
+  shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_HEPATOCYTE, MOTIF_LIVER, MOTIF_SMALL_MOL } from './motifs/cells'
+
+const DEFS = MOTIF_LIVER + MOTIF_SMALL_MOL + MOTIF_HEPATOCYTE
 
 type Point = [number, number]
 
@@ -210,16 +213,16 @@ export function create(random: Random): Scene {
   const rule = (y: number) => line(`M${PANEL.left} ${n1(y)}H${PANEL.right}`, COLOR.faint)
 
   function disc(time: number): string {
-    const inside = phase(time, NEW + 2.6, NEW + 3.2)
-    const first = phase(time, SEARCH + 0.5, SEARCH + 2)
-    const second = phase(time, SECOND + 1.3, SECOND + 2.9)
+    const inside = phaseOut(time, NEW + 2.6, NEW + 3.2)
+    const first = phaseInOut(time, SEARCH + 0.5, SEARCH + 2)
+    const second = phaseInOut(time, SECOND + 1.3, SECOND + 2.9)
     const at = range(DRUGS).map((i): Point => {
       const a: Point = [mix(mixed[i][0], near[i][0], first), mix(mixed[i][1], near[i][1], first)]
       return [mix(a[0], alike[i][0], second), mix(a[1], alike[i][1], second)]
     })
-    const found = phase(time, SEARCH + 2.1, SEARCH + 2.7) * (1 - phase(time, SECOND + 0.6, SECOND + 1.1))
-    const chosen = phase(time, SECOND + 3, SECOND + 3.6)
-    const known = phase(time, VOTING, VOTING + 0.6)
+    const found = phaseOut(time, SEARCH + 2.1, SEARCH + 2.7) * (1 - phaseOut(time, SECOND + 0.6, SECOND + 1.1))
+    const chosen = phaseOut(time, SECOND + 3, SECOND + 3.6)
+    const known = phaseOut(time, VOTING, VOTING + 0.6)
     const circles = (list: number[], r: number, color: string) =>
       list.map((i) => `<circle cx="${n1(at[i][0])}" cy="${n1(at[i][1])}" r="${n1(r)}" fill="${color}"/>`).join('')
     const links = (list: number[], share: number[]) =>
@@ -227,7 +230,13 @@ export function create(random: Random): Scene {
         .map((i, k) => line(`M${DISC.x} ${DISC.y}L${n1(at[i][0])} ${n1(at[i][1])}`, COLOR.soft, 0.6 + 9 * (share[k] - 0.5 / list.length)))
         .join('')
 
-    let out = circles(range(DRUGS), DISC.dot, COLOR.dim)
+    const rings = fade(
+      first,
+      [34, 68, 101]
+        .map((r) => `<circle cx="${DISC.x}" cy="${DISC.y}" r="${r}" fill="none" stroke="${COLOR.faint}" stroke-width="0.7" stroke-dasharray="2 3"/>`)
+        .join('')
+    )
+    let out = rings + circles(range(DRUGS), DISC.dot, COLOR.dim)
     out += fade(found, links(helpers, helperShare) + circles(helpers, 4.2, COLOR.ink))
     out += fade(chosen, links(voters, voterShare) + circles(voters, 4.2, COLOR.ink))
     out += fade(known, circles(voters.filter((i) => linked[i]), 4.2, COLOR.pink))
@@ -235,83 +244,82 @@ export function create(random: Random): Scene {
       out += `<circle cx="${DISC.x}" cy="${DISC.y}" r="${n1(6.4 * inside)}" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="2.2"/>`
 
     // The drug whose record is shown at the start.
-    const record = phase(time, 0.8, 1.3) * (1 - phase(time, NEW - 0.5, NEW))
+    const record = phaseOut(time, 0.8, 1.3) * (1 - phaseOut(time, NEW - 0.5, NEW))
     out += fade(
       record,
       line(`M${n1(at[example][0] + 6)} ${n1(at[example][1])}L${PANEL.left - 8} 92`, COLOR.soft) + circles([example], 4.6, COLOR.ink)
     )
     return (
       out +
-      label(12, 20, { en: '165 reference drugs, one dot each', ko: '기준 약물 165개, 점 하나가 약물 하나' }) +
-      fade(first, label(12, 284, { en: 'Middle: new drug (closer: more alike)', ko: '가운데는 새 약물 (가까울수록 비슷)' }))
+      label(12, 20, { en: '165 reference drugs, one dot each', ko: '기준 약물 165개, 점 하나가 약물 하나' }, { role: 'meta' }) +
+      fade(first, label(12, 284, { en: 'Middle: new drug (closer: more alike)', ko: '가운데는 새 약물 (가까울수록 비슷)' }, { role: 'meta' }))
     )
   }
 
   /** What is on record for one reference drug. */
   function record(time: number): string {
-    const shown = phase(time, 1, 1.5) * (1 - phase(time, NEW - 0.5, NEW))
+    const shown = phaseOut(time, 1, 1.5) * (1 - phaseOut(time, NEW - 0.5, NEW))
     if (shown <= 0) return ''
-    const grow = phase(time, 1.2, 2)
+    const grow = phaseOut(time, 1.2, 2)
+    const inj = phaseOut(time, 2.1, 2.6)
     return fade(
       shown,
-      label(PANEL.left, 20, { en: 'Record of one reference drug', ko: '기준 약물 하나의 기록' }, { color: COLOR.ink }) +
-        label(PANEL.left, 48, { en: 'Measured in liver cells', ko: '간세포에서 측정한 반응' }) +
+      label(PANEL.left, 20, { en: 'Record of one reference drug', ko: '기준 약물 하나의 기록' }, { color: COLOR.ink, role: 'head' }) +
+        label(PANEL.left, 48, { en: 'Measured in liver cells', ko: '간세포에서 측정한 반응' }, { role: 'meta' }) +
         rule(94) +
         area(bars(scaled(truth[example], exampleScale * grow), 94, 34, WIDE), COLOR.ink) +
-        label(PANEL.left, 150, { en: 'One bar: one gene', ko: '막대 하나가 유전자 하나' }) +
-        label(PANEL.left, 167, { en: 'Up: more active, down: less', ko: '위는 활동 증가, 아래는 감소' }) +
+        label(PANEL.left, 150, { en: 'One bar: one gene', ko: '막대 하나가 유전자 하나' }, { role: 'meta' }) +
+        label(PANEL.left, 167, { en: 'Up: more active, down: less', ko: '위는 활동 증가, 아래는 감소' }, { role: 'meta' }) +
         fade(
-          phase(time, 2.1, 2.6),
+          inj,
           `<circle cx="${PANEL.left + 5}" cy="199" r="4.2" fill="${COLOR.pink}"/>` +
-            label(PANEL.left + 15, 203, { en: 'Linked to liver injury', ko: '간 손상과 관련 있음' }, { color: COLOR.ink })
+            label(PANEL.left + 15, 203, { en: 'Linked to liver injury', ko: '간 손상과 관련 있음' }, { color: COLOR.ink }) +
+            placeMotif('m-liver', 436, 198, 0.23, { opacity: 0.88 }) +
+            `<circle cx="428" cy="196" r="4.5" fill="${COLOR.pink}" fill-opacity="0.72"/>`
         )
     )
   }
 
   /** The structure goes in, the virtual liver cell answers. */
   function newDrug(time: number): string {
-    const shown = phase(time, NEW, NEW + 0.5) * (1 - phase(time, SEARCH - 0.5, SEARCH))
+    const shown = phaseOut(time, NEW, NEW + 0.5) * (1 - phaseOut(time, SEARCH - 0.5, SEARCH))
     if (shown <= 0) return ''
-    const cell = phase(time, NEW + 0.9, NEW + 1.4)
-    const [mx, my, r] = [288, 72, 15]
-    const corner = (cx: number, k: number, s: number): Point => [
-      cx + s * Math.cos((Math.PI * (2 * k + 1)) / 6), my + s * Math.sin((Math.PI * (2 * k + 1)) / 6),
-    ]
-    const ring = (cx: number, s: number) => `M${range(6).map((k) => corner(cx, k, s).map(n1).join(' ')).join('L')}Z`
-    const double = [0, 2, 4].map((k) => `M${corner(mx, k, r - 4).map(n1).join(' ')}L${corner(mx, k + 1, r - 4).map(n1).join(' ')}`).join('')
-    const [ax, ay] = corner(mx, 5, r)
-    const chain = `M${n1(ax)} ${n1(ay)}l13 -7.5l13 7.5M${n1(ax + 13)} ${n1(ay - 7.5)}v-13`
-    const [bx, by] = corner(mx, 2, r)
-    const tail = `M${n1(bx)} ${n1(by)}l-12 7`
-    const atom = (x: number, y: number) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="3.4" fill="${COLOR.ink}"/>`
-    const drug =
-      line(ring(mx, r) + double + chain + tail, COLOR.ink, 1.6, 'stroke-linejoin="round"') +
-      atom(ax + 13, ay - 21) + atom(ax + 26, ay) + atom(bx - 12, by + 7)
-    const pulse = phase(time, NEW + 1.5, NEW + 2.1)
+    const cell = phaseOut(time, NEW + 0.9, NEW + 1.4)
+    const my = 72
+    const pulse = phaseOut(time, NEW + 1.5, NEW + 2.1)
     const liver =
-      line(ring(426, 34), COLOR.soft, 1.5, 'stroke-dasharray="4 3.5" stroke-linejoin="round"') +
-      `<circle cx="426" cy="${my}" r="11" fill="${COLOR.ink}" fill-opacity="${mix(0.2, 0.85, pulse).toFixed(2)}"/>`
+      `<circle cx="424" cy="${my}" r="40" fill="${COLOR.pink}" fill-opacity="${(0.1 * pulse).toFixed(2)}" stroke="${COLOR.soft}" stroke-width="1.2" stroke-dasharray="3.5 3.5"/>` +
+      placeMotif('m-hepatocyte', 424, my, 0.198, { color: COLOR.pink })
     const mid = { anchor: 'middle' as const }
     return fade(
       shown,
-      label(PANEL.left, 20, { en: 'New drug', ko: '새 약물' }, { color: COLOR.ink }) +
-        drug +
-        label(298, 122, { en: 'Structure', ko: '화학 구조' }, mid) +
-        fade(cell, line(arrow([346, my], [380, my], 6), COLOR.soft, 1.4) + liver + label(426, 122, { en: 'Virtual liver cell', ko: '가상 간세포' }, mid)) +
-        fade(phase(time, NEW + 2.4, NEW + 2.9), label(PANEL.left, 258, { en: 'AI trained on responses measured', ko: '간세포에서 측정한 반응으로' }) + label(PANEL.left, 275, { en: 'in liver cells', ko: '학습한 AI의 예측' }))
+      label(PANEL.left, 20, { en: 'New drug', ko: '새 약물' }, { color: COLOR.ink, role: 'head' }) +
+        placeMotif('m-small-mol', 298, my, 0.112) +
+        label(298, 122, { en: 'Structure', ko: '화학 구조' }, { ...mid, role: 'meta' }) +
+        fade(
+          cell,
+          line(arrow([344, my], [378, my], 6), COLOR.soft, 1.4) +
+            liver +
+            label(424, 122, { en: 'Virtual liver cell', ko: '가상 간세포' }, { ...mid, role: 'meta' })
+        ) +
+        fade(
+          phaseOut(time, NEW + 2.4, NEW + 2.9),
+          label(PANEL.left, 258, { en: 'AI trained on responses measured', ko: '간세포에서 측정한 반응으로' }, { role: 'meta' }) +
+            label(PANEL.left, 275, { en: 'in liver cells', ko: '학습한 AI의 예측' }, { role: 'meta' })
+        )
     )
   }
 
   /** The prediction for the new drug: grey before the correction, white after it. */
   function answer(time: number): string {
-    const grow = phase(time, NEW + 2, NEW + 2.9)
+    const grow = phaseOut(time, NEW + 2, NEW + 2.9)
     if (grow <= 0) return ''
-    const up = phase(time, SEARCH - 0.3, SEARCH + 0.5)
+    const up = phaseInOut(time, SEARCH - 0.3, SEARCH + 0.5)
     const base = mix(FIRST.base, TOP.base, up)
     const high = mix(FIRST.high, TOP.high, up)
-    const fix = phase(time, FIX + 1, FIX + 1.9)
+    const fix = phaseInOut(time, FIX + 1, FIX + 1.9)
     const now = predicted[q].map((v, g) => mix(v, corrected[g], fix))
-    const title = (y: number, text: Bilingual) => label(PANEL.left, y, text, { color: COLOR.ink })
+    const title = (y: number, text: Bilingual) => label(PANEL.left, y, text, { color: COLOR.ink, role: 'head' })
     return (
       rule(base) +
       area(bars(scaled(predicted[q], topScale * grow), base, high, WIDE), COLOR.dim) +
@@ -319,7 +327,7 @@ export function create(random: Random): Scene {
       fade(grow * (1 - phase(time, SEARCH - 0.5, SEARCH - 0.1)), title(FIRST.base - FIRST.high - 10, { en: 'Predicted response', ko: '예측한 반응' })) +
       fade(phase(time, SEARCH, SEARCH + 0.5) * (1 - phase(time, FIX + 0.7, FIX + 1)), title(20, { en: 'New drug: predicted response', ko: '새 약물의 예측 반응' })) +
       fade(phase(time, FIX + 1, FIX + 1.4), title(20, { en: 'New drug: corrected response', ko: '새 약물의 보정한 반응' })) +
-      fade(phase(time, SECOND + 0.3, SECOND + 0.8), label(PANEL.left, 106, { en: 'Wide: before, narrow: after', ko: '넓은 막대 보정 전, 좁은 막대 보정 후' }))
+      fade(phaseOut(time, SECOND + 0.3, SECOND + 0.8), label(PANEL.left, 106, { en: 'Wide: before, narrow: after', ko: '넓은 막대 보정 전, 좁은 막대 보정 후' }, { role: 'meta' }))
     )
   }
 
@@ -422,7 +430,9 @@ export function create(random: Random): Scene {
 
   return {
     seconds: END,
-    draw: (time) => disc(time) + record(time) + newDrug(time) + errors(time) + answer(time) + injury(time) + key(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + disc(time) + record(time) + newDrug(time) + errors(time) + answer(time) + injury(time) + key(time),
     caption(time) {
       if (time < NEW) return { en: 'Drugs with measured responses and known liver effects', ko: '반응을 측정했고 간 손상 여부도 아는 기준 약물' }
       if (time < SEARCH) return { en: 'Response to a new drug, predicted from its structure', ko: '화학 구조로 예측한 새 약물의 간세포 반응' }

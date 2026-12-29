@@ -15,8 +15,22 @@
  * lowering was not measured; the open outlines only stand for less of that regulator.
  */
 import {
-  COLOR, area, arrow, box, dots, label, line, mean, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, arrow, box, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
+  shuffle, type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_PYRAMIDAL_MINI } from './motifs/common'
+import {
+  MOTIF_ASTROCYTE, MOTIF_BRAIN_FETAL, MOTIF_CULTURE_DISH, MOTIF_NEURON_IMMATURE, MOTIF_NEURON_MATURE, MOTIF_RADIAL_GLIA,
+} from './motifs/brain'
+
+const DEFS =
+  MOTIF_BRAIN_FETAL +
+  MOTIF_RADIAL_GLIA +
+  MOTIF_NEURON_IMMATURE +
+  MOTIF_NEURON_MATURE +
+  MOTIF_CULTURE_DISH +
+  MOTIF_PYRAMIDAL_MINI +
+  MOTIF_ASTROCYTE
 
 const NAMES = ['ARID1B', 'BCL11A', 'FOXP1', 'TBR1', 'TCF7L2']
 const ALL = NAMES.length
@@ -47,7 +61,7 @@ const NAME_Y = 55
 const MIDDLE = 240
 /** Height of the shared point: large at first, then higher up to make room below. */
 const VIEW = { y: [186, 112], radius: [19, 11.5], size: [10.5, 6.2] }
-const DISH = { y: 243, rx: 70, ry: 35, x: [78, 240, 402], label: 295 }
+const DISH = { y: 238, rx: 58, ry: 21, x: [78, 240, 402], label: 292 }
 
 /** Start times in seconds. */
 const OUT = 3
@@ -190,33 +204,30 @@ export function create(random: Random): Scene {
     return 1 - phase(time, LOWER[k], LOWER[k] + 0.6) + phase(time, LOWER[k] + 2.4, LOWER[k] + 2.8)
   }
 
-  const grown = (time: number) => mix(0.75, 1.42, phase(time, 0, 2.4))
+  const grown = (time: number) => mix(0.84, 1.38, phaseInOut(time, 0, 2.4))
 
   /** Side view of a fetal brain, still smooth at 23 weeks. */
   function brain(time: number): string {
-    const week = Math.round(mix(10, 23, phase(time, 0, 2.4)))
-    const at = `transform="translate(240 158) scale(${grown(time).toFixed(3)})"`
-    const outline = 'M-84 18C-104 -14 -88 -58 -44 -72C2 -86 62 -78 86 -44C104 -16 94 16 68 28C48 38 26 32 8 38C-10 46 -40 50 -52 34C-66 34 -76 30 -84 18z'
-    const parts = 'M-50 32C-30 14 -4 4 28 -4M30 33C34 52 62 56 76 38C80 32 78 26 74 24M10 38C16 52 18 62 18 74'
+    const week = Math.round(mix(10, 23, phaseInOut(time, 0, 2.4)))
     return fade(
-      1 - phase(time, OUT, OUT + 0.7),
-      `<g ${at}>${area(outline, COLOR.faint)}${line(outline, COLOR.soft, 1.3)}${line(parts, COLOR.soft, 1.3)}</g>` +
-        label(8, 290, { en: `Human brain, week ${week} of pregnancy`, ko: `임신 ${week}주의 사람 뇌` })
+      1 - phaseInOut(time, OUT, OUT + 0.7),
+      placeMotif('m-brain-fetal', 240, 152, grown(time) * 0.42) +
+        label(8, 290, { en: `Human brain, week ${week} of pregnancy`, ko: `임신 ${week}주의 사람 뇌` }, { role: 'meta' })
     )
   }
 
   /** The five regulators: first in the cortex, then in a row with their names. */
   function regulators(time: number): string {
-    const inside = [[-69, -28], [-40, -50], [0, -58], [40, -52], [70, -28]].map(([x, y]): Spot => [240 + x * grown(time), 158 + y * grown(time)])
+    const inside = [[-50, -14], [-28, -32], [0, -38], [30, -32], [50, -12]].map(([x, y]): Spot => [240 + x * grown(time), 152 + y * grown(time)])
     return NAMES.map((name, r) => {
-      const t = phase(time, OUT, OUT + 0.8)
+      const t = phaseInOut(time, OUT, OUT + 0.8)
       const [x, y] = [mix(inside[r][0], regulatorX(r), t), mix(inside[r][1], TOP, t)]
       const left = amount(time, r)
       return fade(
-        phase(time, 0.5 + 0.35 * r, 0.9 + 0.35 * r),
+        phaseOut(time, 0.5 + 0.35 * r, 0.9 + 0.35 * r),
         (left < 1 ? line(shape(r, x, y, 12), COLOR.soft, 1.2) + line(`M${x + 22} ${TOP - 9}v18m-5 -5l5 5l5 -5`, COLOR.ink, 2, `opacity="${(1 - left).toFixed(2)}"`) : '') +
           area(shape(r, x, y, 12 * mix(0.4, 1, left)), COLOR.ink) +
-          fade(t, label(x, NAME_Y, name, { anchor: 'middle', color: COLOR.ink }))
+          fade(t, label(x, NAME_Y, name, { anchor: 'middle', color: COLOR.ink, role: 'head' }))
       )
     }).join('')
   }
@@ -275,39 +286,37 @@ export function create(random: Random): Scene {
   /** Linked genes, and a progenitor cell that turns into a neuron while they are active. */
   function development(time: number): string {
     const from = NETWORK + 0.8
-    const node = (g: number): Spot => [134 + 45 * g, g % 2 ? 190 : 170]
+    const node = (g: number): Spot => [134 + 45 * g, g % 2 ? 186 : 166]
     const start: Spot = [MIDDLE, dna(time) + 5]
-    const linked = phase(time, from + 0.7, from + 1.4)
+    const linked = phaseOut(time, from + 0.7, from + 1.4)
     let out = range(GENES).map((g) => {
-      const s = phase(time, from + 0.05 * g, from + 0.6 + 0.05 * g)
+      const s = phaseOut(time, from + 0.05 * g, from + 0.6 + 0.05 * g)
       const [x, y] = node(g)
       if (s <= 0) return ''
       return line(`M${start[0]} ${n1(start[1])}L${n1(mix(start[0], x, s))} ${n1(mix(start[1], y, s))}`, COLOR.pink, 1, 'opacity="0.45"') + fade(s, dots([[x, y]], 5.5, COLOR.pink))
     }).join('')
     out += fade(linked, line(links.map(({ a, b }) => `M${node(a).join(' ')}L${node(b).join(' ')}`).join(''), COLOR.pink, 1.4, 'opacity="0.8"'))
-    out += fade(phase(time, from, from + 0.5), label(8, 176, { en: 'Network of', ko: '공통 유전자' }) + label(8, 193, { en: 'shared genes', ko: '네트워크' }))
+    out += fade(phaseOut(time, from, from + 0.5), label(8, 173, { en: 'Network of', ko: '공통 유전자' }) + label(8, 190, { en: 'shared genes', ko: '네트워크' }))
+    const stages: Array<[string, number]> = [
+      ['m-radial-glia', 0.145],
+      ['m-radial-glia', 0.158],
+      ['m-neuron-immature', 0.105],
+      ['m-neuron-immature', 0.122],
+      ['m-neuron-mature', 0.148],
+    ]
     range(STAGES).forEach((k) => {
       const at = from + 1.2 + 0.4 * k
-      const s = phase(time, at, at + 0.4)
-      const x = 44 + 98 * k
+      const s = phaseOut(time, at, at + 0.4)
+      const x = 46 + 97 * k
       const y = 240
-      const m = k / (STAGES - 1)
-      const body = mix(14, 8.5, m)
-      const tip = (a: number, d: number) => `${n1(x + d * Math.cos(a))} ${n1(y + d * Math.sin(a))}`
-      // Short branches on top and at the sides, and one long fibre below.
-      const branches = [-2.9, -2.15, -1.3, -0.5, 0.2].map((a, i) => {
-        const reach = body + (i % 2 ? 21 : 16) * m
-        return m ? `M${tip(a, body)}L${tip(a, reach)}` + (m > 0.4 ? `M${tip(a, mix(body, reach, 0.5))}L${tip(a + 0.4, reach)}` : '') : ''
-      }).join('')
-      const fibre = m ? `M${tip(1.7, body)}q${n1(4 * m)} ${n1(13 * m)} ${n1(-3 * m)} ${n1(29 * m)}` : ''
-      const active = range(5).map((i): Spot => [x + 0.42 * body * Math.cos((2 * Math.PI * i) / 5), y + 0.42 * body * Math.sin((2 * Math.PI * i) / 5)])
-      out += fade(s, line(branches, COLOR.ink, 1.5) + line(fibre, COLOR.ink, 2.2) + `<circle cx="${x}" cy="${y}" r="${n1(body)}" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.6"/>` + dots(active, 1.8, COLOR.pink))
-      if (k) out += fade(s, line(arrow([x - 62, y], [x - 38, y], 5), COLOR.soft, 1.3))
+      const [id, sc] = stages[k]
+      out += fade(s, placeMotif(id, x, y, sc, { color: COLOR.pink }))
+      if (k) out += fade(s, line(arrow([x - 62, y], [x - 36, y], 5), COLOR.soft, 1.3))
     })
-    out += fade(phase(time, from + 1.2, from + 1.6), label(8, 294, { en: 'Progenitor cell', ko: '신경 전구세포' }, { color: COLOR.ink }))
-    out += fade(phase(time, from + 2, from + 2.4), label(MIDDLE, 294, { en: 'Cell differentiation', ko: '세포 분화' }, { anchor: 'middle' }))
-    out += fade(phase(time, from + 2.8, from + 3.2), label(436, 294, { en: 'Neuron', ko: '신경세포' }, { anchor: 'middle', color: COLOR.ink }))
-    return fade(1 - phase(time, LETTER - 0.4, LETTER), out)
+    out += fade(phaseOut(time, from + 1.2, from + 1.6), label(8, 291, { en: 'Progenitor cell', ko: '신경 전구세포' }, { color: COLOR.ink }))
+    out += fade(phaseOut(time, from + 2, from + 2.4), label(MIDDLE, 291, { en: 'Cell differentiation', ko: '세포 분화' }, { anchor: 'middle', role: 'meta' }))
+    out += fade(phaseOut(time, from + 2.8, from + 3.2), label(434, 291, { en: 'Neuron', ko: '신경세포' }, { anchor: 'middle', color: COLOR.ink }))
+    return fade(1 - phaseInOut(time, LETTER - 0.4, LETTER), out)
   }
 
   /** The letters at six shared places, lined up on the motif, with its logo below. */
@@ -315,12 +324,12 @@ export function create(random: Random): Scene {
     const pitch = 16
     const seen = between(time, LETTER, TEST)
     if (seen <= 0) return ''
-    const found = phase(time, LETTER + 1.2, LETTER + 1.7)
-    const aligned = phase(time, LETTER + 1.9, LETTER + 2.9)
+    const found = phaseOut(time, LETTER + 1.2, LETTER + 1.7)
+    const aligned = phaseInOut(time, LETTER + 1.9, LETTER + 2.9)
     const y0 = dna(time) + 5
-    let out = line(`M234 ${n1(y0)}L12 158M246 ${n1(y0)}L468 158`, COLOR.dim, 1)
+    let out = line(`M234 ${n1(y0)}L12 154M246 ${n1(y0)}L468 154`, COLOR.dim, 1)
     const write = (list: Array<[number, string]>, y: number, color: string) =>
-      list.length ? `<text class="sim-label" x="${list.map(([x]) => n1(x)).join(' ')}" y="${y}" text-anchor="middle" fill="${color}">${list.map(([, l]) => l).join('')}</text>` : ''
+      list.length ? `<text class="sim-label" x="${list.map(([x]) => n1(x)).join(' ')}" y="${n1(y)}" text-anchor="middle" fill="${color}">${list.map(([, l]) => l).join('')}</text>` : ''
     shown.forEach(({ text, at }, row) => {
       const shift = at < 0 ? 0 : (at - START) * aligned
       const plain: Array<[number, string]> = []
@@ -331,67 +340,65 @@ export function create(random: Random): Scene {
         if (at >= 0 && k >= at && k < at + MOTIF.length && found > 0) marked.push([x, l])
         else plain.push([x, l])
       })
-      out += write(plain, 175 + 15 * row, found > 0 ? COLOR.dim : COLOR.soft) + write(marked, 175 + 15 * row, COLOR.pink)
+      out += write(plain, 168 + 14.5 * row, found > 0 ? COLOR.dim : COLOR.soft) + write(marked, 168 + 14.5 * row, COLOR.pink)
     })
-    const rise = phase(time, LETTER + 2.9, LETTER + 3.6)
+    const rise = phaseOut(time, LETTER + 2.9, LETTER + 3.6)
     out += fade(
       rise,
-      label(8, 284, { en: 'ZNF143 motif', ko: 'ZNF143 모티프' }, { color: COLOR.ink }) +
+      label(8, 278, { en: 'ZNF143 motif', ko: 'ZNF143 모티프' }, { color: COLOR.ink, role: 'head' }) +
         logo.map(({ letter, bits }, k) => {
-          const h = (bits / 2) * rise * 2.6
-          return `<text class="sim-label" transform="translate(${24 + pitch * (START + k)} 294) scale(1.5 ${h.toFixed(2)})" text-anchor="middle" font-weight="700" fill="${COLOR.pink}">${letter}</text>`
+          const h = (bits / 2) * rise * 2.2
+          return `<text class="sim-label" transform="translate(${24 + pitch * (START + k)} 285) scale(1.5 ${h.toFixed(2)})" text-anchor="middle" font-weight="700" fill="${COLOR.pink}">${letter}</text>`
         }).join('')
     )
     return fade(seen, out)
   }
 
-  /** A neuron has a round body and long branches. A glial cell is a small star. */
+  /** A neuron is a mini pyramidal cell. A glial cell is a star-shaped astrocyte. */
   function drawCell(c: Cell, cx: number, cy: number, grown: number): string {
     if (grown <= 0) return ''
     const [x, y] = [cx + c.x, cy + c.y]
-    const ray = (angle: number, from: number, to: number) =>
-      `M${n1(x + from * Math.cos(angle))} ${n1(y + from * Math.sin(angle))}L${n1(x + to * Math.cos(angle))} ${n1(y + to * Math.sin(angle))}`
-    if (c.neuron) return fade(grown, line(range(3).map((k) => ray(c.turn + (2 * Math.PI * k) / 3, 2, 9)).join(''), COLOR.ink, 1.3) + dots([[x, y]], 3.6, COLOR.ink))
-    return fade(grown, line(range(3).map((k) => ray(c.turn + (Math.PI * k) / 3, -4.6, 4.6)).join(''), COLOR.soft, 1.5))
+    if (c.neuron) return placeMotif('m-pyramidal-mini', x, y, 0.085, { color: COLOR.ink, opacity: grown })
+    return placeMotif('m-astrocyte', x, y, 0.036, { color: COLOR.soft, opacity: grown })
   }
 
   function dish(time: number, d: number): string {
     const x = DISH.x[d]
     const start = d ? LOWER[d - 1] : TEST
-    const draw = (list: Cell[], grown: number) => list.map((c) => drawCell(c, x, DISH.y, grown)).join('')
+    const draw = (list: Cell[], grown: number) => list.map((c) => drawCell(c, x, DISH.y + 6, grown)).join('')
     const { stay, lost, added } = d ? changes[d - 1] : { stay: neurons, lost: [], added: [] }
     const names: Bilingual[] = [
       { en: 'Not changed', ko: '그대로 둔 세포' },
       { en: 'Less ARID1B', ko: 'ARID1B를 줄임' },
       { en: 'Less TBR1', ko: 'TBR1을 줄임' },
     ]
-    const rim = (color: string, width: number) =>
-      `<ellipse cx="${x}" cy="${DISH.y}" rx="${DISH.rx}" ry="${DISH.ry}" fill="none" stroke="${color}" stroke-width="${width}"/>`
+    const ring = `<ellipse cx="${x}" cy="${DISH.y - 4}" rx="68" ry="26" fill="none" stroke="${COLOR.pink}" stroke-width="2.1"/>`
     return fade(
-      phase(time, start, start + 0.5),
-      rim(COLOR.dim, 1.4) +
-        fade(d ? phase(time, SAME, SAME + 0.5) : 0, rim(COLOR.pink, 2.2)) +
+      phaseOut(time, start, start + 0.5),
+      placeMotif('m-culture-dish', x, DISH.y + 3, 0.365, { opacity: 0.86 }) +
+        fade(d ? phaseOut(time, SAME, SAME + 0.5) : 0, ring) +
         draw([...stay, ...glia], 1) +
-        draw(lost, 1 - phase(time, start + 0.8, start + 1.4)) +
-        draw(added, phase(time, start + 1.3, start + 2)) +
+        draw(lost, 1 - phaseOut(time, start + 0.8, start + 1.4)) +
+        draw(added, phaseOut(time, start + 1.3, start + 2)) +
         label(x, DISH.label, names[d], { anchor: 'middle', color: COLOR.ink })
     )
   }
 
   function key(time: number): string {
-    const y = 190
-    const sample = (x: number, neuron: boolean) => drawCell({ x: 0, y: 0, neuron, turn: 0.5 }, x, y - 4, 1)
+    const y = 181
     return fade(
-      phase(time, TEST, TEST + 0.5),
-      label(8, y, { en: 'Test: mouse brain cells in a dish', ko: '실험: 배양 접시의 생쥐 뇌세포' }) +
-        sample(292, true) + label(306, y, { en: 'Neuron', ko: '신경세포' }) +
-        sample(392, false) + label(404, y, { en: 'Glia', ko: '교세포' })
+      phaseOut(time, TEST, TEST + 0.5),
+      label(8, y, { en: 'Test: mouse brain cells in a dish', ko: '실험: 배양 접시의 생쥐 뇌세포' }, { role: 'meta' }) +
+        placeMotif('m-pyramidal-mini', 292, y - 4, 0.095, { color: COLOR.ink }) + label(306, y, { en: 'Neuron', ko: '신경세포' }) +
+        placeMotif('m-astrocyte', 392, y - 4, 0.038, { color: COLOR.soft }) + label(404, y, { en: 'Glia', ko: '교세포' })
     )
   }
 
   return {
     seconds: END,
-    draw: (time) =>
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') +
       brain(time) + funnel(time) + point(time) + regulators(time) + development(time) + motif(time) + range(3).map((d) => dish(time, d)).join('') + key(time),
     caption(time) {
       if (time < OUT + 0.4) return { en: 'Five autism-linked regulators in the developing cortex', ko: '발달하는 대뇌 피질에 함께 나타나는 자폐 관련 조절 단백질 다섯 가지' }

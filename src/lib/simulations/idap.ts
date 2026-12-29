@@ -18,7 +18,8 @@
  * Genes 1-4 and drugs A-H are made up, and so are all scores.
  */
 import {
-  COLOR, area, box, clamp, dots, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, box, clamp, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, range, shuffle, type Bilingual,
+  type Random, type Scene,
 } from './core'
 
 type Spot = [number, number]
@@ -173,7 +174,7 @@ export function create(random: Random): Scene {
     const left = 1 - phase(time, PERCENT - 0.2, PERCENT + 0.4)
     if (left <= 0) return ''
     const shrink = phase(time, ONCOKB - 0.7, ONCOKB)
-    let out = label(12, HEAD_Y, { en: 'One patient’s tumor', ko: '환자 한 명의 종양' }, { color: COLOR.ink })
+    let out = label(12, HEAD_Y, { en: 'One patient’s tumor', ko: '환자 한 명의 종양' }, { color: COLOR.ink, role: 'head' })
     out += label(12, CANCER_Y + 4, { en: 'Cancer type', ko: '암 종류' }) + dots([[NODE_X, CANCER_Y]], 5.5, COLOR.ink)
     out += fade(
       phase(time, 1.2, 1.6) * (1 - phase(time, ONCOKB - 0.7, ONCOKB - 0.3)),
@@ -202,7 +203,7 @@ export function create(random: Random): Scene {
     const shown = during(time, ONCOKB, GRAPH)
     if (shown <= 0) return ''
     const hit = drugs[0].targets[0]
-    let out = area(box(CARD.x, 84, CARD.w, 148), COLOR.bg, `stroke="${COLOR.dim}"`)
+    let out = `<rect x="${CARD.x}" y="84" width="${CARD.w}" height="148" rx="4" fill="${COLOR.faint}" fill-opacity="0.14" stroke="${COLOR.dim}"/>`
     GENE_Y.forEach((y, g) => {
       const start = ONCOKB + 0.4 + 0.3 * g
       out += link([NODE_X + 8, y], [CARD.x, y], phase(time, start, start + 0.4), g === hit ? COLOR.ink : COLOR.dim)
@@ -267,22 +268,37 @@ export function create(random: Random): Scene {
         const text = p.lines.map((w, l) => (l === 1 || l > 2 ? '' : line(`M${x + 5} ${y + 8 + l * 7}h${n1(30 * w)}`, COLOR.dim, 1.6))).join('')
         out += fade(
           here,
-          area(box(x, y, PAGE.w, PAGE.h), COLOR.bg, `stroke="${COLOR.dim}"`) +
+          `<rect x="${x}" y="${y}" width="${PAGE.w}" height="${PAGE.h}" rx="2.5" fill="${COLOR.bg}" stroke="${COLOR.dim}"/>` +
             text +
             line(`M${x + 5} ${y + 15}h30`, COLOR.dim, 1.6) +
             line(`M${x + (p.flip ? 26 : 5)} ${y + 40}h9`, COLOR.dim, 1.6) +
             fade(found, line(`M${x + (p.gene % 2 ? 8 : 16)} ${y + 15}h14`, COLOR.pink, 4))
         )
       }
-      const go = phase(time, p.start + 1.1, p.start + 1.9)
-      const gone = phase(time, p.start + 1.8, p.start + 2)
+      const go = phaseInOut(time, p.start + 1.1, p.start + 1.9)
+      const gone = phaseOut(time, p.start + 1.8, p.start + 2)
       const to: Spot = [COLUMNS.pubmed[0], rowY(p.drug)]
-      if (found > 0 && gone < 1) flying += fade(found * (1 - gone), chip(mix(spot[0], to[0], go), mix(spot[1], to[1], go), p.drug))
+      if (found > 0 && gone < 1) {
+        if (go < 0.08) {
+          flying += fade(found * (1 - go / 0.08), chip(spot[0], spot[1], p.drug))
+        } else {
+          const arcLift = -22 * Math.sin(Math.PI * go)
+          const fx = mix(spot[0], to[0], go)
+          const fy = mix(spot[1], to[1], go) + arcLift
+          const ctrlX = (spot[0] + to[0]) / 2
+          const ctrlY = (spot[1] + to[1]) / 2 - 26
+          flying += fade(
+            (1 - gone) * 0.9,
+            line(`M${n1(spot[0])} ${n1(spot[1])}Q${n1(ctrlX)} ${n1(ctrlY)} ${n1(fx)} ${n1(fy)}`, COLOR.pink, 1.1, 'opacity="0.45"') +
+              `<circle cx="${n1(fx)}" cy="${n1(fy)}" r="4.8" fill="${COLOR.bg}" stroke="${COLOR.pink}" stroke-width="1.6"/>`
+          )
+        }
+      }
     }
     const note =
-      line(`M15 ${NOTE_Y - 4}h12`, COLOR.pink, 4) + label(36, NOTE_Y, { en: 'Gene', ko: '유전자' }) +
+      line(`M15 ${NOTE_Y - 4}h12`, COLOR.pink, 4) + label(36, NOTE_Y, { en: 'Gene', ko: '유전자' }, { role: 'meta' }) +
       `<circle cx="112" cy="${NOTE_Y - 4}" r="6" fill="none" stroke="${COLOR.ink}" stroke-width="1.2"/>` +
-      label(125, NOTE_Y, { en: 'Drug name in the abstract', ko: '초록에 나온 약 이름' })
+      label(125, NOTE_Y, { en: 'Drug name in the abstract', ko: '초록에 나온 약 이름' }, { role: 'meta' })
     return fade(shown, out + fade(ask, note)) + fade(shown, flying)
   }
 
@@ -297,7 +313,7 @@ export function create(random: Random): Scene {
       out += link([DRUG_X[0] - CHIP, rowY(i)], [CARD.x + CARD.w, middle], phase(time, checked(i) - 0.3, checked(i)), COLOR.dim)
     })
     out +=
-      area(box(CARD.x, middle - 32, CARD.w, 64), COLOR.bg, `stroke="${COLOR.soft}"`) +
+      `<rect x="${CARD.x}" y="${middle - 32}" width="${CARD.w}" height="64" rx="4" fill="${COLOR.faint}" fill-opacity="0.16" stroke="${COLOR.soft}"/>` +
       label(CARD.x + CARD.w / 2, middle - 5, { en: 'Registered', ko: '등록된' }, { anchor: 'middle', color: COLOR.ink }) +
       label(CARD.x + CARD.w / 2, middle + 14, { en: 'trials', ko: '임상시험' }, { anchor: 'middle', color: COLOR.ink })
     return fade(shown, out)
@@ -305,14 +321,14 @@ export function create(random: Random): Scene {
 
   /** The candidates with what each source says, then their percentiles, then one bar each. */
   function table(time: number): string {
-    const wide = phase(time, PERCENT, PERCENT + 1)
-    const toBars = phase(time, PERCENT + 1.3, PERCENT + 2.3)
-    const summed = phase(time, SUM - 0.2, SUM + 0.3)
+    const wide = phaseInOut(time, PERCENT, PERCENT + 1)
+    const toBars = phaseOut(time, PERCENT + 1.3, PERCENT + 2.3)
+    const summed = phaseInOut(time, SUM - 0.2, SUM + 0.3)
     const at = (pair: number[]) => mix(pair[0], pair[1], wide)
     const x = at(DRUG_X)
     const y = drugs.map((_, i) => {
       const start = SORT + 0.08 * place[i]
-      return mix(rowY(i), rowY(place[i]), phase(time, start, start + 1.1))
+      return mix(rowY(i), rowY(place[i]), phaseInOut(time, start, start + 1.1))
     })
 
     const heads: Array<[number, Bilingual, number]> = [
@@ -322,7 +338,7 @@ export function create(random: Random): Scene {
       [at(COLUMNS.pubmed), { en: 'PubMed', ko: 'PubMed' }, PUBMED + 0.1],
       [at(COLUMNS.trial), { en: 'Trials', ko: '임상시험' }, TRIALS + 0.1],
     ]
-    let out = fade(1 - summed, heads.map(([hx, text, from]) => fade(phase(time, from, from + 0.4), label(hx, HEAD_Y, text, { anchor: 'middle', color: COLOR.ink }))).join(''))
+    let out = fade(1 - summed, heads.map(([hx, text, from]) => fade(phaseOut(time, from, from + 0.4), label(hx, HEAD_Y, text, { anchor: 'middle', color: COLOR.ink, role: 'head' }))).join(''))
 
     drugs.forEach((d, i) => {
       const cy = y[i]

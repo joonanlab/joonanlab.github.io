@@ -10,7 +10,8 @@
  * those expressed mostly in mature cells when raised. The sizes are not estimates from the paper.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, normal, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, normal, phase, phaseInOut, phaseOut, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
 
 const SHOWN = 38
@@ -135,12 +136,12 @@ export function create(random: Random): Scene {
       .join('')
     const gene = PANEL.left + 58
     return fade(
-      phase(time, from, from + 0.4),
-      label(PANEL.left, 38, { en: `RNA made from the ${name} gene`, ko: `${name} 유전자에서 만든 RNA` }, { color: COLOR.ink }) +
+      phaseOut(time, from, from + 0.4),
+      label(PANEL.left, 38, { en: `RNA made from the ${name} gene`, ko: `${name} 유전자에서 만든 RNA` }, { color: COLOR.ink, role: 'head' }) +
         strands +
         line(`M${PANEL.left} 98H${PANEL.right}`, COLOR.dim, 1.4) +
         area(box(gene, 90, 84, 16), COLOR.soft) +
-        `<text class="sim-label" x="${gene + 42}" y="102.5" text-anchor="middle" fill="${COLOR.bg}">${name}</text>`
+        `<text class="sim-label" x="${gene + 42}" y="102.5" text-anchor="middle" font-weight="600" fill="${COLOR.bg}">${name}</text>`
     )
   }
 
@@ -151,10 +152,10 @@ export function create(random: Random): Scene {
     ;[0, ...own].forEach((run, row) => {
       const { at, dose } = RUNS[run]
       if (row > 0 && time < at - 1.1) return
-      const grow = phase(time, at + RUN - 0.1, at + RUN + 0.4)
+      const grow = phaseOut(time, at + RUN - 0.1, at + RUN + 0.45)
       const glia = runs[run].glia * width
       out += label(PANEL.left, BAR.y[row] + 11, ROWS[dose], { color: run === current(time) ? COLOR.ink : COLOR.soft })
-      out += area(box(BAR.left, BAR.y[row], width, BAR.h), COLOR.faint, 'fill-opacity="0.6"')
+      out += area(box(BAR.left, BAR.y[row], width, BAR.h), COLOR.faint, 'fill-opacity="0.55"')
       if (grow > 0)
         out +=
           area(box(BAR.left, BAR.y[row], (width - glia) * grow, BAR.h), COLOR.soft) +
@@ -162,11 +163,11 @@ export function create(random: Random): Scene {
     })
     const base = PANEL.right - runs[0].glia * width
     const last = BAR.y[own.length || 2] + BAR.h + 5
-    out += fade(phase(time, RUNS[0].at + RUN + 0.3, RUNS[0].at + RUN + 0.7), line(`M${n1(base)} ${BAR.y[0] - 5}V${last}`, COLOR.ink, 1, 'stroke-dasharray="2 3"'))
+    out += fade(phaseOut(time, RUNS[0].at + RUN + 0.3, RUNS[0].at + RUN + 0.7), line(`M${n1(base)} ${BAR.y[0] - 5}V${last}`, COLOR.ink, 1, 'stroke-dasharray="2 3"'))
     return (
       out +
-      area(box(BAR.left, 225, 9, 9), COLOR.soft) + label(BAR.left + 14, 234, { en: 'Neurons', ko: '신경세포' }) +
-      area(box(BAR.left, 243, 9, 9), COLOR.pink) + label(BAR.left + 14, 252, { en: 'Glia', ko: '교세포' })
+      area(box(BAR.left, 225, 9, 9), COLOR.soft) + label(BAR.left + 14, 234, { en: 'Neurons', ko: '신경세포' }, { role: 'meta' }) +
+      area(box(BAR.left, 243, 9, 9), COLOR.pink) + label(BAR.left + 14, 252, { en: 'Glia', ko: '교세포' }, { role: 'meta' })
     )
   }
 
@@ -191,9 +192,9 @@ export function create(random: Random): Scene {
       label(x, 246, { en: 'Expressed mostly', ko: where.ko }, { anchor, color: COLOR.ink }) +
       label(x, 261, { en: where.en, ko: '많이 발현' }, { anchor, color: COLOR.ink })
     return (
-      label(PANEL.left, 38, { en: 'Each bar: one gene', ko: '막대 하나: 유전자 하나' }) +
-      label(PANEL.right, 60, { en: 'Change when raised', ko: '늘렸을 때 바뀐 정도' }, { anchor: 'end' }) +
-      label(PANEL.right, 226, { en: 'Change when lowered', ko: '줄였을 때 바뀐 정도' }, { anchor: 'end' }) +
+      label(PANEL.left, 38, { en: 'Each bar: one gene', ko: '막대 하나: 유전자 하나' }, { color: COLOR.ink, role: 'head' }) +
+      label(PANEL.right, 60, { en: 'Change when raised', ko: '늘렸을 때 바뀐 정도' }, { anchor: 'end', role: 'meta' }) +
+      label(PANEL.right, 226, { en: 'Change when lowered', ko: '줄였을 때 바뀐 정도' }, { anchor: 'end', role: 'meta' }) +
       area(up + down, COLOR.soft) +
       area(marked, COLOR.soft, `opacity="${n1(1 - early)}"`) +
       (early > 0 ? area(marked, COLOR.pink, `opacity="${early.toFixed(2)}"`) : '') +
@@ -208,18 +209,19 @@ export function create(random: Random): Scene {
     let out =
       land +
       line(arrow([14, 92], [14, 222], 5), COLOR.dim, 1.1) +
-      label(8, 80, { en: 'Time', ko: '발달' }) +
+      label(8, 80, { en: 'Time', ko: '발달' }, { role: 'meta' }) +
       cells(time) +
-      label(LAND.x, 28, { en: 'Progenitor cells', ko: '전구세포' }, mid) +
-      label(LAND.x, 288, { en: 'Each dot: one cell', ko: '점 하나: 세포 하나' }, { anchor: 'middle' }) +
-      label(X(-1.2), 266, { en: 'Neurons', ko: '신경세포' }, mid) +
-      label(X(1.2), 266, { en: 'Glia', ko: '교세포' }, { ...mid, color: COLOR.pink })
-    const shown = (from: number, to: number) => phase(time, from, from + 0.4) * (1 - phase(time, to - 0.4, to))
-    if (time < DLX2) out += fade(shown(0.1, DLX2), bars(time, time < NFIA ? [] : [1, 2]))
-    else if (time < EVERY) out += fade(shown(DLX2, EVERY), bars(time, [3]))
-    if (time >= NFIA && time < DLX2) out += fade(shown(NFIA, DLX2), expression(time, 'NFIA', NFIA, [1, 2]))
-    if (time >= DLX2 && time < EVERY) out += fade(shown(DLX2, EVERY), expression(time, 'DLX2', DLX2, [3]))
-    return out + (time >= EVERY ? fade(phase(time, EVERY, EVERY + 0.4), every(time)) : '')
+      label(LAND.x, 28, { en: 'Progenitor cells', ko: '전구세포' }, { ...mid, role: 'head' }) +
+      label(LAND.x, 288, { en: 'Each dot: one cell', ko: '점 하나: 세포 하나' }, { anchor: 'middle', role: 'meta' }) +
+      label(X(-1.2), 266, { en: 'Neurons', ko: '신경세포' }, { ...mid, role: 'head' }) +
+      label(X(1.2), 266, { en: 'Glia', ko: '교세포' }, { ...mid, color: COLOR.pink, role: 'head' })
+    const shown = (from: number, to: number) =>
+      phaseInOut(time, from - 0.15, from + 0.35) * (1 - phaseInOut(time, to - 0.4, to + 0.15))
+    if (time < DLX2 + 0.2) out += fade(shown(0.1, DLX2), bars(time, time < NFIA ? [] : [1, 2]))
+    if (time >= DLX2 - 0.2 && time < EVERY + 0.2) out += fade(shown(DLX2, EVERY), bars(time, [3]))
+    if (time >= NFIA - 0.2 && time < DLX2 + 0.2) out += fade(shown(NFIA, DLX2), expression(time, 'NFIA', NFIA, [1, 2]))
+    if (time >= DLX2 - 0.2 && time < EVERY + 0.2) out += fade(shown(DLX2, EVERY), expression(time, 'DLX2', DLX2, [3]))
+    return out + (time >= EVERY - 0.2 ? fade(phaseInOut(time, EVERY - 0.15, EVERY + 0.35), every(time)) : '')
   }
 
   return {

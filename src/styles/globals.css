@@ -826,15 +826,51 @@ html[lang="ko"] .area-name {
   height: auto;
 }
 
+.sim-head {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
 .sim-label {
   font-family: var(--font-sans);
   font-size: 12px;
 }
 
+.sim-meta {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 599px) {
+  .sim-head {
+    font-size: 14.5px;
+  }
   .sim-label {
     font-size: 14px;
   }
+  .sim-meta {
+    font-size: 12px;
+  }
+}
+
+.sim-progress {
+  height: 1px;
+  width: 100%;
+  margin-top: 8px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.sim-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink-3);
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .sim-caption {
@@ -850,6 +886,12 @@ html[lang="ko"] .area-name {
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ink-2);
+}
+
+.sim-controls {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
 }
 
 .sim-pause {

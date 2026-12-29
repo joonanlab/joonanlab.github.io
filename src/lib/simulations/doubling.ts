@@ -9,8 +9,12 @@
  * lost (type 2), or nothing happens (type 3).
  */
 import {
-  COLOR, area, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle, type Bilingual,
+  type Random, type Scene,
 } from './core'
+import { MOTIF_SPINDLE } from './motifs/cells'
+
+const DEFS = MOTIF_SPINDLE
 
 const CHROMOSOMES = 6
 const PIECES = 10
@@ -158,8 +162,8 @@ export function create(random: Random): Scene {
   })
 
   function division(time: number): string {
-    const copied = phase(time, COPY, COPY + 0.9)
-    const apart = phase(time, SPLIT, SPLIT + 1.3)
+    const copied = phaseOut(time, COPY, COPY + 0.9)
+    const apart = phaseInOut(time, SPLIT, SPLIT + 1.3)
     const { left, right, y, column, rowGap, scale } = DIVISION
     const step = ROD.step * scale
     const height = ROD.height * scale
@@ -180,22 +184,24 @@ export function create(random: Random): Scene {
       }
     }
     const mid = { anchor: 'middle' as const }
+    const spindleOp = phaseOut(time, SPLIT - 0.15, SPLIT + 0.35) * (1 - 0.35 * phaseOut(time, SPLIT + 1.4, SPLIT + 2.2))
     return (
       membrane([[left - 54 * apart, y, small], [left + 54 * apart, y, small]]) + membrane([[right, y, mix(r, 74, apart)]]) +
+      fade(spindleOp * 0.65, placeMotif('m-spindle', left, y, mix(0.45, 0.84, apart))) +
       sides.map((d, parent) => line(d, PARENT[parent], ROD.width * scale)).join('') +
-      label(left, 40, { en: 'Usual cell division', ko: '보통의 세포 분열' }, { ...mid, color: COLOR.ink }) +
-      label(right, 40, { en: 'Whole-genome doubling (WGD)', ko: '전장 유전체 배수화(WGD)' }, { ...mid, color: COLOR.ink }) +
+      label(left, 40, { en: 'Usual cell division', ko: '보통의 세포 분열' }, { ...mid, color: COLOR.ink, role: 'head' }) +
+      label(right, 40, { en: 'Whole-genome doubling (WGD)', ko: '전장 유전체 배수화(WGD)' }, { ...mid, color: COLOR.ink, role: 'head' }) +
       fade(
-        phase(time, SPLIT + 1.1, SPLIT + 1.6),
-        label(left, 246, { en: 'Two cells with', ko: '염색체가 두 벌씩' }, mid) + label(left, 264, { en: 'two sets each', ko: '들어 있는 두 세포' }, mid) +
-          label(right, 246, { en: 'One cell with', ko: '염색체가 네 벌' }, mid) + label(right, 264, { en: 'four sets', ko: '들어 있는 한 세포' }, mid)
+        phaseOut(time, SPLIT + 1.1, SPLIT + 1.6),
+        label(left, 246, { en: 'Two cells with', ko: '염색체가 두 벌씩' }, { ...mid, role: 'meta' }) + label(left, 262, { en: 'two sets each', ko: '들어 있는 두 세포' }, { ...mid, role: 'meta' }) +
+          label(right, 246, { en: 'One cell with', ko: '염색체가 네 벌' }, { ...mid, role: 'meta' }) + label(right, 262, { en: 'four sets', ko: '들어 있는 한 세포' }, { ...mid, role: 'meta' })
       )
     )
   }
 
   /** Shift and text line of each cancer: in order of the shares, then in groups by type. */
   function lineUp(time: number): Array<[number, number]> {
-    const s = phase(time, REGROUP + 0.3, REGROUP + 1.9)
+    const s = phaseInOut(time, REGROUP + 0.3, REGROUP + 1.9)
     // Type 1 has to pass the other cancers on its way up, so it swings out to the right.
     return CANCERS.map(({ type }, i) => [type === 0 ? 60 * Math.sin(Math.PI * s) : 0, mix(ROWS.top + i * ROWS.pitch, grouped[i], s)])
   }
@@ -204,7 +210,7 @@ export function create(random: Random): Scene {
     lineUp(time).map(([shift, y], i) => label(ROWS.name + shift, y, CANCERS[i].name, { color: COLOR.ink })).join('')
 
   function shares(time: number): string {
-    const sort = phase(time, SORT, SORT + 1.4)
+    const sort = phaseInOut(time, SORT, SORT + 1.4)
     const at = lineUp(time)
     let plain = ''
     let doubled = ''
@@ -213,7 +219,7 @@ export function create(random: Random): Scene {
       const [shift, y] = at[i]
       for (const t of row) {
         const d = `M${n1(ROWS.dots + shift + mix(t.seat, t.sorted, sort) * ROWS.step)} ${n1(y - 5)}h.01`
-        const s = t.doubled ? phase(time, FOUND + t.found, FOUND + t.found + 0.3) : 0
+        const s = t.doubled ? phaseOut(time, FOUND + t.found, FOUND + t.found + 0.3) : 0
         if (s >= 1) doubled += d
         else {
           plain += d
@@ -221,22 +227,22 @@ export function create(random: Random): Scene {
         }
       }
     })
-    const key = (x: number, r: number, color: string, text: Bilingual) => line(`M${x} 18h.01`, color, r) + label(x + 12, 23, text)
+    const key = (x: number, r: number, color: string, text: Bilingual) => line(`M${x} 18h.01`, color, r) + label(x + 12, 23, text, { role: 'meta' })
     // Only the doubled tumours go on to the types.
-    const others = 1 - phase(time, REGROUP, REGROUP + 0.3)
+    const others = 1 - phaseOut(time, REGROUP, REGROUP + 0.3)
     return (
-      fade(others, line(plain, COLOR.dim, 7) + key(318, 7, COLOR.dim, { en: 'Other tumour', ko: '나머지 종양' }) + label(ROWS.dots - 6, 293, { en: 'One dot is one tumour', ko: '점 하나가 종양 하나' })) +
+      fade(others, line(plain, COLOR.dim, 7) + key(318, 7, COLOR.dim, { en: 'Other tumour', ko: '나머지 종양' }) + label(ROWS.dots - 6, 293, { en: 'One dot is one tumour', ko: '점 하나가 종양 하나' }, { role: 'meta' })) +
       line(doubled, COLOR.ink, 13) + rising +
-      fade(others * phase(time, FOUND - 0.4, FOUND), key(ROWS.dots, 13, COLOR.ink, { en: 'Doubled tumour', ko: '유전체가 두 배인 종양' }))
+      fade(others * phaseOut(time, FOUND - 0.4, FOUND), key(ROWS.dots, 13, COLOR.ink, { en: 'Doubled tumour', ko: '유전체가 두 배인 종양' }))
     )
   }
 
   function genome(type: number, time: number): string {
     const start = TYPE[type]
     // Type 3 has no damage to show, so its genome doubles sooner.
-    const hurt = type === 2 ? 0 : phase(time, start + 0.7, start + 1.7)
+    const hurt = type === 2 ? 0 : phaseOut(time, start + 0.7, start + 1.7)
     const double = start + (type === 2 ? 0.8 : 1.9)
-    const twice = phase(time, double, double + 0.9)
+    const twice = phaseInOut(time, double, double + 0.9)
     const top = TYPES[type].top + 22
     const h = ROD.height / PIECES
     const sides = ['', '']
@@ -268,7 +274,7 @@ export function create(random: Random): Scene {
       for (const slot of [2.5, 3.5]) if (slot < 3 || twice > 0) extra += rod(x + mix(1.5, slot, twice) * ROD.step, top, (k) => c.extra[k])
     })
     return (
-      label(PANEL.left, TYPES[type].top + 12, TYPES[type].name, { color: COLOR.ink }) +
+      label(PANEL.left, TYPES[type].top + 12, TYPES[type].name, { color: COLOR.ink, role: 'head' }) +
       sides.map((d, parent) => line(d, PARENT[parent], ROD.width)).join('') + whole +
       fade(hurt, line(lost, COLOR.pink, 2, LOST) + line(extra, COLOR.pink, ROD.width))
     )
@@ -278,23 +284,31 @@ export function create(random: Random): Scene {
     const y = 283
     return (
       TYPES.map(({ top, height }, type) =>
-        fade(phase(time, TYPE[type] + 0.1, TYPE[type] + 0.6), line(`M${PANEL.line} ${top + 3}v${height - 6}`, COLOR.dim, 1.4) + genome(type, time))
+        fade(
+          phaseOut(time, TYPE[type] + 0.1, TYPE[type] + 0.6),
+          `<rect x="${PANEL.left - 8}" y="${top - 2}" width="${474 - PANEL.left}" height="${type === 2 ? 78 : height + 4}" rx="5" fill="${COLOR.faint}" fill-opacity="0.13"/>` +
+            line(`M${PANEL.line} ${top + 3}v${height - 6}`, COLOR.dim, 1.4) +
+            genome(type, time)
+        )
       ).join('') +
       fade(
-        phase(time, TYPE[0] + 1.2, TYPE[0] + 1.7),
-        line(`M${PANEL.left + 3} ${y - 11}v12`, COLOR.pink, 2, LOST) + label(PANEL.left + 13, y, { en: 'Lost part', ko: '잃은 부분' }) +
-          line(`M${PANEL.left + 113} ${y - 9}v8`, COLOR.pink, ROD.width) + label(PANEL.left + 123, y, { en: 'Extra copies', ko: '더 늘어난 부분' })
+        phaseOut(time, TYPE[0] + 1.2, TYPE[0] + 1.7),
+        line(`M${PANEL.left + 3} ${y - 11}v12`, COLOR.pink, 2, LOST) + label(PANEL.left + 13, y, { en: 'Lost part', ko: '잃은 부분' }, { role: 'meta' }) +
+          line(`M${PANEL.left + 113} ${y - 9}v8`, COLOR.pink, ROD.width) + label(PANEL.left + 123, y, { en: 'Extra copies', ko: '더 늘어난 부분' }, { role: 'meta' })
       )
     )
   }
 
   return {
     seconds: END,
-    draw(time) {
-      if (time < SHARES) return fade(1 - phase(time, SHARES - 0.4, SHARES), division(time))
+    defs: DEFS,
+    draw(time, includeDefs = true) {
+      const head = includeDefs ? `<defs>${DEFS}</defs>` : ''
+      if (time < SHARES) return head + fade(1 - phase(time, SHARES - 0.4, SHARES), division(time))
       return (
-        fade(phase(time, SHARES, SHARES + 0.4), names(time)) +
-        fade(phase(time, SHARES, SHARES + 0.4) * (1 - phase(time, TYPE[0] - 0.1, TYPE[0] + 0.3)), shares(time)) +
+        head +
+        fade(phaseOut(time, SHARES, SHARES + 0.4), names(time)) +
+        fade(phaseOut(time, SHARES, SHARES + 0.4) * (1 - phaseOut(time, TYPE[0] - 0.1, TYPE[0] + 0.3)), shares(time)) +
         types(time)
       )
     },

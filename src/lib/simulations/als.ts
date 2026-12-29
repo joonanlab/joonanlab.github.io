@@ -19,8 +19,12 @@
  * European data lack and that is on the list once the Korean variants are added.
  */
 import {
-  COLOR, area, box, clamp, label, line, mix, n1, phase, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, area, box, clamp, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  type Bilingual, type Random, type Scene,
 } from './core'
+import { MOTIF_PERSON_BUST } from './motifs/common'
+
+const DEFS = MOTIF_PERSON_BUST
 
 const PATIENTS = 1141
 const CONTROLS = 19850
@@ -49,19 +53,19 @@ const TABLE = { rows: [116, 206], text: 14, bars: 74, unit: 8, tile: 26, pitch: 
 const MAKEUP = { bars: 76, unit: 1.2, europe: 93, asia: 199, row: 18 }
 const NEXT = { x: 448, y: 283, tile: 22 }
 
-/** Start times in seconds. */
-const READ = [0.6, 7.2]
-const READING = [5.8, 3.6]
-const FALL = 0.7
-const MARK = 11.6
-const TURN = 14
-const VARIANTS = 14.8
-const EUROPE = 16.6
-const CHECK = 17.4
-const DIFFER = 22.4
-const PATIENT = 27.8
-const WIDEN = 31
-const END = 36
+/** Start times in seconds (tightened pacing from 36s to 28.6s). */
+const READ = [0.4, 5.2]
+const READING = [4.4, 2.8]
+const FALL = 0.55
+const MARK = 8.8
+const TURN = 10.8
+const VARIANTS = 11.5
+const EUROPE = 13
+const CHECK = 13.7
+const DIFFER = 17.8
+const PATIENT = 22
+const WIDEN = 24.6
+const END = 28.6
 
 /** Two-sided Fisher's exact test. */
 function fisher(cases: number, controls: number): number {
@@ -132,15 +136,15 @@ export function create(random: Random): Scene {
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
   /** A tile with one DNA letter, its middle at x, y. */
-  function tile(x: number, y: number, size: number, text: string, color: string, solid = 0.24): string {
+  function tile(x: number, y: number, size: number, text: string, color: string, solid = 0.24, showLetter = 1): string {
     return (
       area(box(x - size / 2, y - size / 2, size, size), color, `fill-opacity="${solid}"`) +
-      label(x, y + 0.27 * size, text, { anchor: 'middle', color, extra: `style="font-size:${n1(0.76 * size)}px"` })
+      fade(showLetter, label(x, y + 0.27 * size, text, { anchor: 'middle', color, extra: `style="font-size:${n1(0.76 * size)}px"` }))
     )
   }
 
   const person = (x: number, y: number, color: string) =>
-    `<g transform="translate(${n1(x)} ${n1(y)})" fill="${color}"><circle cy="-4.5" r="3.6"/><path d="M-6.5 7a6.5 6.5 0 0 1 13 0z"/></g>`
+    placeMotif('m-person-bust', x, y, 0.076, { color })
 
   const slotX = (slot: number) => STREET.left + STREET.step * (slot + 0.5)
 
@@ -168,8 +172,8 @@ export function create(random: Random): Scene {
     return fade(
       shown,
       person(21, 17, group ? COLOR.soft : COLOR.pink) +
-        label(35, 22, names[group], { color: COLOR.ink }) +
-        label(466, 22, { en: `${n} of 1,000`, ko: `1,000명 중 ${n}명` }, { anchor: 'end' }) +
+        label(35, 22, names[group], { color: COLOR.ink, role: 'head' }) +
+        label(466, 22, { en: `${n} of 1,000`, ko: `1,000명 중 ${n}명` }, { anchor: 'end', role: 'meta' }) +
         letters +
         area(box(READER.middle - 11, READER.y - 13, 22, 26), 'none', `stroke="${COLOR.ink}" stroke-width="1.4"`)
     )
@@ -177,9 +181,9 @@ export function create(random: Random): Scene {
 
   /** Genes in a row, with the variants of patients above and those of controls below. */
   function street(time: number): string {
-    const shown = phase(time, 0.1, 0.6) * (1 - phase(time, TURN - 0.1, TURN + 0.5))
+    const shown = phaseOut(time, 0.1, 0.6) * (1 - phaseInOut(time, TURN - 0.1, TURN + 0.5))
     if (shown <= 0) return ''
-    const marked = phase(time, MARK, MARK + 0.6)
+    const marked = phaseOut(time, MARK, MARK + 0.6)
     const middle = (STREET.up + STREET.down) / 2
     let back = ''
     let front = ''
@@ -189,11 +193,12 @@ export function create(random: Random): Scene {
     falls.forEach(({ group, slot, level, letter: text, start }) => {
       if (time < start) return
       const color = group ? COLOR.soft : COLOR.pink
-      const down = phase(time, start, start + FALL)
+      const down = phaseOut(time, start, start + FALL)
       const x = slotX(slot) + (level % 2 ? 0.5 : -0.5) * STREET.pitch
       const row = (Math.floor(level / 2) + 0.5) * STREET.pitch
       const y = group ? STREET.down + row : STREET.up - row
-      const drawn = tile(mix(READER.middle, x, down), mix(READER.y + 24, y, down * down), STREET.tile, text, color)
+      // Show the letter only after landing so in-flight tiles never collide over text.
+      const drawn = tile(mix(READER.middle, x, down), mix(READER.y + 24, y, down * down), STREET.tile, text, color, 0.24, phase(down, 0.85, 1))
       if (genes[slot].passes) front += drawn
       else back += drawn
     })
@@ -219,38 +224,40 @@ export function create(random: Random): Scene {
         fade(1 - 0.72 * marked, back) +
         front +
           fade(
-          1 - marked,
-          label(14, 270, { en: 'Tile: a person with a rare damaging variant in that gene', ko: '타일 하나: 그 유전자에 해로운 rare variant가 있는 사람' }) +
-            label(14, 288, { en: 'Genes without a name are simulated examples.', ko: '이름이 없는 유전자는 모의로 만든 예시' })
+          Math.max(0, 1 - marked * 2.2),
+          label(14, 270, { en: 'Tile: a person with a rare damaging variant in that gene', ko: '타일 하나: 그 유전자에 해로운 rare variant가 있는 사람' }, { role: 'meta' }) +
+            label(14, 288, { en: 'Genes without a name are simulated examples.', ko: '이름이 없는 유전자는 모의로 만든 예시' }, { role: 'meta' })
         ) +
-        fade(marked, label(240, 288, { en: 'Compared: 1,141 patients and 19,850 controls', ko: '비교한 사람: 환자 1,141명, 대조군 19,850명' }, { anchor: 'middle' })) +
+        fade(Math.max(0, (marked - 0.5) * 2.2), label(240, 288, { en: 'Compared: 1,141 patients and 19,850 controls', ko: '비교한 사람: 환자 1,141명, 대조군 19,850명' }, { anchor: 'middle', role: 'meta' })) +
         fade(marked, label(240, 40, { en: 'Only these two pass the strict threshold', ko: '엄격한 통계 기준을 넘은 두 유전자' }, { anchor: 'middle', color: COLOR.ink }) + label(240, 57, { en: 'among about 15,000 genes', ko: '(유전자 약 1만 5천 개 중)' }, { anchor: 'middle' }))
     )
   }
 
   /** The two genes: people with a variant, and their variants looked up in European data. */
   function table(time: number): string {
-    const shown = phase(time, TURN + 0.2, TURN + 0.8)
+    const shown = phaseInOut(time, TURN + 0.15, TURN + 0.75)
     if (shown <= 0) return ''
-    const europe = phase(time, EUROPE, EUROPE + 0.6)
-    const done = phase(time, CHECK + 2.7, CHECK + 3.2)
-    const meaning = phase(time, DIFFER, DIFFER + 0.6)
-    const wide = phase(time, WIDEN, WIDEN + 1)
+    const europe = phaseOut(time, EUROPE, EUROPE + 0.55)
+    const done = phaseOut(time, CHECK + 2.3, CHECK + 2.8)
+    const meaning = phaseInOut(time, DIFFER, DIFFER + 0.6)
+    const wide = phaseInOut(time, WIDEN, WIDEN + 0.9)
+    const askOp = Math.max(0, 1 - done * 2.2)
+    const ansOp = Math.max(0, (done - 0.5) * 2.2)
     let out = fade(
       europe,
-      area(box(TABLE.shared - 24, TABLE.top, mix(108, 270, wide), TABLE.bottom - TABLE.top), COLOR.faint, `fill-opacity="0.45" stroke="${COLOR.dim}" stroke-width="1"`) +
-        label(TABLE.shared - 24, 28, { en: 'In European', ko: '유럽 자료에도' }, { color: COLOR.ink }) +
-        fade(1 - done, label(TABLE.shared - 24, 46, { en: 'data?', ko: '있을까?' }, { color: COLOR.ink })) +
-        fade(done, label(TABLE.shared - 24, 46, { en: 'data: 5', ko: '있음: 5개' }, { color: COLOR.ink }))
+      `<rect x="${TABLE.shared - 24}" y="${TABLE.top}" width="${n1(mix(108, 270, wide))}" height="${TABLE.bottom - TABLE.top}" rx="4" fill="${COLOR.faint}" fill-opacity="0.32" stroke="${COLOR.dim}" stroke-width="1"/>` +
+        label(TABLE.shared - 24, 28, { en: 'In European', ko: '유럽 자료에도' }, { color: COLOR.ink, role: 'head' }) +
+        fade(askOp, label(TABLE.shared - 24, 46, { en: 'data?', ko: '있을까?' }, { color: COLOR.ink })) +
+        fade(ansOp, label(TABLE.shared - 24, 46, { en: 'data: 5', ko: '있음: 5개' }, { color: COLOR.ink }))
     )
     let left =
       line('M14 161H178', COLOR.faint) +
-      label(14, 288, { en: 'Tile: a variant. Its letter and order are made up.', ko: '타일 하나: 변이 하나(글자와 순서는 임의)' }) +
-      label(TABLE.text, 28, { en: 'Two genes stand out', ko: '통계 기준을 넘은 두 유전자' }, { color: COLOR.ink }) +
-      label(TABLE.text, 46, { en: 'with a variant, per 1,000', ko: '1,000명 중 변이가 있는 사람' })
+      label(14, 288, { en: 'Tile: a variant. Its letter and order are made up.', ko: '타일 하나: 변이 하나(글자와 순서는 임의)' }, { role: 'meta' }) +
+      label(TABLE.text, 28, { en: 'Two genes stand out', ko: '통계 기준을 넘은 두 유전자' }, { color: COLOR.ink, role: 'head' }) +
+      label(TABLE.text, 46, { en: 'with a variant, per 1,000', ko: '1,000명 중 변이가 있는 사람' }, { role: 'meta' })
     out +=
-      fade(1 - europe, label(TABLE.only - 18, 28, { en: 'Variants found', ko: '환자에게서 찾은' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'in patients: 16', ko: '변이 16개' }, { color: COLOR.pink })) +
-      fade(done, label(TABLE.only - 18, 28, { en: 'Not in European', ko: '유럽 자료에' }, { color: COLOR.pink }) + label(TABLE.only - 18, 46, { en: 'data: 11', ko: '없음: 11개' }, { color: COLOR.pink }))
+      fade(1 - europe, label(TABLE.only - 18, 28, { en: 'Variants found', ko: '환자에게서 찾은' }, { color: COLOR.pink, role: 'head' }) + label(TABLE.only - 18, 46, { en: 'in patients: 16', ko: '변이 16개' }, { color: COLOR.pink })) +
+      fade(ansOp, label(TABLE.only - 18, 28, { en: 'Not in European', ko: '유럽 자료에' }, { color: COLOR.pink, role: 'head' }) + label(TABLE.only - 18, 46, { en: 'data: 11', ko: '없음: 11개' }, { color: COLOR.pink }))
     const order = [1, 0] // SOD1 first
     order.forEach((g, row) => {
       const y = TABLE.rows[row]
@@ -258,7 +265,7 @@ export function create(random: Random): Scene {
       const [cases, controls] = genes[slot].people
       const bar = (at: number, value: number, color: string, text: Bilingual) =>
         area(box(TABLE.bars, at - 9, value * TABLE.unit, 10), color) + label(TABLE.bars + value * TABLE.unit + 5, at, text, { color })
-      out += fade(meaning, label(TABLE.shared - 13, y - 33, name, { color: COLOR.ink }))
+      out += fade(meaning, label(TABLE.shared - 13, y - 33, name, { color: COLOR.ink, role: 'head' }))
       left +=
         label(TABLE.text, y - 22, name, { color: COLOR.ink, extra: 'style="font-size:18px"' }) +
         label(TABLE.text, y + 4, { en: 'Patients', ko: 'ALS 환자' }, { color: COLOR.pink }) +
@@ -266,16 +273,17 @@ export function create(random: Random): Scene {
         label(TABLE.text, y + 26, { en: 'Controls', ko: '대조군' }) +
         bar(y + 26, controls, COLOR.soft, { en: 'under 1', ko: '1명 미만' })
       variants[g].forEach((variant, i) => {
-        const seen = phase(time, VARIANTS + 0.08 * (i + 8 * row), VARIANTS + 0.4 + 0.08 * (i + 8 * row))
+        const seen = phaseOut(time, VARIANTS + 0.06 * (i + 8 * row), VARIANTS + 0.35 + 0.06 * (i + 8 * row))
         if (seen <= 0) return
-        const looked = CHECK + 0.15 * (i + 8 * row)
-        const at = phase(time, looked, looked + 0.55)
+        const looked = CHECK + 0.12 * (i + 8 * row)
+        const at = phaseInOut(time, looked, looked + 0.48)
         const from = [TABLE.only + TABLE.pitch * (i % 4), y - 15 + TABLE.pitch * Math.floor(i / 4)]
         const columns = variant.shared ? 2 : 3
-        const left = variant.shared ? TABLE.shared : TABLE.only
-        const to = [left + TABLE.pitch * (variant.rank % columns), y - 15 + TABLE.pitch * Math.floor(variant.rank / columns)]
+        const leftX = variant.shared ? TABLE.shared : TABLE.only
+        const to = [leftX + TABLE.pitch * (variant.rank % columns), y - 15 + TABLE.pitch * Math.floor(variant.rank / columns)]
         const color = variant.shared && at > 0.5 ? COLOR.ink : COLOR.pink
-        out += fade(seen, tile(mix(from[0], to[0], at), mix(from[1], to[1], at), TABLE.tile, variant.letter, color))
+        const moving = at > 0.06 && at < 0.94
+        out += fade(seen, tile(mix(from[0], to[0], at), mix(from[1], to[1], at), TABLE.tile, variant.letter, color, 0.24, moving ? 0 : 1))
       })
     })
     return fade(shown, out + fade(1 - meaning, left) + makeup(time) + patient(time))
@@ -283,40 +291,41 @@ export function create(random: Random): Scene {
 
   /** The genes behind sporadic ALS in Europe and in Asia, most common first. */
   function makeup(time: number): string {
-    const shown = phase(time, DIFFER + 0.4, DIFFER + 1)
+    const shown = phaseOut(time, DIFFER + 0.35, DIFFER + 0.85)
     if (shown <= 0) return ''
-    const sorted = phase(time, DIFFER + 3.2, DIFFER + 4.2)
+    const sorted = phaseInOut(time, DIFFER + 2.3, DIFFER + 3.2)
     let out =
-      label(TABLE.text, 28, { en: 'The top gene differs', ko: '가장 흔한 유전자가 다름' }, { color: COLOR.ink }) +
-      label(TABLE.text, 46, { en: 'per 1,000 sporadic ALS', ko: '산발성 ALS 환자 1,000명당' }) +
-      label(TABLE.text, MAKEUP.europe - 19, { en: 'Europe', ko: '유럽' }, { color: COLOR.ink }) +
-      label(TABLE.text, MAKEUP.asia - 19, { en: 'Asia', ko: '아시아' }, { color: COLOR.ink }) +
+      label(TABLE.text, 28, { en: 'The top gene differs', ko: '가장 흔한 유전자가 다름' }, { color: COLOR.ink, role: 'head' }) +
+      label(TABLE.text, 46, { en: 'per 1,000 sporadic ALS', ko: '산발성 ALS 환자 1,000명당' }, { role: 'meta' }) +
+      label(TABLE.text, MAKEUP.europe - 19, { en: 'Europe', ko: '유럽' }, { color: COLOR.ink, role: 'head' }) +
+      label(TABLE.text, MAKEUP.asia - 19, { en: 'Asia', ko: '아시아' }, { color: COLOR.ink, role: 'head' }) +
       line('M14 161H178', COLOR.faint) +
-      label(TABLE.text, 288, { en: 'Source: Zou et al. 2017', ko: '출처: Zou et al. 2017' })
+      label(TABLE.text, 288, { en: 'Source: Zou et al. 2017', ko: '출처: Zou et al. 2017' }, { role: 'meta' })
+    const sortLabelOp = 1 - 0.85 * Math.sin(Math.PI * sorted)
     COMMON.forEach(({ name, europe, asia, rank }, i) => {
-      const row = (y: number, people: number, grown: number, top: boolean) => {
+      const row = (y: number, people: number, grown: number, top: boolean, labelOp = 1) => {
         const color = top ? COLOR.pink : COLOR.soft
         const long = people * grown * MAKEUP.unit
         return (
-          label(TABLE.text, y, name, { color }) +
+          fade(labelOp, label(TABLE.text, y, name, { color })) +
           area(box(MAKEUP.bars, y - 9, long, 10), color) +
-          fade(grown, label(MAKEUP.bars + long + 5, y, { en: `${people}`, ko: `${people}명` }, { color }))
+          fade(grown * labelOp, label(MAKEUP.bars + long + 5, y, { en: `${people}`, ko: `${people}명` }, { color, role: 'meta' }))
         )
       }
       out +=
-        row(MAKEUP.europe + MAKEUP.row * i, europe, phase(time, DIFFER + 1 + 0.15 * i, DIFFER + 1.7 + 0.15 * i), i === 0) +
-        row(MAKEUP.asia + MAKEUP.row * mix(i, rank, sorted), asia, phase(time, DIFFER + 2.2 + 0.15 * i, DIFFER + 2.7 + 0.15 * i), rank === 0)
+        row(MAKEUP.europe + MAKEUP.row * i, europe, phaseOut(time, DIFFER + 0.7 + 0.12 * i, DIFFER + 1.3 + 0.12 * i), i === 0) +
+        row(MAKEUP.asia + MAKEUP.row * mix(i, rank, sorted), asia, phaseOut(time, DIFFER + 1.5 + 0.12 * i, DIFFER + 2.0 + 0.12 * i), rank === 0, sortLabelOp)
     })
     return fade(shown, out)
   }
 
   /** A made-up next patient: no match in European data, a match on the list with Korean data. */
   function patient(time: number): string {
-    const shown = phase(time, PATIENT, PATIENT + 0.5)
+    const shown = phaseOut(time, PATIENT, PATIENT + 0.45)
     if (shown <= 0) return ''
-    const there = phase(time, PATIENT + 0.7, PATIENT + 1.5)
-    const back = phase(time, PATIENT + 2.4, PATIENT + 3)
-    const match = phase(time, WIDEN + 1.2, WIDEN + 2)
+    const there = phaseInOut(time, PATIENT + 0.55, PATIENT + 1.25)
+    const back = phaseInOut(time, PATIENT + 1.9, PATIENT + 2.4)
+    const match = phaseInOut(time, WIDEN + 1, WIDEN + 1.7)
     const target = [TABLE.only + TABLE.pitch * (next.rank % 3), TABLE.rows[0] - 15 + TABLE.pitch * Math.floor(next.rank / 3)]
     const ring = (x: number, y: number, size: number) => area(box(x - size / 2, y - size / 2, size, size), 'none', `stroke="${COLOR.ink}" stroke-width="1.6"`)
     const away = there * (1 - back)
@@ -324,29 +333,32 @@ export function create(random: Random): Scene {
     const up = NEXT.y - size / 2 - 1
     const turn = Math.min(1, match * 1.4)
     const over = Math.max(0, (match - 1 / 1.4) / (1 - 1 / 1.4))
+    const inFlight = away > 0.06 && away < 0.94
     return fade(
       shown,
-      person(204, NEXT.y + 2, COLOR.ink) +
-        label(217, NEXT.y + 5, { en: 'Made-up next patient and letter', ko: '가상의 다음 환자(글자도 임의)' }, { color: COLOR.ink }) +
+      person(202, NEXT.y + 1, COLOR.ink) +
+        label(216, NEXT.y + 5, { en: 'Made-up next patient and letter', ko: '가상의 다음 환자(글자도 임의)' }, { color: COLOR.ink }) +
         ring(NEXT.x, NEXT.y, size) +
-        tile(mix(NEXT.x, TABLE.shared + 30, away), mix(NEXT.y, TABLE.rows[1] + 15, away), size, next.letter, COLOR.pink) +
-        fade(phase(time, PATIENT + 1.4, PATIENT + 1.7) * (1 - back), label(TABLE.shared + 30, TABLE.bottom - 7, { en: 'No match', ko: '같은 변이 없음' }, { anchor: 'middle', color: COLOR.ink })) +
+        tile(mix(NEXT.x, TABLE.shared + 30, away), mix(NEXT.y, TABLE.rows[1] + 15, away), size, next.letter, COLOR.pink, 0.24, inFlight ? 0 : 1) +
+        fade(phaseOut(time, PATIENT + 1.2, PATIENT + 1.5) * (1 - back), label(TABLE.shared + 30, TABLE.bottom - 7, { en: 'No match', ko: '같은 변이 없음' }, { anchor: 'middle', color: COLOR.ink })) +
         (match > 0
           ? line(`M${NEXT.x} ${up}V${n1(mix(up, target[1], turn))}${over > 0 ? `H${n1(mix(NEXT.x, target[0] + 15, over))}` : ''}`, COLOR.ink, 1.4) +
             fade(over, ring(target[0], target[1], TABLE.tile + 3))
           : '') +
-        fade(phase(time, WIDEN + 0.4, WIDEN + 1), label(331, TABLE.bottom - 7, { en: 'Variant list with Korean data', ko: '한국인 자료로 넓어진 변이 목록' }, { anchor: 'middle', color: COLOR.ink }))
+        fade(phaseOut(time, WIDEN + 0.4, WIDEN + 0.9), label(331, TABLE.bottom - 7, { en: 'Variant list with Korean data', ko: '한국인 자료로 넓어진 변이 목록' }, { anchor: 'middle', color: COLOR.ink }))
     )
   }
 
   return {
     seconds: END,
-    draw: (time) => street(time) + reader(time) + table(time),
+    defs: DEFS,
+    draw: (time, includeDefs = true) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + street(time) + reader(time) + table(time),
     caption(time) {
       if (time < READ[1] - 0.4) return { en: 'Rare damaging variants in the genes of ALS patients', ko: 'ALS 환자의 유전자에서 찾은 해로운 rare variant' }
       if (time < MARK) return { en: 'The same search in people of East Asian ancestry', ko: '동아시아 대조군의 유전자에서 찾은 해로운 rare variant' }
       if (time < TURN) return { en: 'SOD1 and TBK1: far more variants in ALS patients', ko: 'ALS 환자에게 유난히 많은 SOD1과 TBK1의 변이' }
-      if (time < CHECK + 2.7) return { en: 'The Korean variants looked up in European data', ko: '한국인 환자의 변이를 유럽 자료와 맞대어 본 결과' }
+      if (time < CHECK + 2.3) return { en: 'The Korean variants looked up in European data', ko: '한국인 환자의 변이를 유럽 자료와 맞대어 본 결과' }
       if (time < DIFFER + 0.3) return { en: 'Same two genes, but 11 of 16 variants not in European data', ko: '같은 두 유전자, 변이 16개 중 11개는 유럽 자료에 없음' }
       if (time < PATIENT) return { en: 'The genetic make-up of ALS differs between populations', ko: '인구집단마다 다른 ALS의 유전적 조성' }
       if (time < WIDEN) return { en: 'A next patient, with a variant missing from European data', ko: '유럽 자료에서는 찾을 수 없는 다음 환자의 변이' }

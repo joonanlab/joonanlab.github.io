@@ -40,9 +40,11 @@ interface Props {
 export function SimulationFigure({ id, still, stillCaption, alt, children }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const caption = useRef<HTMLSpanElement>(null)
+  const progress = useRef<HTMLSpanElement>(null)
   const paused = useSyncExternalStore(subscribe, isPaused, () => false)
   const pausedNow = useRef(paused)
   const wake = useRef<() => void>(() => {})
+  const restart = useRef<() => void>(() => {})
   // The same object on every render, so that React never writes the still over a running scene.
   const html = useMemo(() => ({ __html: still }), [still])
 
@@ -54,10 +56,12 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
   useEffect(() => {
     const stage = svg.current
     const text = caption.current
+    const bar = progress.current
     if (!stage || !text) return
 
     let make: ((id: SceneId, seed: number) => Scene) | null = null
     let scene: Scene | null = null
+    let bodyLayer: SVGGElement | null = null
     let clock = 0
     let finished = false
     let wait = 1.2 // the finished picture stays this long before the first run
@@ -66,13 +70,42 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
     let last = 0
     let gone = false
 
+    const setBar = (ratio: number) => {
+      if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio)).toFixed(4)})`
+    }
+
+    const mountScene = (next: Scene) => {
+      scene = next
+      if (next.defs) {
+        stage.innerHTML = `<defs>${next.defs}</defs><g data-sim-body=""></g>`
+        bodyLayer = stage.querySelector('g[data-sim-body]')
+      } else {
+        bodyLayer = null
+      }
+    }
+
     const show = (time: number) => {
       if (!scene) return
-      stage.innerHTML = scene.draw(time)
+      if (bodyLayer && scene.defs) {
+        bodyLayer.innerHTML = scene.draw(time, false)
+      } else {
+        stage.innerHTML = scene.draw(time)
+      }
+      setBar(time === Infinity || scene.seconds <= 0 ? 1 : time / scene.seconds)
       const { en, ko } = scene.caption(time)
       const [a, b] = Array.from(text.children)
       if (a.textContent !== en) a.textContent = en
       if (b.textContent !== ko) b.textContent = ko
+    }
+
+    const beginNow = () => {
+      if (!make) return
+      mountScene(make(id, Math.floor(Math.random() * 2 ** 31)))
+      clock = FADE
+      wait = 0
+      finished = false
+      stage.style.opacity = '1'
+      show(0)
     }
 
     const tick = (now: number) => {
@@ -84,7 +117,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
         wait -= step
         stage.style.opacity = String(Math.max(0, Math.min(1, wait / FADE)))
         if (wait > 0) return
-        scene = make(id, Math.floor(Math.random() * 2 ** 31))
+        mountScene(make(id, Math.floor(Math.random() * 2 ** 31)))
         clock = 0
         finished = false
         show(0)
@@ -100,17 +133,24 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       if (finished) wait = HOLD
     }
 
+    const ensureModule = (onReady?: () => void) => {
+      if (make) {
+        onReady?.()
+        return
+      }
+      import('@/lib/simulations').then(
+        (module) => {
+          make = module.createScene
+          if (!gone) onReady?.()
+        },
+        () => {} // the finished picture stays
+      )
+    }
+
     const update = () => {
       const run = visible && !pausedNow.current && !gone
       if (run && !frame) {
-        if (!make) {
-          import('@/lib/simulations').then(
-            (module) => {
-              make = module.createScene
-            },
-            () => {} // the finished picture stays
-          )
-        }
+        ensureModule()
         last = performance.now()
         frame = requestAnimationFrame(tick)
       } else if (!run && frame) {
@@ -120,6 +160,16 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       }
     }
     wake.current = update
+    restart.current = () => {
+      if (pausedNow.current) setPaused(false)
+      ensureModule(() => {
+        beginNow()
+        if (!frame && visible && !gone) {
+          last = performance.now()
+          frame = requestAnimationFrame(tick)
+        }
+      })
+    }
 
     const watcher = new IntersectionObserver(
       ([entry]) => {
@@ -134,6 +184,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       update()
       watcher.disconnect()
       wake.current = () => {}
+      restart.current = () => {}
     }
   }, [id])
 
@@ -148,6 +199,9 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
           suppressHydrationWarning
           dangerouslySetInnerHTML={html}
         />
+        <div className="sim-progress" aria-hidden="true">
+          <span ref={progress} className="sim-progress-bar" />
+        </div>
       </div>
       <figcaption className="sim-caption">
         <span ref={caption} className="sim-caption-text">
@@ -158,9 +212,14 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
             {stillCaption.ko}
           </span>
         </span>
-        <button type="button" className="sim-pause" onClick={() => setPaused(!paused)}>
-          {paused ? <L en="Play" ko="재생" /> : <L en="Pause" ko="일시정지" />}
-        </button>
+        <span className="sim-controls">
+          <button type="button" className="sim-pause" onClick={() => restart.current()}>
+            <L en="Replay" ko="다시 보기" />
+          </button>
+          <button type="button" className="sim-pause" onClick={() => setPaused(!paused)}>
+            {paused ? <L en="Play" ko="재생" /> : <L en="Pause" ko="일시정지" />}
+          </button>
+        </span>
         <span className="figure-caption sim-source">{children}</span>
       </figcaption>
     </figure>
