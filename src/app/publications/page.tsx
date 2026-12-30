@@ -16,7 +16,7 @@ export default function PublicationsPage() {
   // Newest first; preserve input order within a year as the json source defines it.
   const sorted = [...publications]
     .sort((a, b) => b.year - a.year)
-    .map(({ title, authors, journal, year, status, type, tags, highlight, link, doi }) => ({
+    .map(({ title, authors, journal, year, status, type, tags, highlight, corresponding, link, doi }) => ({
       title,
       authors,
       journal,
@@ -25,6 +25,7 @@ export default function PublicationsPage() {
       type,
       tags,
       highlight,
+      corresponding,
       link: { url: link.url },
       page: pages.get(doi || link.url),
     }))

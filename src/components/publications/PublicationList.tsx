@@ -8,7 +8,13 @@ import { Authors } from '@/components/home/PubRow'
 import { L } from '@/components/site/L'
 import { TOPIC_LABEL, TOPIC_ORDER, topicsOf, type Topic } from './topics'
 
-type Filter = 'All' | 'Selected' | Topic
+type View = 'All' | 'Selected' | 'Corresponding'
+
+const VIEWS: { key: View; en: string; ko: string }[] = [
+  { key: 'All', en: 'All', ko: '전체' },
+  { key: 'Selected', en: 'Selected', ko: '주요 논문' },
+  { key: 'Corresponding', en: 'Corresponding author', ko: '교신저자' },
+]
 
 const TYPE_LABEL: Partial<Record<Publication['type'], { en: string; ko: string }>> = {
   preprint: { en: 'Preprint', ko: '프리프린트' },
@@ -18,7 +24,7 @@ const TYPE_LABEL: Partial<Record<Publication['type'], { en: string; ko: string }
 /** Only the fields the list shows, so the page does not ship the whole data file. */
 export type PublicationListItem = Pick<
   Publication,
-  'title' | 'authors' | 'journal' | 'year' | 'status' | 'type' | 'tags' | 'highlight'
+  'title' | 'authors' | 'journal' | 'year' | 'status' | 'type' | 'tags' | 'highlight' | 'corresponding'
 > & {
   link: { url: string }
   /** Slug of the page that explains the paper, if it has one. */
@@ -27,7 +33,8 @@ export type PublicationListItem = Pick<
 
 export function PublicationList({ publications }: { publications: PublicationListItem[] }) {
   const { lang } = useLang()
-  const [filter, setFilter] = useState<Filter>('All')
+  const [view, setView] = useState<View>('All')
+  const [topic, setTopic] = useState<Topic | 'All'>('All')
   const [query, setQuery] = useState('')
 
   const enriched = useMemo(
@@ -38,12 +45,13 @@ export function PublicationList({ publications }: { publications: PublicationLis
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return enriched.filter(({ pub, topics }) => {
-      if (filter === 'Selected' && pub.highlight !== 1) return false
-      if (filter !== 'All' && filter !== 'Selected' && !topics.includes(filter)) return false
+      if (view === 'Selected' && pub.highlight !== 1) return false
+      if (view === 'Corresponding' && pub.corresponding !== 1) return false
+      if (topic !== 'All' && !topics.includes(topic)) return false
       if (!q) return true
       return `${pub.title} ${pub.authors} ${pub.journal} ${pub.year}`.toLowerCase().includes(q)
     })
-  }, [enriched, filter, query])
+  }, [enriched, view, topic, query])
 
   const byYear = useMemo(() => {
     const out = new Map<number, typeof filtered>()
@@ -55,32 +63,41 @@ export function PublicationList({ publications }: { publications: PublicationLis
     return [...out.entries()].sort((a, b) => b[0] - a[0])
   }, [filtered])
 
-  const filters: Filter[] = ['All', 'Selected', ...TOPIC_ORDER]
-  const filterLabel = (f: Filter) => {
-    if (f === 'All') return { en: 'All', ko: '전체' }
-    if (f === 'Selected') return { en: 'Selected', ko: '주요 논문' }
-    return TOPIC_LABEL[f]
-  }
-
   return (
     <>
       <div className="pub-toolbar">
         <div className="container pub-toolbar-inner">
-          <div className="chip-row" role="group" aria-label={lang === 'ko' ? '주제 필터' : 'Filter by topic'}>
-            {filters.map((f) => {
-              const label = filterLabel(f)
-              return (
-                <button
-                  key={f}
-                  type="button"
-                  className="chip"
-                  aria-pressed={filter === f}
-                  onClick={() => setFilter(f)}
-                >
-                  <L en={label.en} ko={label.ko} />
-                </button>
-              )
-            })}
+          <div className="chip-row" role="group" aria-label={lang === 'ko' ? '논문 필터' : 'Filter publications'}>
+            {VIEWS.map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                className="chip"
+                aria-pressed={view === v.key}
+                onClick={() => setView(v.key)}
+              >
+                <L en={v.en} ko={v.ko} />
+              </button>
+            ))}
+            <span className="topic-select">
+              <select
+                className="chip"
+                aria-label={lang === 'ko' ? '주제 선택' : 'Filter by topic'}
+                data-active={topic !== 'All'}
+                value={topic}
+                onChange={(e) => setTopic(e.target.value as Topic | 'All')}
+              >
+                <option value="All">{lang === 'ko' ? '주제 전체' : 'All topics'}</option>
+                {TOPIC_ORDER.map((t) => (
+                  <option key={t} value={t}>
+                    {TOPIC_LABEL[t][lang === 'ko' ? 'ko' : 'en']}
+                  </option>
+                ))}
+              </select>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
           </div>
           <label className="search-field">
             <span className="sr-only">{lang === 'ko' ? '논문 검색' : 'Search publications'}</span>
