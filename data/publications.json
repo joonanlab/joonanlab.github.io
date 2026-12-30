@@ -51,7 +51,10 @@
       "hyeji": 2,
       "chanhee": 4,
       "joonan": 8
-    }
+    },
+    "tags": [
+      "BrainDisorder"
+    ]
   },
   {
     "title": "Genomic Language Models: Architecture, Variant Interpretation, and the Context Distribution Problem",
@@ -77,7 +80,7 @@
       "joonan": 6
     },
     "tags": [
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -135,7 +138,8 @@
       "joonan": 15
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "Genomics"
     ]
   },
   {
@@ -221,7 +225,10 @@
       "ingyeongkoh": 6,
       "chanwoong": 8,
       "joonan": 11
-    }
+    },
+    "tags": [
+      "Genomics"
+    ]
   },
   {
     "title": "Toward AI Virtual Cells for Hepatology: Representation, Generation, Dynamics, and Intervention in Single-Cell Models",
@@ -432,7 +439,7 @@
       "joonan": 5
     },
     "tags": [
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -601,7 +608,11 @@
     "members": {
       "hyeji": 1,
       "joonan": 2
-    }
+    },
+    "tags": [
+      "BrainDisorder",
+      "Genomics"
+    ]
   },
   {
     "title": "Genetic risk modeling approaches to resolve phenotypic and molecular heterogeneity in psychiatric disorders",
@@ -628,7 +639,8 @@
       "joonan": 4
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "BrainDisorder"
     ]
   },
   {
@@ -686,7 +698,7 @@
     },
     "tags": [
       "NeuralCircuit",
-      "Alzheimer"
+      "BrainDisorder"
     ]
   },
   {
@@ -712,7 +724,7 @@
       "joonan": 16
     },
     "tags": [
-      "Alzheimer"
+      "BrainDisorder"
     ]
   },
   {
@@ -800,7 +812,7 @@
       "joonan": 24
     },
     "tags": [
-      "Alzheimer"
+      "BrainDisorder"
     ]
   },
   {
@@ -853,7 +865,8 @@
       "joonan": 12
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "BrainDisorder"
     ]
   },
   {
@@ -1064,7 +1077,10 @@
       "nakwon": 3,
       "chanhee": 4,
       "joonan": 6
-    }
+    },
+    "tags": [
+      "Genomics"
+    ]
   },
   {
     "title": "Aberrant ERK signaling in astrocytes impairs learning and memory in RASopathy-associated BRAF mutant mouse models",
@@ -1091,7 +1107,8 @@
       "joonan": 25
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "BrainDisorder"
     ]
   },
   {
@@ -1118,7 +1135,7 @@
       "joonan": 8
     },
     "tags": [
-      "GeneticDiagnosis"
+      "Genomics"
     ]
   },
   {
@@ -1262,7 +1279,9 @@
       "yujinkim": 2
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "BrainDisorder",
+      "Genomics"
     ]
   },
   {
@@ -1295,7 +1314,7 @@
       "joonan": 12
     },
     "tags": [
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -1324,7 +1343,7 @@
     "tags": [
       "NeuralCircuit",
       "Autism",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -1381,7 +1400,8 @@
       "joonan": 9
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "BrainDisorder"
     ]
   },
   {
@@ -1415,7 +1435,8 @@
     },
     "tags": [
       "NeuralCircuit",
-      "Autism"
+      "Autism",
+      "Genomics"
     ]
   },
   {
@@ -1519,7 +1540,7 @@
       "joonan": 12
     },
     "tags": [
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -1544,8 +1565,8 @@
       "joonan": 26
     },
     "tags": [
-      "GeneticDiagnosis",
-      "Autism"
+      "Autism",
+      "Genomics"
     ]
   },
   {
@@ -1652,7 +1673,7 @@
     },
     "tags": [
       "Autism",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -1734,7 +1755,7 @@
     },
     "tags": [
       "Autism",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -1760,7 +1781,7 @@
       "joonan": 3
     },
     "tags": [
-      "GeneticDiagnosis"
+      "Genomics"
     ]
   },
   {
@@ -1842,7 +1863,7 @@
       "joonan": 10
     },
     "tags": [
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -2033,7 +2054,7 @@
       "lizzychoi": 3
     },
     "tags": [
-      "GeneticDiagnosis"
+      "Genomics"
     ]
   },
   {
@@ -2059,7 +2080,10 @@
       "soowhee": 1,
       "yujinkim": 2,
       "joonan": 4
-    }
+    },
+    "tags": [
+      "NeuralCircuit"
+    ]
   },
   {
     "title": "Large-Scale Exome Sequencing Study Implicates Both Developmental and Functional Changes in the Neurobiology of Autism",
@@ -2109,7 +2133,10 @@
     "corresponding": 0,
     "members": {
       "joonan": 25
-    }
+    },
+    "tags": [
+      "BrainDisorder"
+    ]
   },
   {
     "title": "Homeostatic plasticity fails at the intersection of autism-gene mutations and a novel class of common genetic modifiers",
@@ -2190,7 +2217,8 @@
       "joonan": 4
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "Genomics"
     ]
   },
   {
@@ -2218,7 +2246,7 @@
     },
     "tags": [
       "Autism",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -2271,7 +2299,7 @@
     },
     "tags": [
       "Autism",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -2297,7 +2325,9 @@
       "joonan": 32
     },
     "tags": [
-      "NeuralCircuit"
+      "NeuralCircuit",
+      "BrainDisorder",
+      "Genomics"
     ]
   },
   {
@@ -2321,7 +2351,11 @@
     "corresponding": 0,
     "members": {
       "joonan": 1
-    }
+    },
+    "tags": [
+      "BrainDisorder",
+      "Genomics"
+    ]
   },
   {
     "title": "Integrative functional genomic analysis of human brain development and neuropsychiatric risks",
@@ -2347,7 +2381,8 @@
     },
     "tags": [
       "NeuralCircuit",
-      "Autism"
+      "Autism",
+      "BrainDisorder"
     ]
   },
   {
@@ -2374,7 +2409,7 @@
     },
     "tags": [
       "NeuralCircuit",
-      "Noncoding"
+      "Genomics"
     ]
   },
   {
@@ -2401,7 +2436,8 @@
       "joonan": 3
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "Genomics"
     ]
   },
   {
@@ -2426,7 +2462,9 @@
       "joonan": 5
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "BrainDisorder",
+      "Genomics"
     ]
   },
   {
@@ -2453,7 +2491,8 @@
       "joonan": 4
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "BrainDisorder"
     ]
   },
   {
@@ -2477,7 +2516,10 @@
     "corresponding": 0,
     "members": {
       "joonan": 1
-    }
+    },
+    "tags": [
+      "Genomics"
+    ]
   },
   {
     "title": "Defining the diverse spectrum of inversions, complex structural variation, and chromothripsis in the morbid human genome",
@@ -2502,7 +2544,7 @@
       "joonan": 18
     },
     "tags": [
-      "GeneticDiagnosis"
+      "Genomics"
     ]
   },
   {
@@ -2526,7 +2568,10 @@
     "corresponding": 1,
     "members": {
       "joonan": 1
-    }
+    },
+    "tags": [
+      "Genomics"
+    ]
   },
   {
     "title": "Genetic heterogeneity in autism - From single gene to a pathway perspective",
@@ -2605,7 +2650,8 @@
       "joonan": 4
     },
     "tags": [
-      "Autism"
+      "Autism",
+      "BrainDisorder"
     ]
   }
 ]

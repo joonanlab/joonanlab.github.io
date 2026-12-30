@@ -92,7 +92,7 @@ for (const slug of profileSlugs) {
 
 // ----- Publications -----
 
-const TOPIC_TAGS = ['Autism', 'VirtualCell', 'Noncoding', 'Cancer', 'Alzheimer', 'NeuralCircuit', 'GeneticDiagnosis', 'Review']
+const TOPIC_TAGS = ['Autism', 'VirtualCell', 'NeuralCircuit', 'BrainDisorder', 'Genomics', 'Cancer', 'Review']
 const TYPES = ['article', 'preprint', 'review', 'conference']
 const publications = readJSON('publications.json') ?? []
 const thisYear = new Date().getFullYear()
