@@ -934,16 +934,16 @@ export function create(random: Random): Scene {
     draw: (time, includeDefs = true) =>
       (includeDefs ? `<defs>${DEFS}</defs>` : '') + street(time) + reader(time) + burden(time) + table(time),
     caption(time) {
-      if (time < READ[1] - 0.35) return { en: 'Filtering rare protein-damaging variants in 1,141 Korean ALS exomes', ko: '한국인 ALS 환자 1,141명의 엑솜에서 희귀 단백질 손상 변이 선별' }
-      if (time < BURDEN) return { en: 'Comparing carrier rates against 19,850 East Asian controls', ko: '동아시아 대조군 19,850명과 유전자별 보유율 비교' }
-      if (time < BURDEN + 4.3) return { en: 'Across 15,404 genes, SOD1 and TBK1 pass Bonferroni (OR > 22); CDK15 is suggestive', ko: '유전자 15,404개 검정에서 SOD1과 TBK1이 기준 통과(OR 22배 이상), CDK15는 후보 신호' }
-      if (time < TURN) return { en: 'SOD1 and TBK1 explain 1.5% of patients; most sporadic ALS involves other factors', ko: '두 유전자 보유자는 전체 환자의 1.5%, 대부분은 다른 유전 요인이 관여' }
-      if (time < CHECK + 2.3) return { en: 'Checking the 16 Korean SOD1 and TBK1 variants in European ALS exome data', ko: '한국인 환자의 SOD1, TBK1 변이 16개를 유럽 ALS 엑솜 연구와 대조' }
-      if (time < NOVEL) return { en: 'Same two genes, yet 11 of 16 variants are absent from the European ALS study', ko: '같은 두 유전자이지만 16개 중 11개는 유럽 ALS 연구에 없음' }
-      if (time < DIFFER + 0.3) return { en: 'Of those 11 variants, 5 are also absent from disease databases (in-silico damaging)', ko: '11개 중 5개는 질환 변이 데이터베이스에도 없는 신규 변이(계산 예측 유해)' }
-      if (time < PATIENT) return { en: 'Sporadic ALS genetics differs by ancestry: C9orf72 in Europe, SOD1 in Asia', ko: '산발성 ALS 유전 조성의 차이: 유럽은 C9orf72, 아시아는 SOD1 중심' }
-      if (time < WIDEN) return { en: 'A new patient variant missed when querying European data alone', ko: '유럽 자료만으로 조회하면 관찰 이력이 나오지 않는 신규 환자 변이' }
-      return { en: 'Korean exome data widen variant interpretation: a starting clue, not causal proof', ko: '한국인 엑솜 자료로 넓어진 변이 해석의 출발점(원인 확정이 아닌 단서)' }
+      if (time < READ[1] - 0.35) return { en: 'Rare damaging variants in 1,141 Korean ALS exomes', ko: '한국인 ALS 환자 1,141명 엑솜의 희귀 손상 변이 선별' }
+      if (time < BURDEN) return { en: 'Comparing carrier rates with 19,850 East Asian controls', ko: '동아시아 대조군 19,850명과 유전자별 보유율 비교' }
+      if (time < BURDEN + 4.3) return { en: 'SOD1 and TBK1 pass Bonferroni (OR > 22); CDK15 suggestive', ko: '15,404개 유전자 검정: SOD1, TBK1 통과, CDK15 후보' }
+      if (time < TURN) return { en: 'SOD1 and TBK1 explain 1.5% of sporadic ALS patients', ko: '두 유전자 보유자는 환자의 1.5%, 대부분은 다른 요인' }
+      if (time < CHECK + 2.3) return { en: 'Checking 16 Korean variants in European ALS exome data', ko: '한국인 환자의 SOD1, TBK1 변이 16개를 유럽 연구와 대조' }
+      if (time < NOVEL) return { en: 'Same two genes, yet 11 of 16 absent from European study', ko: '같은 두 유전자지만 16개 중 11개는 유럽 연구에 없음' }
+      if (time < DIFFER + 0.3) return { en: '5 of 11 are also absent from disease variant databases', ko: '11개 중 5개는 질환 변이 DB에도 없는 신규 변이' }
+      if (time < PATIENT) return { en: 'ALS genetics differs: C9orf72 in Europe, SOD1 in Asia', ko: '유전 조성 차이: 유럽은 C9orf72, 아시아는 SOD1 중심' }
+      if (time < WIDEN) return { en: 'A new patient variant missed in European data alone', ko: '유럽 자료만으로 조회하면 이력이 없는 신규 환자 변이' }
+      return { en: 'Korean exome data widen interpretation as a starting clue', ko: '한국인 엑솜 자료로 넓어진 변이 해석의 출발점' }
     },
   }
 }
