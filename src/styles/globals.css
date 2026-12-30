@@ -335,6 +335,10 @@ html[lang="ko"] .t-body { line-height: 1.75; letter-spacing: -0.006em; }
   border-bottom-color: var(--ink);
 }
 
+.chip-count {
+  font-variant-numeric: tabular-nums;
+}
+
 .topic-select {
   position: relative;
   display: inline-flex;

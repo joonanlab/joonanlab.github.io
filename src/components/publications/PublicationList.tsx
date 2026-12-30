@@ -21,6 +21,12 @@ const TYPE_LABEL: Partial<Record<Publication['type'], { en: string; ko: string }
   conference: { en: 'Workshop / conference', ko: '학회 발표' },
 }
 
+function inView(pub: Pick<Publication, 'highlight' | 'corresponding'>, view: View): boolean {
+  if (view === 'Selected') return pub.highlight === 1
+  if (view === 'Corresponding') return pub.corresponding === 1
+  return true
+}
+
 /** Only the fields the list shows, so the page does not ship the whole data file. */
 export type PublicationListItem = Pick<
   Publication,
@@ -42,16 +48,17 @@ export function PublicationList({ publications }: { publications: PublicationLis
     [publications],
   )
 
-  const filtered = useMemo(() => {
+  /** Papers that match the topic and the search; the button counts come from these. */
+  const matched = useMemo(() => {
     const q = query.trim().toLowerCase()
     return enriched.filter(({ pub, topics }) => {
-      if (view === 'Selected' && pub.highlight !== 1) return false
-      if (view === 'Corresponding' && pub.corresponding !== 1) return false
       if (topic !== 'All' && !topics.includes(topic)) return false
       if (!q) return true
       return `${pub.title} ${pub.authors} ${pub.journal} ${pub.year}`.toLowerCase().includes(q)
     })
-  }, [enriched, view, topic, query])
+  }, [enriched, topic, query])
+
+  const filtered = useMemo(() => matched.filter(({ pub }) => inView(pub, view)), [matched, view])
 
   const byYear = useMemo(() => {
     const out = new Map<number, typeof filtered>()
@@ -77,6 +84,7 @@ export function PublicationList({ publications }: { publications: PublicationLis
                 onClick={() => setView(v.key)}
               >
                 <L en={v.en} ko={v.ko} />
+                <span className="chip-count">({matched.filter(({ pub }) => inView(pub, v.key)).length})</span>
               </button>
             ))}
             <span className="topic-select">
