@@ -580,7 +580,7 @@ export function create(random: Random): Scene {
         phaseOut(time, MERGE + 0.35, MERGE + 0.95),
         label(14, 20, { en: 'Unified protein interaction network', ko: '하나로 이어진 단백질 연결망' }, { color: COLOR.ink, role: 'head' }) +
           label(466, 20, { en: '3,946 proteins', ko: '단백질 3,946개' }, { anchor: 'end', color: COLOR.pink, role: 'head' }) +
-          label(14, 35, { en: 'Shared proteins connect all four disorder networks', ko: '중복 단백질이 네 진단의 연결망을 하나로 연결' }, { color: COLOR.soft, role: 'meta' }) +
+          label(14, 35, { en: 'Shared proteins connect all four networks', ko: '중복 단백질이 네 진단의 연결망을 하나로 연결' }, { color: COLOR.soft, role: 'meta' }) +
           label(466, 35, { en: '534 candidates + direct partners', ko: '후보 534개 + 직접 상호작용 단백질' }, { anchor: 'end', color: COLOR.dim, role: 'meta' }) +
           `<rect x="14" y="42" width="452" height="1" fill="url(#disordernetwork-rail)"/>`
       ) +
@@ -640,7 +640,7 @@ export function create(random: Random): Scene {
           color: COLOR.pink,
           role: 'head',
         }) +
-        label(14, 35, { en: 'Shared proteins connect all four disorder networks', ko: '중복 단백질이 네 진단의 연결망을 하나로 연결' }, { color: COLOR.soft, role: 'meta' }) +
+        label(14, 35, { en: 'Shared proteins connect all four networks', ko: '중복 단백질이 네 진단의 연결망을 하나로 연결' }, { color: COLOR.soft, role: 'meta' }) +
         label(466, 35, { en: '534 candidates + direct partners', ko: '후보 534개 + 직접 상호작용 단백질' }, { anchor: 'end', color: COLOR.dim, role: 'meta' }) +
         `<rect x="14" y="42" width="452" height="1" fill="url(#disordernetwork-rail)"/>`
     )

@@ -453,7 +453,7 @@ export function create(random: Random): Scene {
       label(left + 46, floor - unit * 2 + 3.5, '2x', { anchor: 'end', color: COLOR.dim, role: 'meta' })
 
     const dotRow = (y: number, left: number, name: Bilingual, xs: number[], on: number[]) =>
-      label(left + 46, y + 3.5, name, { anchor: 'end', color: COLOR.soft, role: 'meta' }) +
+      label(left + 46, y + 3.5, name, { anchor: 'end', color: COLOR.soft, role: 'meta', extra: 'style="font-size:10px"' }) +
       xs
         .map(
           (x, i) =>
@@ -518,7 +518,7 @@ export function create(random: Random): Scene {
           )
           .join('') +
         dotRow(211, rLeft, { en: 'Tone', ko: '소리' }, rXs, DAY2_CONTROLS.tone) +
-        label(rLeft + 46, 235.5, { en: 'Chamber', ko: '방' }, { anchor: 'end', color: COLOR.soft, role: 'meta' }) +
+        label(rLeft + 46, 235.5, { en: 'Chamber', ko: '방' }, { anchor: 'end', color: COLOR.soft, role: 'meta', extra: 'style="font-size:10px"' }) +
         rXs
           .map((x, i) =>
             rbox(x - 14, 224.5, 28, 15, 3.5, COLOR.faint, `fill-opacity="${i === 3 ? '0.45' : '0.28'}"`) +
@@ -615,7 +615,7 @@ export function create(random: Random): Scene {
       oligoFocus,
       label(inL, 53, 'Oligodendrocyte', { color: COLOR.pink, extra: 'style="font-size:12px;font-weight:700"' }) +
         label(inR, 53, { en: '2,106 genes', ko: '2,106개 (최다)' }, { anchor: 'end', color: COLOR.pink, role: 'meta', extra: 'style="font-weight:600"' }) +
-        label(inL, 69, { en: 'Cells that make myelin insulation', ko: '신경섬유를 감싸는 수초 생성 세포' }, { color: COLOR.soft, role: 'meta' }) +
+        label(inL, 69, { en: 'Cells that make myelin', ko: '신경섬유를 감싸는 수초 생성 세포' }, { color: COLOR.soft, role: 'meta' }) +
         // Clean vector myelinated axon schematic
         rbox(inL, 82, trackW, 64, 5, COLOR.bg, `fill-opacity="0.48" stroke="${COLOR.faint}" stroke-width="0.85"`) +
         line(`M${inL + 10} 112H${inR - 10}`, COLOR.soft, 2.2) +

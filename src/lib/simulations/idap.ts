@@ -809,7 +809,7 @@ export function create(random: Random): Scene {
       line(`M${inL} 106H${inR}`, COLOR.faint, 0.85) +
       fade(
         consensusIn,
-        label(inL, 122, { en: 'Top-1 with 2+ sources', ko: '1위 중 2곳 이상 근거' }, { role: 'meta', color: COLOR.soft }) +
+        label(inL, 122, { en: 'Top-1, 2+ sources', ko: '1위 중 2곳 이상 근거' }, { role: 'meta', color: COLOR.soft }) +
           rbox(342, 115, consW, 7, 2.2, COLOR.faint, 'fill-opacity="0.45"') +
           (consFill > 0.3 ? rbox(342, 115, consFill, 7, 2.2, COLOR.pink) : '') +
           label(inR, 122, '24/50', { anchor: 'end', color: COLOR.pink, extra: `style="${MONO};font-size:10px;font-weight:700"` })

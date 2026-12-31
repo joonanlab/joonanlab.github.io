@@ -171,7 +171,7 @@ const CONDITIONS: Condition[] = [
     mark: [0.78, 0.89],
     share: 0.635,
     title: { en: 'Alzheimer’s disease: rare noncoding variants', ko: '알츠하이머병: 희귀 비암호화 변이' },
-    cohort: { en: '734 patients vs 353 controls', ko: '환자 734명, 대조군 353명' },
+    cohort: { en: '734 AD vs 353 controls', ko: '환자 734명, 대조군 353명' },
     shortName: { en: 'Alzheimer’s disease', ko: '알츠하이머병' },
     shortCohort: { en: '734 vs 353', ko: '734명 대 353명' },
     up: { en: '↑ AD patients', ko: '↑ 환자' },

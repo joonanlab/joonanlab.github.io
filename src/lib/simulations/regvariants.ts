@@ -616,7 +616,7 @@ export function create(random: Random): Scene {
         `<circle cx="22" cy="273" r="2.5" fill="${COLOR.pink}"/>` +
         label(34, 277, { en: 'Magnetic bead carrying microRNA', ko: 'microRNA를 붙인 자석 구슬' }, { color: COLOR.soft, role: 'meta' }) +
         strand(246, 273, 0, COLOR.soft) +
-        label(274, 277, { en: 'Cellular mRNA (unbound washed out)', ko: '세포 mRNA (미결합 분자는 세척)' }, { color: COLOR.soft, role: 'meta' })
+        label(274, 277, { en: 'Cell mRNA (unbound washed out)', ko: '세포 mRNA (미결합 분자는 세척)' }, { color: COLOR.soft, role: 'meta' })
     )
     return fade(seen, out)
   }

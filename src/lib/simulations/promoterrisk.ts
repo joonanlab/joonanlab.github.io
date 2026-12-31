@@ -815,7 +815,7 @@ export function create(): Scene {
       label(near, DNA + 17, '-750', { anchor: 'middle', color: distalLit > 0.4 ? COLOR.pink : COLOR.soft, extra: 'style="font-size:9.5px;font-weight:600"' }) +
       label(PLOT.right, DNA + 17, 'TSS', { anchor: 'middle', color: COLOR.soft, extra: 'style="font-size:9.5px"' }) +
       label((PLOT.right + PLOT.geneRight) / 2 + 12, DNA + 17, { en: 'Gene', ko: '유전자' }, { anchor: 'middle', color: COLOR.ink, extra: 'style="font-size:9.5px;font-weight:600"' }) +
-      label(PLOT.left, DNA + 30, { en: 'Dots: all variants (bright = conserved, bold = TF-bound)', ko: '점: 모든 변이 (밝음: 보존 자리, 굵음: 전사인자 결합)' }, { color: COLOR.dim, extra: 'style="font-size:9px"' })
+      label(PLOT.left, DNA + 30, { en: 'Dots: all variants (clear = conserved, bold = TF-bound)', ko: '점: 모든 변이 (또렷함: 보존 자리, 굵음: 전사인자 결합)' }, { color: COLOR.dim, extra: 'style="font-size:9px"' })
 
     // Right quantitative summary & caveat card (x=314..466, y=50..272)
     const rx = 314

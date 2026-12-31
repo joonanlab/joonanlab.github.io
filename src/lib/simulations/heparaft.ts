@@ -377,7 +377,7 @@ export function create(random: Random): Scene {
     out += fade(
       showSearch1Key,
       rbox(14, 29, 154, 16, 8, COLOR.faint, `fill-opacity="0.32" stroke="${COLOR.dim}" stroke-width="0.75"`) +
-        label(23, 40, { en: 'Search 1: k = 7 by expression', ko: '1차 검색: 예측 반응 유사 7개' }, { role: 'meta', color: COLOR.ink })
+        label(23, 40, { en: 'Search 1: 7 by response', ko: '1차 검색: 예측 반응 유사 7개' }, { role: 'meta', color: COLOR.ink })
     )
     out += fade(
       showSearch2Key,
@@ -464,14 +464,14 @@ export function create(random: Random): Scene {
       label(PANEL.left, 22, { en: 'New candidate drug', ko: '새 후보 약물' }, { color: COLOR.ink, role: 'head' }) +
         rbox(PANEL.left, 31, cardW, 108, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
         placeMotif('m-small-mol', 294, my, 0.095) +
-        label(294, 126, { en: 'Chemical structure', ko: '화학 구조' }, { ...mid, role: 'meta', color: COLOR.soft }) +
+        label(294, 126, { en: 'Structure', ko: '화학 구조' }, { ...mid, role: 'meta', color: COLOR.soft }) +
         fade(
           cell,
           rbox(336, 52, 42, 16, 8, COLOR.faint, `fill-opacity="0.34" stroke="${COLOR.dim}" stroke-width="0.75"`) +
             label(357, 63, { en: 'AI', ko: '예측 AI' }, { ...mid, color: COLOR.ink, extra: 'style="font-size:9.5px;font-weight:600"' }) +
             line(arrow([334, my], [377, my], 5.5), COLOR.soft, 1.35) +
             liverCell +
-            label(416, 126, { en: 'Virtual hepatocyte', ko: '가상 간세포' }, { ...mid, role: 'meta', color: COLOR.soft })
+            label(416, 126, { en: 'AI hepatocyte', ko: '가상 간세포' }, { ...mid, role: 'meta', color: COLOR.soft })
         ) +
         // Card frame behind Act 2 predicted bars before they lift to top
         rbox(PANEL.left, 148, cardW, 132, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
@@ -517,7 +517,7 @@ export function create(random: Random): Scene {
         ) +
         fade(
           phaseOut(time, FIX + 1.1, FIX + 1.6),
-          label(PANEL.inL, 97, { en: 'Gray: before, white: after', ko: '회색: 보정 전, 흰색: 보정 후' }, { role: 'meta', color: COLOR.dim })
+          label(PANEL.inL, 97, { en: 'Faint: before, clear: after', ko: '흐림: 보정 전, 또렷함: 보정 후' }, { role: 'meta', color: COLOR.dim })
         )
     )
   }
@@ -549,7 +549,7 @@ export function create(random: Random): Scene {
       )
 
     out += title(SEARCH + 2.2, ERRORS, { en: '7 drugs with closest predictions', ko: '예측 반응이 가장 비슷한 약물 7개' })
-    out += title(ERRORS, ERRORS + 1.3, { en: 'Gray: predicted, white: measured', ko: '회색: 예측값, 흰색: 측정값' })
+    out += title(ERRORS, ERRORS + 1.3, { en: 'Faint: predicted, clear: measured', ko: '흐림: 예측값, 또렷함: 측정값' })
     out += title(ERRORS + 1.3, FIX + 0.2, { en: 'Residual error (measured - predicted)', ko: '예측 오차 (측정값 - 예측값)' }, COLOR.pink)
     out += title(FIX + 0.05, ACC + 0.5, { en: 'Weighted mean error added above', ko: '오차의 가중 평균을 위쪽 예측에 반영' }, COLOR.pink)
 
@@ -601,7 +601,7 @@ export function create(random: Random): Scene {
       shown,
       rbox(PANEL.left, 112, cardW, 174, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
         label(PANEL.inL, 129, { en: 'Held-out validation (top 20 genes)', ko: '학습 제외 약물 검증 (상위 20개 유전자)' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
-        label(PANEL.inL, 143, { en: 'Prediction vs measurement correlation', ko: '예측값과 측정값의 상관계수 (1.0 = 일치)' }, { role: 'meta', color: COLOR.soft }) +
+        label(PANEL.inL, 143, { en: 'Predicted vs measured (r)', ko: '예측값과 측정값의 상관계수 (1.0 = 일치)' }, { role: 'meta', color: COLOR.soft }) +
         // Before bar (0.48)
         label(PANEL.inL, 165, { en: 'Before', ko: '보정 전' }, { role: 'meta', color: COLOR.soft }) +
         rbox(trackX, 157, trackW, 8.5, 2.5, COLOR.faint, 'fill-opacity="0.42"') +
@@ -656,7 +656,7 @@ export function create(random: Random): Scene {
     const meanY = EVIDENCE.top + 4 * EVIDENCE.step + 3
     out +=
       line(`M${PANEL.inL} ${n1(meanY - 12)}H${PANEL.inR}`, COLOR.faint, 0.75) +
-      label(PANEL.inL, meanY, { en: 'Mean (ranks 10 drugs)', ko: '네 근거 평균 (상위 10개)' }, { role: 'meta', color: COLOR.ink, extra: 'style="font-weight:600"' }) +
+      label(PANEL.inL, meanY, { en: 'Mean (top 10)', ko: '평균 (상위 10개)' }, { role: 'meta', color: COLOR.ink, extra: 'style="font-weight:600"' }) +
       bar(meanY, mean(channels) * phaseOut(time, SECOND + 1.15, SECOND + 1.65), COLOR.ink)
 
     // Card 2: Similarity-weighted vote of 10 retrieved drugs
@@ -746,7 +746,7 @@ export function create(random: Random): Scene {
         label(inL, 69, { en: 'Set 1 (893 drugs)', ko: '외부 자료 1 (893개)' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
         benchRow(90, { en: 'Hepa-RAFT', ko: 'Hepa-RAFT' }, 71, COLOR.pink, b1, true) +
         benchRow(109, { en: 'Structure only', ko: '화학 구조만' }, 60, COLOR.soft, b1, false) +
-        label(inL, 126, { en: 'Both trained on same 165 drugs (+11 pts)', ko: '같은 165개 약물 학습 (구조 대비 +11%p)' }, { role: 'meta', color: COLOR.dim }) +
+        label(inL, 126, { en: 'Same 165 training drugs (+11 pts)', ko: '같은 165개 약물 학습 (구조 대비 +11%p)' }, { role: 'meta', color: COLOR.dim }) +
         line(`M${inL} 137H${inR}`, COLOR.faint, 0.8) +
         // Dataset 2: 1,077 drugs
         label(inL, 155, { en: 'Set 2 (1,077 drugs)', ko: '외부 자료 2 (1,077개)' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
@@ -791,7 +791,7 @@ export function create(random: Random): Scene {
             label(rInL, 190, { en: 'Scope and safety limit', ko: '예측 범위와 안전 한계' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
             placeMotif('m-hepatocyte', 442, 211, 0.105, { color: COLOR.pink, opacity: 0.9 }) +
             `<circle cx="${rInL + 4}" cy="208" r="3.4" fill="${COLOR.pink}"/>` +
-            label(rInL + 13, 211.5, { en: 'Hepatocyte-intrinsic injury', ko: '간세포 자체 손상 예측' }, { role: 'meta', color: COLOR.ink }) +
+            label(rInL + 13, 211.5, { en: 'Hepatocyte injury', ko: '간세포 자체 손상 예측' }, { role: 'meta', color: COLOR.ink }) +
             `<circle cx="${rInL + 4}" cy="226" r="3.4" fill="none" stroke="${COLOR.dim}" stroke-width="1.2"/>` +
             line(`M${rInL + 1.5} 228.5L${rInL + 6.5} 223.5`, COLOR.dim, 1.1) +
             label(rInL + 13, 229.5, { en: 'Not immune-mediated', ko: '면역 반응 손상은 제외' }, { role: 'meta', color: COLOR.soft }) +

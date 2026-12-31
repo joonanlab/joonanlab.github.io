@@ -805,7 +805,7 @@ export function create(): Scene {
             label(barX, 143, { en: 'Most differences lie inside modes', ko: '차이의 대부분은 같은 모드 안' }, { color: COLOR.soft, role: 'meta' })
         ) +
         rbox(x, 166, w, 100, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
-        label(barX, 186, { en: '50 random starts', ko: '50회 무작위 시작' }, { color: COLOR.soft, role: 'meta' }) +
+        label(barX, 186, { en: '50 restarts', ko: '50회 무작위 시작' }, { color: COLOR.soft, role: 'meta' }) +
         label(barX + barW, 186, { en: '4 stable modes', ko: '4개 모드 재현' }, { anchor: 'end', color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' }) +
         label(barX, 208, { en: 'Blurred borders', ko: '경계 넘는 보고서' }, { color: COLOR.soft, role: 'meta' }) +
         label(barX + barW, 208, { en: '~1 in 5 (~20%)', ko: '약 5건 중 1건' }, { anchor: 'end', color: COLOR.pink, role: 'meta', extra: 'style="font-weight:600"' }) +
