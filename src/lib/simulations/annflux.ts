@@ -1,6 +1,10 @@
 /**
  * Learning how perturbed cells move, after AnnFlux (Choi et al., 2026, bioRxiv).
  *
+ * A C++ program (public/sims/annflux.wasm) draws the cells, their tracks and the drift field; this file draws
+ * everything else, so the times and places below are also those of that program. The program holds the fields that
+ * the simulation of seed 7 learns here, and draws its cells from the same distributions.
+ *
  * 1. Destructive single-cell snapshots: measuring single-cell gene activity destroys each cell,
  *    leaving only before and after populations on a map of cell states.
  * 2. Learning drift fields (Gene A, then Gene B): for each perturbation, AnnFlux fits a
@@ -16,8 +20,8 @@
  *    remaining dataset-specific, not best on every test, and a guide for experiments to confirm.
  */
 import {
-  COLOR, HALO, arrow, clamp, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range,
-  type Bilingual, type Random, type Scene,
+  COLOR, HALO, arrow, clamp, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range, seeded,
+  type Bilingual, type Scene,
 } from './core'
 
 type Point = [number, number]
@@ -40,7 +44,9 @@ const DEFS =
   `<stop offset="100%" stop-color="${COLOR.faint}" stop-opacity="0"/>` +
   `</linearGradient>`
 
-const CELLS = 36
+const CELLS = 600
+/** The seed of the simulation whose fields the C++ program holds as a table. */
+const SEED = 7
 const STEPS = 44
 const SPREAD = 10.5
 const SIGMA = 10.5
@@ -98,17 +104,6 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
 const fade = (opacity: number, markup: string) =>
   opacity <= 0.01 || !markup ? '' : opacity >= 0.99 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-/** Crisp individual cell circles with background halo so overlapping clouds stay distinct on dark and white. */
-function cellDots(points: Point[], r: number, fill: string, opacity = 0.85, strokeW = 0.65): string {
-  const op = opacity < 0.99 ? ` fill-opacity="${opacity.toFixed(2)}"` : ''
-  return points
-    .map(
-      ([x, y]) =>
-        `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="${fill}"${op} stroke="${COLOR.bg}" stroke-width="${strokeW}"/>`
-    )
-    .join('')
-}
-
 /** 1.7-SD covariance ellipse fitted to a 2D cell cloud, showing population spread directly. */
 function spreadEllipse(points: Point[], stroke: string, extra = ''): string {
   const cx = mean(points.map((p) => p[0]))
@@ -137,7 +132,8 @@ function spreadEllipse(points: Point[], stroke: string, extra = ''): string {
   return `<ellipse cx="${n1(cx)}" cy="${n1(cy)}" rx="${n1(rx)}" ry="${n1(ry)}" transform="rotate(${n1(angle)} ${n1(cx)} ${n1(cy)})" fill="none" stroke="${stroke}" ${extra}/>`
 }
 
-export function create(random: Random): Scene {
+export function create(): Scene {
+  const random = seeded(SEED)
   /** Bounded normal draw so single outliers never collide with frame edges or labels. */
   const near = (): number => {
     const v = normal(random)
@@ -272,41 +268,10 @@ export function create(random: Random): Scene {
   // Other AI models: tighter collapsed variance + slight shift toward naive additive direction
   const otherAIPred = cloud([abTrueCenter[0] + 19, abTrueCenter[1] - 7], 6.0, 4.9, 0.22)
 
-  // Map drift-field arrow grid (9 x 5) cleanly between top subtitle (y=46) and bottom labels (y>=238)
-  const grid = range(9).flatMap((i) => range(5).map((j): Point => [MAP.x + 22 + i * 33.5, MAP.y + 36 + j * 41]))
-
   const at = (path: Point[], s: number): Point => {
     const f = clamp(s) * STEPS
     const i = Math.min(STEPS - 1, Math.floor(f))
     return [mix(path[i][0], path[i + 1][0], f - i), mix(path[i][1], path[i + 1][1], f - i)]
-  }
-
-  /** Smoothly interpolated vector field inside the map clip region. */
-  function fieldArrows(fieldNow: Field, fieldPrev: Field | null, turn: number, accentCenter?: Point): string {
-    let dimD = ''
-    let hiD = ''
-    for (const p of grid) {
-      const v = flow(fieldNow, p)
-      const u = fieldPrev ? flow(fieldPrev, p) : [0, 0]
-      const w: Point = [mix(u[0], v[0], turn), mix(u[1], v[1], turn)]
-      const speed = Math.hypot(w[0], w[1])
-      const size = clamp(speed / 195) * 18.5
-      if (size < 1.8) {
-        dimD += `M${n1(p[0])} ${n1(p[1])}h.01`
-        continue
-      }
-      const tip: Point = [p[0] + (w[0] / speed) * size, p[1] + (w[1] / speed) * size]
-      const seg = arrow(p, tip, Math.min(3.8, size * 0.44))
-      const nearCenter = accentCenter && Math.hypot(p[0] - accentCenter[0], p[1] - accentCenter[1]) < 62
-      if (nearCenter) hiD += seg
-      else dimD += seg
-    }
-    return (
-      `<g clip-path="url(#annflux-map-clip)">` +
-      line(dimD, COLOR.ink, 0.9, 'opacity="0.24"') +
-      line(hiD, COLOR.pink, 1.05, 'opacity="0.46"') +
-      `</g>`
-    )
   }
 
   /** Faint manifold gridlines and corner tick marks inside the map card. */
@@ -329,24 +294,16 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** Sample stochastic cell trails + bold mean trajectory curve with arrowhead. */
-  function trajectoryLayer(paths: Point[][], middle: Point[], s: number, sampleCount = 6): string {
+  /** Mean trajectory curve with arrowhead. */
+  function trajectoryLayer(middle: Point[], s: number): string {
     if (s <= 0.01) return ''
-    const idx = Math.floor(clamp(s) * STEPS)
-    let sampleD = ''
-    for (let k = 0; k < sampleCount; k++) {
-      const path = paths[(k * 5 + 2) % paths.length]
-      const seg = path.slice(0, idx + 1).concat([at(path, s)])
-      sampleD += 'M' + seg.map((p) => `${n1(p[0])} ${n1(p[1])}`).join('L')
-    }
-    const seen = middle.slice(0, idx + 1).concat([at(middle, s)])
+    const seen = middle.slice(0, Math.floor(clamp(s) * STEPS) + 1).concat([at(middle, s)])
     const meanD = 'M' + seen.map((p) => `${n1(p[0])} ${n1(p[1])}`).join('L')
     const tip = seen[seen.length - 1]
     const prev = seen[Math.max(0, seen.length - 2)]
     const headD = Math.hypot(tip[0] - prev[0], tip[1] - prev[1]) > 0.8 ? arrow(prev, tip, 4.6) : ''
     return (
       `<g clip-path="url(#annflux-map-clip)">` +
-      line(sampleD, COLOR.pink, 0.85, 'opacity="0.26" stroke-linejoin="round"') +
       line(meanD, COLOR.pink, 2.0, 'opacity="0.90" stroke-linejoin="round"') +
       line(headD, COLOR.pink, 1.8, 'opacity="0.95"') +
       `</g>`
@@ -366,13 +323,9 @@ export function create(random: Random): Scene {
     // Current active run (Act 2 Gene A, Act 2 Gene B, or Act 4 Pair A+B)
     let active:
       | {
-          field: Field
-          before: Field | null
-          turn: number
           s: number
           paths: Point[][]
           middle: Point[]
-          targetCenter: Point
           roundIdx: number
           losses: number[]
           isB: boolean
@@ -387,10 +340,7 @@ export function create(random: Random): Scene {
       const begin = start + k * ROUND
       active = {
         ...rounds[k],
-        before: k > 0 ? rounds[k - 1].field : null,
-        turn: phaseInOut(time, begin, begin + 0.26),
         s: clamp((time - begin - 0.14) / MOVE),
-        targetCenter: isB ? locB : locA,
         roundIdx: k,
         losses: isB ? fitB.losses : fitA.losses,
         isB,
@@ -398,10 +348,7 @@ export function create(random: Random): Scene {
     } else if (isAct4) {
       active = {
         ...together,
-        before: null,
-        turn: phaseInOut(time, PAIR_FLOW - 0.4, PAIR_FLOW + 0.4),
         s: clamp((time - PAIR_FLOW) / 2.6),
-        targetCenter: locAB,
         roundIdx: 3,
         losses: [],
         isB: false,
@@ -413,12 +360,6 @@ export function create(random: Random): Scene {
       label(466, 20, { en: 'One dot = one cell', ko: '점 하나가 세포 하나' }, { anchor: 'end', color: COLOR.soft, role: 'meta' })
 
     out += mapFrame({ en: 'Closer = more alike', ko: '가까울수록 비슷한 상태' })
-
-    // Drift field arrows in Acts 2 and 4
-    if (active) {
-      const centerPos = at(active.middle, active.s)
-      out += fieldArrows(active.field, active.before, active.turn, centerPos)
-    }
 
     // Act 1: Dashed broken paths showing the missing continuous trajectory between snapshots
     const gapShown = phaseOut(time, SNAP_GAP, SNAP_GAP + 0.7) * (1 - phaseInOut(time, ACT2_A - 0.2, ACT2_A + 0.35))
@@ -456,7 +397,6 @@ export function create(random: Random): Scene {
 
     // Control cells (Before)
     const ctrlIn = phaseOut(time, 0.15, 0.75)
-    out += fade(ctrlIn, cellDots(control, 2.5, COLOR.dim, 0.88))
 
     // Act 1 destructive measurement ping on 3 sampled cells
     const destroyPulse = phase(time, 0.75, 1.35) * (1 - phase(time, 2.1, 2.8))
@@ -477,13 +417,11 @@ export function create(random: Random): Scene {
     const bIn = phaseOut(time, SNAP_B, SNAP_B + 0.7) * quietSingle
     out += fade(
       aIn,
-      spreadEllipse(measuredA, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.34"') +
-        cellDots(measuredA, 2.5, COLOR.ink, 0.78)
+      spreadEllipse(measuredA, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.34"')
     )
     out += fade(
       bIn,
-      spreadEllipse(measuredB, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.34"') +
-        cellDots(measuredB, 2.5, COLOR.ink, 0.78)
+      spreadEllipse(measuredB, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.34"')
     )
 
     // Act 4: Measured A + B cloud revealed after AnnFlux completes trajectory
@@ -491,8 +429,7 @@ export function create(random: Random): Scene {
     if (abMeasIn > 0.01) {
       out += fade(
         abMeasIn,
-        spreadEllipse(measuredAB, COLOR.ink, 'stroke-width="1.05" stroke-dasharray="3 3" opacity="0.52"') +
-          cellDots(measuredAB, 2.5, COLOR.ink, 0.82)
+        spreadEllipse(measuredAB, COLOR.ink, 'stroke-width="1.05" stroke-dasharray="3 3" opacity="0.52"')
       )
       // Comparison dashed line highlighting non-additive gap between A+B and simple sum
       out += fade(
@@ -505,12 +442,11 @@ export function create(random: Random): Scene {
     // Active AnnFlux trajectory & moving predicted cells
     if (active) {
       const movingPts = active.paths.map((path) => at(path, active.s))
-      out += trajectoryLayer(active.paths, active.middle, active.s, 6)
+      out += trajectoryLayer(active.middle, active.s)
       if (active.s > 0.75) {
         const ellOp = phaseOut(active.s, 0.75, 1.0) * 0.62
         out += fade(ellOp, spreadEllipse(movingPts, COLOR.pink, 'stroke-width="1.15"'))
       }
-      out += cellDots(movingPts, 2.55, COLOR.pink, 0.88)
     }
 
     // Map cluster labels (positioned cleanly with HALO)
@@ -686,7 +622,6 @@ export function create(random: Random): Scene {
     const passedDay1 = flowS >= DAY1_S
     const day1SnapIn = phaseOut(flowS, DAY1_S - 0.03, DAY1_S + 0.08)
     const revealIn = phaseOut(time, LC_REVEAL, LC_REVEAL + 0.85)
-    const fieldTurn = phaseInOut(time, LC_FLOW - 0.5, LC_FLOW + 0.3)
 
     let out =
       label(14, 20, { en: 'Lung cancer cells over 7 days', ko: '폐암 세포 7일 추적 검증' }, { color: COLOR.ink, role: 'head' }) +
@@ -694,19 +629,12 @@ export function create(random: Random): Scene {
 
     out += mapFrame({ en: 'Day 1 held out of training', ko: '1일째 자료를 학습에서 제외' })
 
-    // Drift field along 7-day trajectory
-    if (fieldTurn > 0.01) {
-      out += fieldArrows(lcRun.field, null, fieldTurn, at(lcRun.middle, flowS))
-    }
-
     // Observed Day 0 and Day 7 clouds
     const d0In = phaseOut(time, ACT3 + 0.25, ACT3 + 0.85)
     const d7In = phaseOut(time, ACT3 + 0.75, ACT3 + 1.35)
-    out += fade(d0In, cellDots(lcDay0, 2.5, COLOR.dim, 0.88))
     out += fade(
       d7In,
-      spreadEllipse(lcDay7Measured, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.35"') +
-        cellDots(lcDay7Measured, 2.5, COLOR.ink, 0.78)
+      spreadEllipse(lcDay7Measured, COLOR.ink, 'stroke-width="0.9" stroke-dasharray="3 3" opacity="0.35"')
     )
 
     // Held-out Day 1 placeholder ring before reveal
@@ -722,27 +650,21 @@ export function create(random: Random): Scene {
 
     // AnnFlux trajectory & moving cells across 7 days
     if (flowS > 0.01) {
-      out += trajectoryLayer(lcRun.paths, lcRun.middle, flowS, 6)
+      out += trajectoryLayer(lcRun.middle, flowS)
       // Freeze a translucent pink snapshot at Day 1 once the wave passes Day 1
       if (passedDay1) {
         out += fade(
           day1SnapIn,
-          spreadEllipse(lcDay1Pred, COLOR.pink, 'stroke-width="1.2" opacity="0.72"') +
-            cellDots(lcDay1Pred, 2.45, COLOR.pink, 0.82)
+          spreadEllipse(lcDay1Pred, COLOR.pink, 'stroke-width="1.2" opacity="0.72"')
         )
       }
-      // Active wave continuing toward Day 7
-      const wavePts = lcRun.paths.map((p) => at(p, flowS))
-      const waveOp = flowS > 0.96 ? 0.55 : 0.88
-      out += cellDots(wavePts, 2.4, COLOR.pink, waveOp)
     }
 
     // Held-out measured Day 1 cells revealed directly on top of AnnFlux's Day 1 prediction
     if (revealIn > 0.01) {
       out += fade(
         revealIn,
-        spreadEllipse(lcDay1Measured, COLOR.ink, 'stroke-width="1.1" stroke-dasharray="3 3" opacity="0.65"') +
-          cellDots(lcDay1Measured, 2.5, COLOR.ink, 0.82)
+        spreadEllipse(lcDay1Measured, COLOR.ink, 'stroke-width="1.1" stroke-dasharray="3 3" opacity="0.65"')
       )
     }
 
@@ -861,7 +783,7 @@ export function create(random: Random): Scene {
     // Top sub-card: AnnFlux (closer spread match)
     out += fade(
       topIn,
-      rbox(22, 38, 238, 106, 5, COLOR.bg, `fill-opacity="0.6" stroke="${COLOR.pink}" stroke-opacity="0.45" stroke-width="0.9"`) +
+      rbox(22, 38, 238, 106, 5, 'none', `stroke="${COLOR.pink}" stroke-opacity="0.45" stroke-width="0.9"`) +
         label(32, 53, 'AnnFlux', { color: COLOR.pink, extra: 'style="font-size:11px;font-weight:700"' }) +
         rbox(164, 42, 88, 15, 7.5, COLOR.pink, `fill-opacity="0.14" stroke="${COLOR.pink}" stroke-opacity="0.55" stroke-width="0.8"`) +
         label(208, 52.5, { en: 'Closer spread', ko: '분포 일치 높음' }, { anchor: 'middle', color: COLOR.pink, extra: 'style="font-size:9px;font-weight:600"' }) +
@@ -869,8 +791,6 @@ export function create(random: Random): Scene {
         line(miniFlow, COLOR.pink, 0.85, 'opacity="0.22"') +
         spreadEllipse(topMeas, COLOR.ink, 'stroke-width="1" stroke-dasharray="3 3" opacity="0.55"') +
         spreadEllipse(topPred, COLOR.pink, 'stroke-width="1.25" opacity="0.82"') +
-        cellDots(topMeas, 2.25, COLOR.ink, 0.72, 0.55) +
-        cellDots(topPred, 2.25, COLOR.pink, 0.84, 0.55) +
         `</g>` +
         label(32, 136, { en: 'Drift + noise preserves cell spread', ko: '이동장과 변동성으로 퍼짐을 재현' }, { color: COLOR.soft, extra: 'style="font-size:9px"' })
     )
@@ -878,20 +798,13 @@ export function create(random: Random): Scene {
     // Bottom sub-card: Other AI models (wider spread gap)
     out += fade(
       botIn,
-      rbox(22, 152, 238, 106, 5, COLOR.bg, `fill-opacity="0.6" stroke="${COLOR.faint}" stroke-width="0.9"`) +
+      rbox(22, 152, 238, 106, 5, 'none', `stroke="${COLOR.faint}" stroke-width="0.9"`) +
         label(32, 167, { en: 'Other AI models', ko: '비교 AI 모델' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
         rbox(164, 156, 88, 15, 7.5, COLOR.faint, `fill-opacity="0.35" stroke="${COLOR.dim}" stroke-width="0.8"`) +
         label(208, 166.5, { en: 'Larger spread gap', ko: '분포 차이 큼' }, { anchor: 'middle', color: COLOR.soft, extra: 'style="font-size:9px;font-weight:500"' }) +
         `<g clip-path="url(#annflux-comp-bot)">` +
         spreadEllipse(botMeas, COLOR.ink, 'stroke-width="1" stroke-dasharray="3 3" opacity="0.55"') +
         spreadEllipse(botOther, COLOR.soft, 'stroke-width="1.25" opacity="0.88"') +
-        cellDots(botMeas, 2.25, COLOR.ink, 0.72, 0.55) +
-        botOther
-          .map(
-            ([x, y]) =>
-              `<circle cx="${n1(x)}" cy="${n1(y)}" r="2.2" fill="${COLOR.bg}" stroke="${COLOR.soft}" stroke-width="1.15"/>`
-          )
-          .join('') +
         // Gap indicator between measured spread centroid and other-AI shifted blob
         line(`M148 214L164 208`, COLOR.pink, 1.15, 'stroke-dasharray="2 2" opacity="0.85"') +
         `</g>` +
