@@ -2,6 +2,9 @@
  * Oligogenic two-variant convergence in autism, after Lee et al. (2026), Genome Biology
  * (doi:10.1186/s13059-026-04041-x).
  *
+ * The two distributions of Act 1 (850 and 2,100 dots, one dot for 20 people) are drawn by a C++ program
+ * (public/sims/genepairs.wasm). The 162 gene pairs are not multiplied; this file draws everything else.
+ *
  * 1. Incomplete penetrance & single-variant blind spot: many carriers of autism-linked rare
  *    inherited variants are not autistic, and rare inherited variant counts per child look
  *    nearly equal between autistic children and children without autism.
@@ -21,7 +24,7 @@
  *    larger diverse cohorts is needed.
  */
 import {
-  COLOR, clamp, label, line, mix, n1, normal, phaseInOut, phaseOut, placeMotif, range,
+  COLOR, label, line, mix, n1, phaseInOut, phaseOut, placeMotif, range,
   shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_PERSON_BUST } from './motifs/common'
@@ -139,16 +142,6 @@ function makeFilaments(
 }
 
 export function create(random: Random): Scene {
-  // Act 1: synthetic rare inherited variant distributions (nearly equal between groups)
-  const makeSwarm = (meanX: number, centerY: number) =>
-    range(34).map((i) => {
-      const x = clamp(meanX + normal(random) * 26, 268, 442)
-      const jitterY = (random() - 0.5) * 18
-      return { x, y: centerY + jitterY, delay: (i / 34) * 1.15 }
-    })
-  const swarmAutistic = makeSwarm(356, 129)
-  const swarmControl = makeSwarm(353, 181)
-
   // Act 2: cytoskeleton filaments inside Father, Mother, and Child cilium cells
   const parentCells = [
     makeFilaments(201, 86, 3.6, 14.2, 26, random),
@@ -286,30 +279,17 @@ export function create(random: Random): Scene {
     )
 
     // Right Card: Single-variant counts look nearly equal
-    let swarmMarkup = ''
-    swarmAutistic.forEach((pt) => {
-      const u = phaseOut(time, BURDEN_CMP + 0.25 + pt.delay, BURDEN_CMP + 0.75 + pt.delay)
-      if (u <= 0) return
-      swarmMarkup += `<circle cx="${n1(pt.x)}" cy="${n1(pt.y)}" r="2.1" fill="${COLOR.pink}" opacity="${(0.75 * u).toFixed(2)}"/>`
-    })
-    swarmControl.forEach((pt) => {
-      const u = phaseOut(time, BURDEN_CMP + 0.45 + pt.delay, BURDEN_CMP + 0.95 + pt.delay)
-      if (u <= 0) return
-      swarmMarkup += `<circle cx="${n1(pt.x)}" cy="${n1(pt.y)}" r="2.1" fill="${COLOR.soft}" opacity="${(0.75 * u).toFixed(2)}"/>`
-    })
-
     out += fade(
       rightIn,
       rbox(242, 52, 224, 202, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
         label(254, 70, { en: 'One variant at a time', ko: '변이를 하나씩 비교할 때' }, { color: COLOR.ink, extra: 'style="font-size:11.5px;font-weight:600"' }) +
-        label(254, 84, { en: 'Rare inherited variants per child', ko: '자녀당 물려받은 희귀 변이 수' }, { role: 'meta', color: COLOR.soft }) +
+        label(254, 84, { en: 'Rare variants each (dot: 20 people)', ko: '물려받은 희귀 변이 수 (점 하나: 20명)' }, { role: 'meta', color: COLOR.soft }) +
         // Autistic row
         label(254, 111, { en: 'Autistic children', ko: '자폐인 자녀' }, { color: COLOR.pink, extra: 'style="font-size:10.5px;font-weight:600"' }) +
         `<rect x="256" y="128.5" width="196" height="1" fill="url(#genepairs-flow-fade)"/>` +
         // Control row
         label(254, 163, { en: 'Children without autism', ko: '자폐가 없는 자녀' }, { color: COLOR.soft, extra: 'style="font-size:10.5px;font-weight:600"' }) +
         `<rect x="256" y="180.5" width="196" height="1" fill="url(#genepairs-flow-fade)"/>` +
-        swarmMarkup +
         // Nearly aligned group means (cleanly separated from row labels)
         fade(
           equalIn,

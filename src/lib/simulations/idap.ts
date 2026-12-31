@@ -1,6 +1,9 @@
 /**
  * Ranking candidate cancer drugs from multi-source evidence, after IDAP (Ryu et al. 2026).
  *
+ * The large knowledge graph behind the links of Act 2 and the pile of abstracts behind Act 3 are drawn by a
+ * C++ program (public/sims/idap.wasm). They are synthetic background. This file draws everything else.
+ *
  * Follows the Methods and 50-patient evaluation of the paper:
  * 1. Input: one patient’s cancer type and altered tumor genes (dozens to hundreds of variants,
  *    only a minority linked to established treatments).
@@ -217,12 +220,13 @@ export function create(random: Random): Scene {
   const link = (a: Spot, b: Spot, part: number, color: string, width = 1.2, extra = '') => {
     if (part <= 0) return ''
     const middle = (a[0] + b[0]) / 2
-    const dash = part < 1 ? `pathLength="1" stroke-dasharray="${part.toFixed(3)} 2"` : ''
+    // A growing link is solid; its own dashes appear once it is complete (one element takes one dash pattern)
+    const dash = part < 1 ? `pathLength="1" stroke-dasharray="${part.toFixed(3)} 2"` : extra
     return line(
       `M${n1(a[0])} ${n1(a[1])}C${n1(middle)} ${n1(a[1])} ${n1(middle)} ${n1(b[1])} ${n1(b[0])} ${n1(b[1])}`,
       color,
       width,
-      [dash, extra].filter(Boolean).join(' ')
+      dash
     )
   }
 

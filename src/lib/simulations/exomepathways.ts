@@ -2,6 +2,10 @@
  * Different combinations of variants that meet in one pathway, after An et al. (2014),
  * Translational Psychiatry (doi:10.1038/tp.2014.38).
  *
+ * The neighbouring proteins behind the network of Act 2 and the moving lipids of the membrane in Acts 4
+ * and 5 are drawn by a C++ program (public/sims/exomepathways.wasm). The 48 children and their variants
+ * are not multiplied; this file draws them and everything else.
+ *
  * 1. Family exome trio & variant filtering (40 Australian families, 48 autistic children, 80
  *    parents): exome sequencing keeps rare, in-silico predicted protein-damaging variants
  *    inherited from mother or father, plus de novo variants (44 new variants in 28 children).
@@ -864,12 +868,9 @@ export function create(random: Random): Scene {
       label(22, 244, { en: 'Migration, wiring', ko: '이동과 연결 조절' }, { role: 'meta', color: COLOR.dim, extra: 'style="font-size:9.2px"' })
 
     // Right L1CAM lipid bilayer membrane panel
-    const lipids = range(45).map((i) => PANEL.x + 10 + 7.1 * i)
     const membrane =
       rbox(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 5, COLOR.faint, 'fill-opacity="0.13"') +
       `<rect x="${PANEL.x + 4}" y="${MEMBRANE[0]}" width="${PANEL.w - 8}" height="${MEMBRANE[1] - MEMBRANE[0]}" rx="2" fill="url(#exomepathways-bilayer-grad)"/>` +
-      line(lipids.map((x) => `M${n1(x - 1.1)} ${MEMBRANE[0] + 2}v4.5M${n1(x + 1.1)} ${MEMBRANE[0] + 2}v4.5M${n1(x - 1.1)} ${MEMBRANE[1] - 2}v-4.5M${n1(x + 1.1)} ${MEMBRANE[1] - 2}v-4.5`).join(''), COLOR.faint, 0.8) +
-      dots(lipids.flatMap((x): Spot[] => [[x, MEMBRANE[0]], [x, MEMBRANE[1]]]), 1.9, COLOR.dim) +
       label(PANEL.x + 7, 171.5, { en: 'Outside', ko: '세포 밖' }, { color: COLOR.dim, extra: 'style="font-size:8.4px"' }) +
       label(PANEL.x + 7, 206, { en: 'Inside', ko: '세포 안' }, { color: COLOR.dim, extra: 'style="font-size:8.4px"' })
 
