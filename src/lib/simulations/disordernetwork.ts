@@ -2,6 +2,10 @@
  * Candidate genes for four conditions in one protein network, after Cristino et al. (2014),
  * Molecular Psychiatry (doi:10.1038/mp.2013.16).
  *
+ * The proteins and links behind the marked genes are drawn by a C++ program
+ * (public/sims/disordernetwork.wasm): all 3,946 proteins in 30 modules. This file draws the marked genes,
+ * the comparison with random proteins, the cards, module outlines, bars and labels.
+ *
  * 1. Four psychiatric and neurodevelopmental diagnoses have separate candidate gene lists:
  *    700 unique genes total (ASD 361, ADHD 158, SZ 218, XLID 93). Of these, 125 appear on more
  *    than one list, concentrated mainly between ASD and XLID. Public PPI databases cover 534
@@ -419,12 +423,11 @@ export function create(random: Random): Scene {
     COMPACT.cy + (p[1] - MIDDLE[1]) * COMPACT.sy,
   ]
 
-  /** Per-disorder subnetworks: its candidate proteins, direct partners, and connecting edges. */
-  const own = NAMES.map((_, d) => {
-    const list = links.filter(([a, b]) => [a, b].some((i) => proteins[i].lists.includes(d)))
-    const members = range(candidates).filter((i) => proteins[i].lists.includes(d))
-    return { list, members, others: [...new Set(list.flat())].filter((i) => !members.includes(i)) }
-  })
+  /** Marked candidate genes of each disorder and the links among them. */
+  const own = NAMES.map((_, d) => ({
+    list: inside.filter((link) => link.every((i) => proteins[i].lists.includes(d))),
+    members: range(candidates).filter((i) => proteins[i].lists.includes(d)),
+  }))
 
   const strokes = (list: Link[], at: (i: number) => Spot) =>
     list.map(([a, b]) => `M${at(a).map(n1).join(' ')}L${at(b).map(n1).join(' ')}`).join('')
@@ -583,7 +586,6 @@ export function create(random: Random): Scene {
       ) +
       cards +
       fade(linked, line(own.map(({ list }, d) => strokes(list, at(d))).join(''), COLOR.dim, mix(0.65, 0.85, m))) +
-      fade(netIn, dots(own.flatMap(({ others }, d) => others.map(at(d))), mix(1.4, 2.1, m), COLOR.soft)) +
       nodes +
       footer
     )
@@ -628,9 +630,6 @@ export function create(random: Random): Scene {
     }
 
     const nodeSize = mix(4.6, 3.0, compact)
-    const partnerR = mix(2.1, 1.4, compact)
-    const partnerOp = (1 - apart * 1.65) * mix(1, 0.72, compact)
-    const rest = links.filter(([, b]) => b >= candidates)
 
     // Top banner for Act 2 (Merged unified network)
     const act2Banner = fade(
@@ -654,7 +653,7 @@ export function create(random: Random): Scene {
         label(14, 20, { en: '30 tightly linked protein modules', ko: '30개의 촘촘한 단백질 무리' }, { color: COLOR.ink, role: 'head' }) +
           fade(
             1 - hub,
-            label(466, 20, { en: '5 representative modules shown', ko: '대표 무리 5개 표시' }, { anchor: 'end', color: COLOR.soft, role: 'meta' })
+            label(466, 20, { en: '5 of the 30 modules outlined', ko: '30개 가운데 5개에 테두리 표시' }, { anchor: 'end', color: COLOR.soft, role: 'meta' })
           ) +
           fade(
             hub,
@@ -815,11 +814,6 @@ export function create(random: Random): Scene {
         hub > 0.35 ? COLOR.pink : COLOR.dim,
         compact > 0.5 ? 0.75 : 0.95,
         hub > 0.35 ? 'opacity="0.72"' : ''
-      ) +
-      fade(
-        partnerOp,
-        line(strokes(rest, at), COLOR.dim, compact > 0.5 ? 0.55 : 0.75, 'opacity="0.75"') +
-          dots(range(proteins.length - candidates).map((k) => at(candidates + k)), partnerR, COLOR.soft)
       ) +
       LAYERS.map((d) =>
         own[d].members.map((i) => shape(d, at(i), nodeSize, nodeColor(i, d))).join('')

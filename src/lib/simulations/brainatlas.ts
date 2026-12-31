@@ -2,6 +2,10 @@
  * A single-cell atlas of the human brain across life, after BTS (Kim, Lee et al., 2024,
  * Experimental & Molecular Medicine).
  *
+ * The cells are drawn by a C++ program (public/sims/brainatlas.wasm): 16,000 simulated cells, 2,000 for
+ * each study, instead of 640. This file keeps the test of the gene lists on its own smaller sample, and
+ * draws the cards, labels, arrows, donors and gene curves.
+ *
  * 1. Eight published studies: 80 donors, 114 postmortem brain samples from 7 postconceptional
  *    weeks (7 pcw) to 90 years, totaling 393,060 single cells. Each study covers a distinct
  *    age window and carries an unknown batch shift.
@@ -20,7 +24,7 @@
  *    samples come from the cortex.
  */
 import {
-  COLOR, HALO, area, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif,
+  COLOR, HALO, area, clamp, label, line, mean, mix, n1, normal, phaseInOut, phaseOut, placeMotif,
   range, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_BRAIN_ADULT, MOTIF_BRAIN_FETAL, MOTIF_BRAIN_LATE } from './motifs/brain'
@@ -48,7 +52,7 @@ const LATE_PREG = 0.28
 const GAP_START = 0.435
 const GAP_END = 0.545
 const DONORS_PER_STUDY = 10 // 8 studies x 10 = 80 people
-const CELLS_PER_DONOR = 8   // 640 simulated cells drawn on the map
+const CELLS_PER_DONOR = 8   // 640 cells for the test of the gene lists
 
 /** Age span and short display tag for each of the 8 integrated studies. */
 const STUDIES: Array<{ span: [number, number]; tag: Bilingual }> = [
@@ -103,7 +107,6 @@ const COMPACT = { x: 14, y: 48, w: 302, h: 138 }
 const RIGHT = { x: 326, y: 48, w: 140, h: 138 }
 const BOTTOM = { x: 14, y: 194, w: 452, h: 94 }
 const AXIS = { left: 26, right: 454, y: 256, top: 212 }
-const LEVELS = 6
 
 /** Timeline in seconds (38.6s total = 1.60x of original 24.2s). */
 const STACK = 3.4
@@ -202,12 +205,10 @@ function simulate(random: Random) {
     return [...own, ...shuffle(range(GENES).filter((g) => home[g] !== target), random).slice(0, size - own.length)]
   })
 
-  const turn = random() * 2 * Math.PI
   const shift = STUDIES.map((_, s): [number, number] => {
     if (!s) return [0, 0]
-    const angle = turn + 2.35 * s
-    const far = 0.78 + 0.2 * random()
-    return [0.115 * far * Math.cos(angle), 0.115 * far * Math.sin(angle)]
+    const angle = 2.35 * s + 0.6 // the C++ program uses the same shifts
+    return [0.07 * Math.cos(angle), 0.1 * Math.sin(angle)]
   })
 
   // Sample 80 donors across the 8 studies with realistic newborn/early-childhood scarcity (0.435..0.545).
@@ -295,18 +296,6 @@ function simulate(random: Random) {
   )
   const enriched = pvals.map((row) => row.map((p) => p < 0.05))
 
-  // Spatially smoothed enrichment scores on the BTS map.
-  const near = aligned.map(([x, y]) =>
-    range(cells.length).filter((j) => (x - aligned[j][0]) ** 2 + (y - aligned[j][1]) ** 2 < 0.045 ** 2)
-  )
-  const score = lists.map((list) => {
-    const own = cells.map((c) => mean(list.map((g) => c.counts[g])))
-    const even = near.map((group) => mean(group.map((j) => own[j])))
-    const order = [...even].sort((a, b) => a - b)
-    const [low, high] = [order[Math.floor(0.32 * order.length)], order[Math.floor(0.95 * order.length)]]
-    return even.map((v) => clamp((v - low) / (high - low)))
-  })
-
   // Three distinct autism-gene trajectories in the neuronal lineage:
   // 0: Most autism & DD genes (peak early in progenitor-to-neuron maturation)
   // 1: GRIN2B, SCN2A (rise in neurons during the last 3 months of pregnancy)
@@ -333,13 +322,13 @@ function simulate(random: Random) {
     left.every((d) => d < 0.055) &&
     TYPES.every((_, t) => cells.filter((c) => c.type === t).length >= 35) &&
     enriched.every((row, l) => row.every((yes, t) => yes === (t === LISTS[l].target)))
-  return { donors, cells, aligned, pvals, enriched, score, donorMeans, centroids, clear }
+  return { donors, pvals, enriched, donorMeans, centroids, clear }
 }
 
 export function create(random: Random): Scene {
   let sim = simulate(random)
   for (let i = 0; i < 60 && !sim.clear; i++) sim = simulate(random)
-  const { donors, cells, aligned, pvals, enriched, score, donorMeans, centroids } = sim
+  const { donors, pvals, enriched, donorMeans, centroids } = sim
 
   const ageX = (age: number) => mix(AXIS.left, AXIS.right, clamp(age))
   const curves = donorMeans.map((points) =>
@@ -351,7 +340,6 @@ export function create(random: Random): Scene {
   )
   const topVal = Math.max(...curves.flat().map(([, m, s]) => m + s)) * 1.06
   const activityY = (v: number) => mix(AXIS.y - 3, AXIS.top + 3, clamp(v / topVal))
-  const appear = cells.map(() => random())
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
@@ -372,22 +360,6 @@ export function create(random: Random): Scene {
   })
 
   const shownList = (time: number) => (time >= WHEN ? 0 : clamp(Math.floor((time - LINKED) / EACH), 0, LISTS.length - 1))
-
-  function at(i: number, time: number): [number, number] {
-    const { x, y, w, h } = frame(time)
-    const align = phaseInOut(time, ALIGN, ALIGN + 2.1)
-    const u = mix(cells[i].x, aligned[i][0], align)
-    const v = mix(cells[i].y, aligned[i][1], align)
-    const fly = phaseInOut(time, STACK + 0.09 * cells[i].study, STACK + 0.09 * cells[i].study + 1.25)
-    const own = panel(cells[i].study)
-    const padX = 10
-    const padTop = 12
-    const padBot = 16
-    return [
-      mix(own.x + 8 + (PANEL.w - 16) * clamp(u, 0.04, 0.96), x + padX + (w - 2 * padX) * clamp(u, 0.03, 0.97), fly),
-      mix(own.y + 20 + (PANEL.h - 32) * clamp(v, 0.04, 0.96), y + padTop + (h - padTop - padBot) * clamp(v, 0.04, 0.96), fly),
-    ]
-  }
 
   /** Top editorial header adapting smoothly across the six narrative stages. */
   function header(time: number): string {
@@ -470,7 +442,7 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** Map container frame + batch-correction vectors + cell dots + lineage trajectory + cell-type labels. */
+  /** Map container frame + batch-correction vectors + lineage trajectory + cell-type labels. */
   function map(time: number): string {
     const { x, y, w, h } = frame(time)
     const boxShown = phaseOut(time, STACK + 0.5, STACK + 1.1)
@@ -511,33 +483,7 @@ export function create(random: Random): Scene {
       out += fade(vecShown, vecs)
     }
 
-    // Cell dot cloud (quantized into opacity layers for crisp SVG performance)
-    const white = range(LEVELS + 1).map((): Array<[number, number]> => [])
-    const pink = range(LEVELS + 1).map((): Array<[number, number]> => [])
-    const age = mix(-0.06, 1.08, clamp((time - SWEEP[0]) / (SWEEP[1] - SWEEP[0])))
-    const sweeping = phase(time, SWEEP[0] - 0.5, SWEEP[0]) * (1 - phase(time, SWEEP[1], SWEEP[1] + 0.5))
-    const linked = phase(time, LINKED, LINKED + 0.5)
     const l = shownList(time)
-    const start = time >= WHEN ? WHEN : LINKED + l * EACH
-    const glow =
-      time >= LINKED
-        ? phase(time, start + 0.1, start + 0.6) * (time >= WHEN ? 0.85 : 1 - phase(time, start + EACH - 0.25, start + EACH))
-        : 0
-
-    cells.forEach((c, i) => {
-      if (time < 0.1 + 0.75 * appear[i]) return
-      const p = at(i, time)
-      const near = Math.exp(-(((c.age - age) / 0.072) ** 2))
-      const light = mix(mix(0.64, mix(0.14, 1, near), sweeping), 0.25, linked)
-      const s = glow * score[l][i]
-      white[Math.round(LEVELS * light * (1 - s))].push(p)
-      if (s > 0) pink[Math.round(LEVELS * s)].push(p)
-    })
-
-    const r = mix(1.8, 1.65, phaseInOut(time, AGES - 0.5, AGES + 0.35))
-    const paint = (groups: Array<Array<[number, number]>>, color: string) =>
-      groups.map((g, k) => (k ? dots(g, r, color, `opacity="${(k / LEVELS).toFixed(2)}"`) : '')).join('')
-    out += paint(white, COLOR.ink) + paint(pink, COLOR.pink)
 
     // Neuronal maturation trajectory arc (Progenitors -> Young neurons -> Neurons) in Acts 5-6
     const trajOp = phaseOut(time, WHEN, WHEN + 0.65)

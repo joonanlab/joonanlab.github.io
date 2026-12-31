@@ -2,6 +2,10 @@
  * Gene expression in the mouse cerebellum after auditory fear conditioning, after Ji et al.
  * (2026), Communications Biology (10.1038/s42003-026-10034-0).
  *
+ * The measuring spots of the sections (about 3,000 in each instead of 900), the cell map and the Inh-Kit
+ * cells are drawn by a C++ program (public/sims/cerebellum.wasm). This file draws the cards, labels, the
+ * outline of the DCN, the bars and the mice.
+ *
  * 1. Experimental paradigm (Fig. 1a): male mice in three conditions — home cage, after learning
  *    (Day 1 in Chamber A: 30 s tone ending with a 2 s foot stimulus, repeated 5 times), and after
  *    recall (Day 2 in a different Chamber B: tone alone, 24 h later).
@@ -23,7 +27,7 @@
  */
 import {
   COLOR, HALO, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
-  shuffle, type Bilingual, type Random, type Scene,
+  type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_MOUSE_SIDE } from './motifs/common'
 import { MOTIF_CEREBELLUM_DORSAL, MOTIF_FEAR_CHAMBER } from './motifs/brain'
@@ -40,7 +44,6 @@ const DEFS =
   `</linearGradient>`
 
 type Point = [number, number]
-type Region = 'molecular' | 'granular' | 'white' | 'dcn' | 'medulla'
 
 const CONDITIONS: Bilingual[] = [
   { en: 'Home cage', ko: '대조군' },
@@ -54,10 +57,10 @@ const SHORT: Bilingual[] = [
 ]
 const COL_X = [85, 240, 395]
 
-/** Mean count per spot in the home cage and log2 fold change in the DCN after learning and recall. */
+/** log2 fold change in the DCN after learning and recall. */
 const GENES = [
-  { name: 'Fos', base: 0.12, change: [0, 3.35, 2.91] },
-  { name: 'Npas4', base: 0.05, change: [0, 3.88, 0.01] },
+  { name: 'Fos', change: [0, 3.35, 2.91] },
+  { name: 'Npas4', change: [0, 3.88, 0.01] },
 ]
 
 /** Fos in the DCN by in situ hybridization, relative to home cage: mean and SEM. */
@@ -83,27 +86,26 @@ const DAY2_CONTROLS = {
   ] as Bilingual[],
 }
 
-/** Cell types of the DCN: map blob, dot count, and changed gene count. */
+/** Cell types of the DCN and their changed gene counts. */
 const TYPES = [
-  { name: 'Oligodendrocyte', blobs: [[204, 174, 27, 39, 0.32]], n: 185, genes: 2106 },
-  { name: 'Inh-DCN', blobs: [], n: 0, genes: 944 },
-  { name: 'Astrocyte', blobs: [[60, 96, 23, 23, -0.2]], n: 80, genes: 728 },
-  { name: 'Exc-DCN', blobs: [[138, 86, 19, 14, -0.45]], n: 44, genes: 50 },
-  { name: 'Microglia', blobs: [[208, 88, 9, 10, 0]], n: 16, genes: 4 },
-  { name: 'OPC', blobs: [[142, 230, 11, 8, 0]], n: 20, genes: 5 },
+  { name: 'Oligodendrocyte', genes: 2106 },
+  { name: 'Inh-DCN', genes: 944 },
+  { name: 'Astrocyte', genes: 728 },
+  { name: 'Exc-DCN', genes: 50 },
+  { name: 'Microglia', genes: 4 },
+  { name: 'OPC', genes: 5 },
 ]
 const TYPE_LABELS: Point[] = [[202, 232], [96, 128], [60, 64], [138, 62], [208, 70], [142, 250]]
 
-/** Subtypes of inhibitory neurons: expanded map position and changed genes (learning, recall). */
+/** Subtypes of inhibitory neurons and changed genes (learning, recall). */
 const SUBTYPES = [
-  { name: 'Inh-Zfhx4', at: [76, 158], size: [32, 52], turn: -0.22, n: 96, genes: [30, 25] },
-  { name: 'Inh-Kit', at: [196, 134], size: [24, 44], turn: 0.1, n: 90, genes: [445, 330] },
-  { name: 'Inh-Piezo2', at: [152, 214], size: [9, 20], turn: 0.1, n: 18, genes: [0, 0] },
+  { name: 'Inh-Zfhx4', genes: [30, 25] },
+  { name: 'Inh-Kit', genes: [445, 330] },
+  { name: 'Inh-Piezo2', genes: [0, 0] },
 ]
 
 /** Share of Inh-Kit cells with high Grm5 expression. */
 const GRM5_SHARE = [0.45, 0.85, 0.85]
-const KIT_CELLS = 64
 const VERIFIED = [
   {
     name: { en: 'Inhibitory neurons with Kit', ko: 'Kit이 있는 inhibitory neuron' },
@@ -136,42 +138,13 @@ const SCOPE = 46.6
 const END = 49.6
 
 const ROW_Y = [90, 144, 198]
-const SPACING = 3.9
 const SECTION_TOP = 57
 const SECTION_SCALE = 0.84
-/** Directions of the fissures of the cortex, seen from the middle of the section. */
-const FISSURES = [-0.12, 0.24, 0.6, 0.93, 1.27]
-
-/** Region of a point of the section; the middle is x = 0 and its top is y = 0. */
-function region(x: number, y: number): Region | null {
-  const side = Math.abs(x)
-  if ((side / 55) ** 2 + ((y - 94) / 29) ** 2 < 1) return 'medulla'
-  if (y > 84) return null
-  if (side > 3 && ((side - 25) / 21) ** 2 + ((y - 57.5 - (side - 25) * 0.24) / 6.4) ** 2 < 1) return 'dcn'
-  const angle = Math.atan2(56 - y, side)
-  const reach = 1 - Math.hypot(side / 74, (y - 56) / (y < 56 ? 56 : 27))
-  const folds = FISSURES.reduce((sum, f) => sum + Math.exp(-(((angle - f) / 0.06) ** 2)), 0)
-  if (reach < 0.2 * folds) return null
-  const depth = reach - 0.3 * folds
-  if (depth < 0.13) return 'molecular'
-  if (depth < 0.28) return 'granular'
-  return 'white'
-}
-
-const SHADE: Record<Region, number> = { molecular: 0.34, granular: 0.62, white: 0.2, dcn: 0.95, medulla: 0.13 }
-
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
-}
-
-function poisson(rate: number, random: Random): number {
-  const limit = Math.exp(-rate)
-  let count = 0
-  for (let p = random(); p > limit; p *= random()) count++
-  return count
 }
 
 /** `n` simulated mice with exact mean and SEM. */
@@ -180,16 +153,6 @@ function mice(n: number, [average, error]: number[], random: Random): number[] {
   const m = mean(raw)
   const sd = Math.sqrt(raw.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1))
   return raw.map((v) => average + ((v - m) / sd) * error * Math.sqrt(n))
-}
-
-/** Points spread evenly in a rotated ellipse. */
-function blob(n: number, [x, y, w, h, turn]: number[], random: Random): Point[] {
-  return range(n).map((i) => {
-    const r = Math.sqrt((i + 0.5) / n)
-    const a = i * 2.39996 + 0.5 * normal(random)
-    const [u, v] = [w * r * Math.cos(a), h * r * Math.sin(a)]
-    return [x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn)]
-  })
 }
 
 /** Sound wave of a tone that has played up to `part` of its length. */
@@ -204,41 +167,9 @@ function toneWave(x: number, y: number, w: number, part: number, color: string =
 const stimPulse = (x: number, y: number) => rbox(x - 1.5, y - 11.5, 3.2, 23, 1.4, COLOR.pink)
 
 export function create(random: Random): Scene {
-  const spots = range(37).flatMap((row) =>
-    range(40).flatMap((col) => {
-      const x = (col - 19.5 + (row % 2 ? 0.25 : -0.25)) * SPACING
-      const y = 2 + row * SPACING * 0.866
-      const where = region(x, y)
-      return where ? [{ x, y, where }] : []
-    })
-  )
-  const inside = spots.map((s, i) => (s.where === 'dcn' ? i : -1)).filter((i) => i >= 0)
-  const measure = () =>
-    GENES.map(({ base, change }) =>
-      change.map((c) => spots.map(({ where }) => poisson(base * (where === 'dcn' ? 2 ** c : 1), random)))
-    )
-  const average = (all: number[][][]) => all.map((gene) => gene.map((c) => mean(inside.map((i) => c[i]))))
-
-  let counts = measure()
-  const close = () =>
-    average(counts).every((gene, k) =>
-      gene.every((v, g) => {
-        const expected = GENES[k].base * 2 ** GENES[k].change[g]
-        return Math.abs(v - expected) < 0.03 + 0.1 * expected
-      })
-    )
-  for (let i = 0; i < 200 && !close(); i++) counts = measure()
-
   const day1Mice = DAY1_CONTROLS.groups.map((g) => mice(DAY1_CONTROLS.mice, g, random))
   const day2Mice = DAY2_CONTROLS.groups.map((g) => mice(DAY2_CONTROLS.mice, g, random))
   const verified = VERIFIED.map((panel) => panel.groups.map((g) => mice(4, g, random)))
-  const cells = TYPES.map(({ blobs, n }) => blobs.flatMap((b) => blob(n, b, random)))
-  const inhibitory = SUBTYPES.map(({ at, size, turn, n }) => blob(n, [...at, ...size, turn], random))
-  const kit = GRM5_SHARE.map((share) => {
-    const order = shuffle(range(KIT_CELLS), random)
-    return blob(KIT_CELLS, [0, 0, 48, 17, 0], random).map((p, i) => ({ p, high: order[i] < share * KIT_CELLS }))
-  })
-
   /** Act 1: Auditory fear conditioning (Day 1, Chamber A) and recall (Day 2, Chamber B). */
   function protocol(time: number): string {
     const names: Bilingual[] = [
@@ -348,31 +279,7 @@ export function create(random: Random): Scene {
     return out
   }
 
-  /** Coronal cerebellar section of condition `g` at top center `(x, y)` with scale `scale`. */
-  function section(g: number, x: number, y: number, scale: number, gene: number, glow: number, plain: number): string {
-    const groups = new Map<Region, Point[]>()
-    const lit: Point[][] = [[], [], []]
-    spots.forEach((s, i) => {
-      const p: Point = [x + s.x * scale, y + s.y * scale]
-      const c = Math.min(3, counts[gene][g][i])
-      if (c && glow > 0) lit[c - 1].push(p)
-      const own = groups.get(s.where)
-      if (own) own.push(p)
-      else groups.set(s.where, [p])
-    })
-    const r = 1.55 * scale
-    return (
-      [...groups]
-        .map(([where, points]) => {
-          const shade = mix(where === 'dcn' ? 0.3 : 0.16, SHADE[where], plain)
-          return dots(points, r, COLOR.ink, `opacity="${shade.toFixed(2)}"`)
-        })
-        .join('') +
-      lit.map((points, k) => fade(glow * [0.52, 0.8, 1][k], dots(points, r, COLOR.pink))).join('')
-    )
-  }
-
-  /** Outline around the bilateral DCN, scaled to match `section`. */
+  /** Outline around the bilateral DCN, scaled to match the section. */
   const dcnOutline = (x: number, y: number, s: number) => {
     const at = (u: number, v: number) => `${n1(x + u * s)} ${n1(y + v * s)}`
     return line(
@@ -385,11 +292,8 @@ export function create(random: Random): Scene {
 
   /** Act 2: Spatial transcriptomics across coronal cerebellar sections (Fos/Junb/Egr1 & Npas4). */
   function sections(time: number): string {
-    const move = phase(time, TAKE + 0.5, SECTION)
     const plain = 1 - phase(time, FOS - 0.5, FOS)
     const gene = time < NPAS4 ? 0 : 1
-    const start = gene ? NPAS4 : FOS
-    const glow = phase(time, start + 0.15, start + 0.75) * (gene ? 1 : 1 - phase(time, NPAS4 - 0.4, NPAS4))
     const shown = phase(time, SECTION, SECTION + 0.4)
     const fosIn = phase(time, FOS, FOS + 0.45)
     const npasIn = phase(time, NPAS4, NPAS4 + 0.45)
@@ -414,13 +318,11 @@ export function create(random: Random): Scene {
 
     COL_X.forEach((cx, g) => {
       const cardX = cx - 71
-      const scale = mix(0.76, SECTION_SCALE, move)
       out += fade(
         shown,
         rbox(cardX, 34, 142, 216, 6, COLOR.faint, `fill-opacity="0.11" stroke="${COLOR.faint}" stroke-width="0.9"`) +
           label(cx, 50, CONDITIONS[g], { anchor: 'middle', color: COLOR.ink, extra: 'style="font-size:11.5px;font-weight:600"' })
       )
-      out += fade(move, section(g, cx, SECTION_TOP + 34 * (1 - move), scale, gene, glow, plain))
       out += fade(phase(time, SECTION + 0.7, SECTION + 1.1), dcnOutline(cx, SECTION_TOP, SECTION_SCALE))
 
       // Subtle divider between section image and quantitative DCN bar tracks
@@ -647,40 +549,11 @@ export function create(random: Random): Scene {
   function nuclei(time: number): string {
     const appear = phase(time, NUCLEI, NUCLEI + 0.65)
     const oligoFocus = phaseInOut(time, OLIGO, OLIGO + 0.65) * (1 - phaseInOut(time, INHIBITORY - 0.3, INHIBITORY + 0.25))
-    const apart = phaseInOut(time, INHIBITORY, INHIBITORY + 1.15)
     const rest = 1 - phaseInOut(time, INHIBITORY - 0.25, INHIBITORY + 0.35)
     const barGrow = phaseOut(time, NUCLEI + 0.9, NUCLEI + 2.1)
-    const kitOn = phaseOut(time, INHIBITORY + 1.35, INHIBITORY + 2.0)
-
-    const baseShade = [0.82, 0.82, 0.8, 0.48, 0.48, 0.48]
-    const smallInh = (s: number, [x, y]: Point): Point => {
-      const [cx, cy] = [[84, 166], [108, 148], [98, 208]][s]
-      const { at } = SUBTYPES[s]
-      return [mix(cx + (x - at[0]) * 0.34, x, apart), mix(cy + (y - at[1]) * 0.3, y, apart)]
-    }
 
     // Left panel: DCN single-cell cluster map card (x=14..266, y=34..268)
     let mapMarkup = rbox(14, 34, 252, 234, 6, COLOR.faint, `fill-opacity="0.11" stroke="${COLOR.faint}" stroke-width="0.95"`)
-
-    if (rest > 0) {
-      cells.forEach((points, t) => {
-        if (!points.length) return
-        const isOligo = t === 0
-        const op = isOligo ? baseShade[t] * rest : mix(baseShade[t], 0.22, oligoFocus) * rest
-        mapMarkup += dots(points, 1.65, COLOR.ink, `opacity="${op.toFixed(2)}"`)
-        if (isOligo && oligoFocus > 0) {
-          mapMarkup += fade(oligoFocus * rest, dots(points, 1.72, COLOR.pink))
-        }
-      })
-    }
-
-    inhibitory.forEach((points, s) => {
-      const moved = points.map((p) => smallInh(s, p))
-      const dimOp = mix(0.82, 0.22, oligoFocus)
-      const finalOp = s === 1 ? dimOp : mix(dimOp, 0.38, kitOn)
-      mapMarkup += dots(moved, 1.65, COLOR.ink, `opacity="${finalOp.toFixed(2)}"`)
-      if (s === 1) mapMarkup += fade(kitOn, dots(moved, 1.75, COLOR.pink))
-    })
 
     // Cluster labels (all cell types vs inhibitory subtypes)
     mapMarkup += fade(
@@ -838,7 +711,6 @@ export function create(random: Random): Scene {
     const topCards = COL_X.map((cx, g) => {
       const cardX = cx - 71
       const pct = Math.round(GRM5_SHARE[g] * 100)
-      const place = ({ p }: { p: Point }): Point => [cx + p[0], 77 + p[1]]
       return (
         rbox(cardX, 32, 142, 74, 6, COLOR.faint, `fill-opacity="0.12" stroke="${g > 0 && lit > 0.5 ? COLOR.pink : COLOR.faint}" stroke-opacity="${g > 0 && lit > 0.5 ? '0.45' : '0.95'}" stroke-width="0.95"`) +
         label(cardX + 10, 48, CONDITIONS[g], { color: COLOR.ink, extra: 'style="font-size:10.5px;font-weight:600"' }) +
@@ -850,9 +722,7 @@ export function create(random: Random): Scene {
             role: 'meta',
             extra: g > 0 ? 'style="font-weight:600"' : '',
           })
-        ) +
-        dots(kit[g].map(place), 1.95, COLOR.ink, `opacity="${mix(0.62, 0.28, lit).toFixed(2)}"`) +
-        fade(lit, dots(kit[g].filter((c) => c.high).map(place), 2.05, COLOR.pink))
+        )
       )
     }).join('')
 

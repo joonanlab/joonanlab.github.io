@@ -1,6 +1,10 @@
 /**
  * Proteogenomic subtypes of non-small cell lung cancer, after Song et al. (2024), Nature Communications.
  *
+ * The matrix on the left (229 tumors and 100 rows of signals, instead of 50 and 25) and its NMF are
+ * computed and drawn by a C++ program (public/sims/lungcancer.wasm). This file draws the names, group
+ * marks, cards and survival curves.
+ *
  * 1. Three-layer proteogenomic matrix (229 Korean NSCLC patients, >10,000 proteins): tumors first
  *    stand in the two microscope histology types (adenocarcinoma and squamous cell carcinoma).
  *    Protein abundance (proteome) is stacked with phosphorylation (phosphoproteome) and acetylation
@@ -20,7 +24,7 @@
  *    prospective clinical validation before guiding treatment.
  */
 import {
-  COLOR, HALO, area, box, clamp, label, line, mean, mix, n1, normal, phaseInOut, phaseOut, range, shuffle,
+  COLOR, HALO, clamp, label, line, mix, n1, phaseInOut, phaseOut, range, shuffle,
   type Bilingual, type Random, type Scene,
 } from './core'
 
@@ -37,17 +41,15 @@ const DEFS =
   `</linearGradient>`
 
 const TUMORS = 229
-const SHOWN = 50
 const RANK = 5
-const STOPS = [0, 2, 4, 7, 11, 17, 26, 40, 60]
 
-/** Five proteogenomic subtypes in paper order, with approximate squamous fraction. */
-const GROUPS: Array<{ name: Bilingual; short: Bilingual; squamous: number }> = [
-  { name: { en: 'Metabolic', ko: '대사형' }, short: { en: 'Metab.', ko: '대사' }, squamous: 0.10 },
-  { name: { en: 'Alveolar-like', ko: '폐포 유사형' }, short: { en: 'Alveol.', ko: '폐포' }, squamous: 0.12 },
-  { name: { en: 'Proliferative', ko: '증식형' }, short: { en: 'Prolif.', ko: '증식' }, squamous: 0.66 },
-  { name: { en: 'Hypoxic', ko: '저산소형' }, short: { en: 'Hypox.', ko: '저산소' }, squamous: 0.44 },
-  { name: { en: 'Immunogenic', ko: '면역형' }, short: { en: 'Immun.', ko: '면역' }, squamous: 0.30 },
+/** Five proteogenomic subtypes in paper order. */
+const GROUPS: Array<{ name: Bilingual; short: Bilingual }> = [
+  { name: { en: 'Metabolic', ko: '대사형' }, short: { en: 'Metab.', ko: '대사' } },
+  { name: { en: 'Alveolar-like', ko: '폐포 유사형' }, short: { en: 'Alveol.', ko: '폐포' } },
+  { name: { en: 'Proliferative', ko: '증식형' }, short: { en: 'Prolif.', ko: '증식' } },
+  { name: { en: 'Hypoxic', ko: '저산소형' }, short: { en: 'Hypox.', ko: '저산소' } },
+  { name: { en: 'Immunogenic', ko: '면역형' }, short: { en: 'Immun.', ko: '면역' } },
 ]
 
 /** Three proteogenomic layers from top to bottom. Phosphorylation carries the most rows. */
@@ -56,10 +58,6 @@ const LAYERS: Array<{ name: Bilingual; rows: number }> = [
   { name: { en: 'Phosphorylation', ko: '인산화' }, rows: 3 * RANK },
   { name: { en: 'Acetylation', ko: '아세틸화' }, rows: RANK },
 ]
-
-const SIGNALS = LAYERS.flatMap(({ rows }, layer) =>
-  range(rows).map((i) => ({ layer, i, program: Math.floor((i * RANK) / rows) }))
-)
 
 const METABOLIC = 0
 const ALVEOLAR = 1
@@ -89,7 +87,6 @@ const TOPS = LAYERS.map(
 const RIGHT_SIDE = { x: 382, w: 84 }
 const RIGHT_PANEL = { x: 280, w: 186, top: 36, h: 238 }
 const YEARS = 10
-const LEVELS = 9
 
 /** Timeline in seconds (39.6s = ~1.6x of original 24.8s). */
 const T_TAGS = 2.8
@@ -106,60 +103,12 @@ const T_CHEMO = 30.8
 const T_SUMMARY = 36.0
 const END = 39.6
 
-type Matrix = number[][]
 type Point = [number, number]
 interface Patient { time: number; event: boolean }
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
 }
-
-/** Brunet NMF updates for data = W H. Returns W and tumor memberships at iteration stops. */
-function factorize(data: Matrix, random: Random) {
-  const n = data[0].length
-  const W = data.map(() => range(RANK).map(() => 0.3 + random()))
-  const H = range(RANK).map(() => range(n).map(() => 0.3 + random()))
-  const kept: Matrix[] = []
-  const ratio = () =>
-    data.map((row, i) => {
-      const fit = new Array<number>(n).fill(1e-9)
-      for (let k = 0; k < RANK; k++) for (let j = 0; j < n; j++) fit[j] += W[i][k] * H[k][j]
-      return row.map((v, j) => v / fit[j])
-    })
-  for (let step = 0; step <= STOPS[STOPS.length - 1]; step++) {
-    if (STOPS.includes(step)) {
-      const weight = range(RANK).map((k) => W.reduce((s, row) => s + row[k], 0))
-      kept.push(
-        range(n).map((j) => {
-          const own = H.map((h, k) => h[j] * weight[k])
-          const total = own.reduce((a, b) => a + b, 0)
-          return own.map((v) => v / total)
-        })
-      )
-    }
-    let R = ratio()
-    H.forEach((h, k) => {
-      const total = W.reduce((s, row) => s + row[k], 0)
-      const gain = new Array<number>(n).fill(0)
-      R.forEach((row, i) => {
-        for (let j = 0; j < n; j++) gain[j] += W[i][k] * row[j]
-      })
-      for (let j = 0; j < n; j++) h[j] *= gain[j] / total
-    })
-    R = ratio()
-    H.forEach((h, k) => {
-      const total = h.reduce((a, b) => a + b, 0)
-      W.forEach((row, i) => {
-        let gain = 0
-        for (let j = 0; j < n; j++) gain += R[i][j] * h[j]
-        row[k] *= gain / total
-      })
-    })
-  }
-  return { W, kept }
-}
-
-const strongest = (v: number[]) => v.indexOf(Math.max(...v))
 
 /** Kaplan-Meier estimator: fraction event-free after each event before YEARS. */
 function kaplanMeier(patients: Patient[]): Point[] {
@@ -174,42 +123,6 @@ function kaplanMeier(patients: Patient[]): Point[] {
 }
 
 const survivalAt = (curve: Point[], time: number) => curve.filter(([t]) => t <= time).pop()![1]
-
-function simulateMatrix(random: Random) {
-  const tumors = shuffle(range(TUMORS).map((i) => i % RANK), random).map((state) => ({
-    squamous: random() < GROUPS[state].squamous,
-    signals: SIGNALS.map(({ program }) =>
-      Math.max(0.04, (program === state ? 0.84 : 0.22) + 0.15 * normal(random))
-    ),
-  }))
-
-  const { W, kept } = factorize(SIGNALS.map((_, i) => tumors.map((t) => t.signals[i])), random)
-  const share = W.map((row) => row.map((v, k) => v / mean(W.map((other) => other[k]))))
-  const named = range(RANK).map((k) =>
-    strongest(
-      range(RANK).map((program) =>
-        mean(share.filter((_, i) => SIGNALS[i].program === program).map((row) => row[k]))
-      )
-    )
-  )
-  const member = kept.map((stop) =>
-    stop.map((shares) => range(RANK).map((g) => (named.includes(g) ? shares[named.indexOf(g)] : 0)))
-  )
-  const group = member[member.length - 1].map(strongest)
-  const signalGroup = share.map((row) => named[strongest(row)])
-
-  const size = (g: number, look?: boolean) =>
-    range(SHOWN).filter((i) => group[i] === g && (look === undefined || tumors[i].squamous === look)).length
-
-  const clear =
-    new Set(named).size === RANK &&
-    range(RANK).every((g) => size(g) >= 7 && size(g) <= 13) &&
-    size(HYPOXIC, true) >= 3 &&
-    size(HYPOXIC, false) >= 3 &&
-    [METABOLIC, ALVEOLAR].every((g) => size(g, true) <= 2)
-
-  return { tumors, member, group, signalGroup, clear }
-}
 
 function simulateCurves(group: number[], random: Random) {
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -247,48 +160,18 @@ function simulateCurves(group: number[], random: Random) {
   return { osCurves: [[[0, 1]], [[0, 1]]] as Point[][], rfsCurves: [[[0, 1]], [[0, 1]]] as Point[][] }
 }
 
-const places = (order: number[]) => order.map((_, i) => order.indexOf(i))
-
 export function create(random: Random): Scene {
-  let mat = simulateMatrix(random)
-  for (let i = 0; i < 40 && !mat.clear; i++) mat = simulateMatrix(random)
-  const { tumors, member, group, signalGroup } = mat
+  const group = shuffle(range(TUMORS).map((i) => i % RANK), random)
   const { osCurves, rfsCurves } = simulateCurves(group, random)
-  const shown = range(SHOWN)
-  const last = member[member.length - 1]
+  const groupCohortCounts = range(RANK).map((g) => group.filter((own) => own === g).length)
 
-  const look = shown.map((i) => (tumors[i].squamous ? 1 : 0))
-  const typed = places([...shown].sort((a, b) => look[a] - look[b] || a - b))
-  const grouped = places(
-    [...shown].sort((a, b) => group[a] - group[b] || look[a] - look[b] || last[b][group[b]] - last[a][group[a]])
-  )
-  const own = LAYERS.map((_, layer) => signalGroup.filter((_, s) => SIGNALS[s].layer === layer))
-  const mixed = own.flatMap((groups) => shuffle(range(groups.length), random))
-  const sorted = own.flatMap((groups) =>
-    places(range(groups.length).sort((a, b) => groups[a] - groups[b] || a - b))
-  )
-
-  const groupSizes = range(RANK).map((g) => shown.filter((i) => group[i] === g).length)
-  const groupCohortCounts = range(RANK).map((g) => tumors.filter((_, i) => group[i] === g).length)
-
-  const level = (v: number) => clamp(Math.floor(v * LEVELS), 0, LEVELS - 1)
-  const signals = SIGNALS.map((_, s) => shown.map((i) => level(tumors[i].signals[s] / 1.1)))
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-  /** Column x positions, cell width, and active heatmap width at `time`. */
+  /** Width of the matrix and of one tumor in it at `time`; the C++ program uses the same. */
   function columns(time: number) {
     const width = mix(MAP.wide, MAP.narrow, phaseInOut(time, T_BIOLOGY - 0.7, T_BIOLOGY + 0.25))
-    const cell = (width - (RANK - 1) * MAP.gap) / SHOWN
-    const x = shown.map((i) => {
-      const late = (grouped[i] / SHOWN) * 0.85
-      const before = typed[i] * cell + (look[i] ? (RANK - 1) * MAP.gap : 0)
-      return (
-        MAP.left +
-        mix(before, grouped[i] * cell + group[i] * MAP.gap, phaseInOut(time, T_SORT + late, T_SORT + late + 1.15))
-      )
-    })
-    return { x, w: cell - Math.min(0.95, cell * 0.16), width, cell }
+    return { width, cell: (width - (RANK - 1) * MAP.gap) / TUMORS }
   }
 
   /** Which subtype(s) are currently spotlighted in the heatmap & left labels. */
@@ -326,53 +209,10 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** Left 3-layer heatmap + histology ribbon + 5 NMF membership rows. */
+  /** Marks around the matrix: the phosphorylation bar, the line above the NMF rows and the group spans. */
   function heatmap(time: number): string {
-    const { x, w, width, cell } = columns(time)
-    const seen = shown.filter((i) => time >= 0.15 + (1.75 * typed[i]) / SHOWN)
-    const swept = LAYERS.map((_, l) => (l === 0 ? SHOWN : (time - T_TAGS - 0.15 - (l - 1) * 1.15) * SHOWN))
-    const settle = phaseInOut(time, T_SORT + 1.35, T_SORT + 2.45)
-    const y = SIGNALS.map(({ layer }, s) => TOPS[layer] + SIGNAL.row * mix(mixed[s], sorted[s], settle))
-
-    const f = clamp((time - T_FACTORIZE - 0.45) / (T_SORT - 0.8 - T_FACTORIZE)) * (member.length - 1)
-    const k = Math.min(member.length - 2, Math.floor(f))
+    const { width, cell } = columns(time)
     const started = phaseOut(time, T_FACTORIZE, T_FACTORIZE + 0.5)
-
-    const part = (which: number[]) => {
-      const cells = range(LEVELS).map(() => '')
-      const shares = range(LEVELS).map(() => '')
-      for (const i of which) {
-        for (let s = 0; s < SIGNALS.length; s++) {
-          if (typed[i] < swept[SIGNALS[s].layer]) cells[signals[s][i]] += box(x[i], y[s], w, SIGNAL.row - 0.7)
-        }
-        if (started > 0) {
-          for (let g = 0; g < RANK; g++) {
-            shares[level(mix(member[k][i][g], member[k + 1][i][g], f - k))] += box(
-              x[i],
-              MEMBER.top + g * MEMBER.row,
-              w,
-              MEMBER.row - 1.4
-            )
-          }
-        }
-      }
-      const paint = (paths: string[], color: string) =>
-        paths
-          .map((d, l) => area(d, color, `opacity="${(0.08 + (0.91 * l) / (LEVELS - 1)).toFixed(2)}"`))
-          .join('')
-      return paint(cells, COLOR.pink) + fade(started, paint(shares, COLOR.ink))
-    }
-
-    const looks = LOOK_COLOR.map((color, l) =>
-      area(
-        seen
-          .filter((i) => look[i] === l)
-          .map((i) => box(x[i], LOOK.top, w, LOOK.h))
-          .join(''),
-        color
-      )
-    ).join('')
-
     const sep = fade(started, line(`M${MAP.left} 198.5H${n1(MAP.left + width)}`, COLOR.faint, 0.9))
 
     // Left vertical pink emphasis bar beside Phosphorylation layer once ~80% highlight activates
@@ -388,9 +228,9 @@ export function create(random: Random): Scene {
     if (spanOp > 0) {
       let colOffset = 0
       range(RANK).forEach((g) => {
-        const count = groupSizes[g]
+        const count = groupCohortCounts[g]
         const gx0 = MAP.left + colOffset * cell + g * MAP.gap
-        const gx1 = gx0 + count * cell - Math.min(0.95, cell * 0.16)
+        const gx1 = gx0 + count * cell
         const isHi = active ? active.has(g) : false
         groupSpans +=
           line(`M${n1(gx0)} 42.5H${n1(gx1)}`, isHi ? COLOR.pink : COLOR.dim, isHi ? 1.8 : 1) +
@@ -403,20 +243,7 @@ export function create(random: Random): Scene {
       })
     }
 
-    // Dim non-spotlighted columns smoothly during Acts 3-5 (never dim completely so all 5 remain clear)
-    const dimBase = active
-      ? time >= T_SUMMARY
-        ? 0.58
-        : 0.42
-      : 1
-    const dimLevel = mix(1, dimBase, phaseOut(time, T_BIOLOGY + 0.15, T_BIOLOGY + 0.65))
-    const body =
-      !active || dimLevel >= 0.99
-        ? part(seen)
-        : fade(dimLevel, part(seen.filter((i) => !active.has(group[i])))) +
-          part(seen.filter((i) => active.has(group[i])))
-
-    return looks + sep + phosphoAccent + fade(spanOp, groupSpans) + body
+    return sep + phosphoAccent + fade(spanOp, groupSpans)
   }
 
   /** Left-margin layer names, ~80% tag, and 5 subtype names. */
