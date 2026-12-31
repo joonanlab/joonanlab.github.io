@@ -1,6 +1,9 @@
 /**
  * De novo variant discovery with long reads, after A2Denovo (Lee et al., 2026, Genome Medicine).
  *
+ * A C++ program (public/sims/longread.wasm) draws the sequence pieces; this file draws everything else, so the
+ * times and places below are also the times and places of that program. Both use the simulation of seed 7.
+ *
  * 1. Short reads in tandem repeats: child short reads are matched against every position of a
  *    synthetic reference holding a tandem repeat; multi-mapping reads cannot be placed uniquely
  *    and drop out, leaving an unresolved coverage gap over the repeat.
@@ -21,7 +24,7 @@
  *    opening previously excluded regions for autism and rare disease research.
  */
 import {
-  COLOR, HALO, area, clamp, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  COLOR, HALO, area, clamp, label, line, mix, n1, phaseInOut, phaseOut, placeMotif, range, seeded, shuffle,
   type Bilingual, type Random, type Scene,
 } from './core'
 import { dot, fit, sigmoid, type Row } from './logistic'
@@ -51,7 +54,6 @@ const BASES = 60
 const MARGIN = 40
 const REPEAT = { from: 20, to: 40, unit: 4 }
 const DEPTH = 6
-const SHORT = 7
 const LONG = [26, 35]
 const READ_ERROR = 0.01
 const TILES = 5
@@ -62,10 +64,8 @@ const CELL = 5.8
 const CARD = { x: 14, y: 46, w: 452, hMain: 214, hFam: 200 }
 
 const REF_ACT1 = { y: 68, h: 8 }
-const SHORT_PILE = { y: 88, row: 11.5, h: 7.8 }
-const TRAY = { y: 186, row: 12.5, perRow: 7 }
+const SHORT_PILE = { y: 88, h: 67 }
 
-const LOOSE = { y0: 76, row: 15.5, h: 8.2, gap: 2 }
 const HAP_LADDER = { topY: 74, botY: 168, row: 14, h: 8.2 }
 const MERGED_Y = [104, 198]
 
@@ -101,7 +101,6 @@ interface Read { from: number; to: number; row: number; haplotype: number }
 interface Link { from: number; to: number; letters: number[]; haplotype: number; overlap: [number, number] | null }
 
 const X = (base: number) => LEFT + base * CELL
-const LEVELS = [0.16, 0.36, 0.62, 0.92]
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   if (w <= 0 || h <= 0) return ''
@@ -198,19 +197,6 @@ function simulate(random: Random, weights: Row) {
     return s && carries(person, haplotype, s) ? s.alt : reference[at + MARGIN]
   }
 
-  const shortReads = () =>
-    pile(random, () => SHORT).map((r) => {
-      const letters = range(SHORT).map((i) => base(CHILD, r.haplotype, r.from + i))
-      const misses = range(reference.length - SHORT).map((s) =>
-        letters.reduce((m, l, i) => m + (l === reference[s + i] ? 0 : 1), 0)
-      )
-      const best = Math.min(...misses)
-      const places = range(misses.length)
-        .filter((s) => misses[s] === best)
-        .map((s) => s - MARGIN)
-      return { ...r, letters, places }
-    })
-
   const length = () => LONG[0] + Math.floor(random() * (LONG[1] - LONG[0]))
   const long = PEOPLE.map((_, person) =>
     pile(random, length).map((r) => ({
@@ -254,10 +240,7 @@ function simulate(random: Random, weights: Row) {
     })
 
   return {
-    reference: reference.slice(MARGIN, MARGIN + BASES),
     sites,
-    shortReads,
-    long,
     support,
     probs,
     chains: chains.map((links) => links ?? []),
@@ -266,81 +249,22 @@ function simulate(random: Random, weights: Row) {
   }
 }
 
-export function create(random: Random): Scene {
+/** The seed of the simulation that the C++ program holds as a table. */
+const SEED = 7
+
+export function create(): Scene {
+  const random = seeded(SEED)
   const weights = train(random)
   let sim = simulate(random, weights)
   for (let i = 0; i < 300 && !sim.clear; i++) sim = simulate(random, weights)
-  const { reference, sites, long, support, probs, chains, kept } = sim
-  const short = sim.shortReads()
+  const { sites, support, probs, chains, kept } = sim
 
-  const order = shuffle(range(short.length), random)
-  const lost = order.filter((i) => short[i].places.length > 1)
-  const scatter = short.map(() => ({ x: random() * (BASES - SHORT), hop: random() }))
-
-  // Before assembly, long reads lie in random loose rows.
-  const free: number[] = []
-  const links = shuffle(chains.flat(), random).map((link) => {
-    const len = link.to - link.from
-    let row = free.findIndex((used) => used + len <= BASES)
-    if (row < 0) row = free.push(0) - 1
-    const x = free[row]
-    free[row] += len + LOOSE.gap
-    return { ...link, x, row, chain: chains[link.haplotype].indexOf(link) }
-  })
-  const slack = free.map((used) => random() * Math.max(0, BASES - used + LOOSE.gap))
-  const looseY = (row: number) => LOOSE.y0 + row * LOOSE.row
+  const links = chains.flatMap((chain) => chain.map((link, i) => ({ ...link, chain: i })))
   const joinedY = (haplotype: number, chain: number) =>
     (haplotype === 0 ? HAP_LADDER.topY : HAP_LADDER.botY) + chain * HAP_LADDER.row
 
   const step = (MERGE - 0.85 - ASSEMBLE) / TILES
-  const assembled = [0, 1].map((h) =>
-    reference.map((l, b) => {
-      const s = sites.find((v) => v.at === b && v.haplotype === h)
-      return s ? s.alt : l
-    })
-  )
   const decided = (k: number) => CHECK + EACH * k + 0.52
-
-  /** Renders a sequence strip with rounded base tiles and an optional subtle capsule backing. */
-  function stripRects(
-    letters: number[],
-    from: number,
-    y: number,
-    h: number,
-    {
-      shown = letters.length,
-      color = COLOR.ink,
-      capsule = false,
-      capsuleStroke = '',
-      endTrim = 0.84,
-      opacity = 1,
-    }: {
-      shown?: number
-      color?: string
-      capsule?: boolean
-      capsuleStroke?: string
-      endTrim?: number
-      opacity?: number
-    } = {}
-  ): string {
-    if (shown <= 0 || opacity <= 0) return ''
-    const firstVis = Math.max(0, Math.ceil(-0.5 - from))
-    const lastVis = Math.min(shown - 1, Math.floor(BASES - 0.5 - from))
-    if (lastVis < firstVis) return ''
-    let out = ''
-    if (capsule) {
-      const x0 = X(from + firstVis) - 1
-      const w = (lastVis - firstVis + 1) * CELL + 0.6
-      const strokeAttr = capsuleStroke ? ` stroke="${capsuleStroke}" stroke-width="0.9" stroke-opacity="0.72"` : ''
-      out += rbox(x0, y - 0.6, w, h + 1.2, 2.2, COLOR.faint, `fill-opacity="0.24"${strokeAttr}`)
-    }
-    for (let i = firstVis; i <= lastVis; i++) {
-      const at = from + i
-      const w = CELL * (i === letters.length - 1 ? endTrim : 0.84)
-      out += rbox(X(at), y, w, h, 1.1, color, `fill-opacity="${(LEVELS[letters[i]] * opacity).toFixed(2)}"`)
-    }
-    return out
-  }
 
   /** Compact rounded header pill at top-right. */
   function topPill(text: Bilingual, accent: string, w = 114): string {
@@ -465,10 +389,9 @@ export function create(random: Random): Scene {
         label(repMid, bandTop - 5.5, { en: 'Repeated sequence', ko: '반복 구간' }, {
           anchor: 'middle',
           color: COLOR.soft,
-          extra: 'style="font-size:9.2px;font-weight:500"',
+          extra: `style="font-size:9.2px;font-weight:500" ${HALO}`,
         }) +
-        label(24, refLabelY, { en: 'Reference', ko: '표준 유전체' }, { color: COLOR.soft, role: 'meta', extra: refLabelExtra }) +
-        stripRects(reference, 0, refY, refH, { color: COLOR.ink })
+        label(24, refLabelY, { en: 'Reference', ko: '표준 유전체' }, { color: COLOR.soft, role: 'meta', extra: refLabelExtra })
     )
 
     // Subtle repeat span guide during reference-free assembly (Act 2)
@@ -487,45 +410,9 @@ export function create(random: Random): Scene {
   }
 
   /** Act 1: Short reads attempting to map; multi-mapping reads bounce to ambiguous tray, leaving a gap. */
-  function act1ShortReads(time: number): string {
+  function act1ShortReads(time: number, droppedCount: number): string {
     const shown = 1 - phaseInOut(time, LONG_READS - 0.35, LONG_READS + 0.2)
     if (shown <= 0) return ''
-
-    let readsMarkup = ''
-    let droppedCount = 0
-
-    order.forEach((i, k) => {
-      const read = short[i]
-      const start = 0.25 + 0.062 * k
-      if (time < start) return
-      const rise = phaseOut(time, start, start + 0.65)
-      const home = SHORT_PILE.y + read.row * SHORT_PILE.row
-      let from = mix(scatter[i].x, read.from, rise)
-      let y = mix(248, home, rise)
-      const slot = lost.indexOf(i)
-      let stroke = ''
-      let op = 1
-      if (slot >= 0) {
-        const others = read.places.filter((p) => p !== read.from)
-        const hop = phaseInOut(time, start + 0.72, start + 1.08)
-        if (others.length > 0) {
-          from = mix(from, others[Math.floor(scatter[i].hop * others.length)], hop)
-        }
-        const drop = phaseInOut(time, start + 1.22, start + 1.78)
-        if (drop > 0.65) droppedCount++
-        from = mix(from, (slot % TRAY.perRow) * (SHORT + 1.2) + 0.5, drop)
-        y = mix(y, TRAY.y + Math.floor(slot / TRAY.perRow) * TRAY.row, drop)
-        if (hop > 0.15) stroke = COLOR.pink
-        op = mix(1, 0.78, drop)
-      }
-      readsMarkup += stripRects(read.letters, from, y, SHORT_PILE.h, {
-        shown: SHORT,
-        capsule: true,
-        capsuleStroke: stroke,
-        endTrim: 0.68,
-        opacity: op,
-      })
-    })
 
     const trayIn = phaseOut(time, 2.2, 2.8)
     const gapIn = phaseOut(time, 4.4, 5.1)
@@ -538,7 +425,7 @@ export function create(random: Random): Scene {
         repX + 3,
         SHORT_PILE.y - 2,
         repW - 6,
-        DEPTH * SHORT_PILE.row + 2,
+        SHORT_PILE.h + 4,
         4,
         COLOR.bg,
         `fill-opacity="0.45" stroke="${COLOR.pink}" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.72"`
@@ -575,7 +462,6 @@ export function create(random: Random): Scene {
       label(24, 116, { en: "Child's", ko: '자녀의' }, { color: COLOR.ink, extra: 'style="font-size:11.5px;font-weight:600"' }) +
         label(24, 130, { en: 'short reads', ko: '숏리드' }, { color: COLOR.soft, role: 'meta' }) +
         trayBox +
-        readsMarkup +
         gapCallout +
         footer
     )
@@ -585,27 +471,13 @@ export function create(random: Random): Scene {
   function act2LongReads(time: number): string {
     if (time < LONG_READS - 0.1 || time >= MERGE + 0.75) return ''
 
-    let readsMarkup = ''
     let overlaps = ''
     const hapLabelsIn = phaseOut(time, ASSEMBLE + 0.1, ASSEMBLE + 0.65)
     const mergeP = phaseInOut(time, MERGE, MERGE + 0.75)
 
-    links.forEach((link, k) => {
-      const start = LONG_READS + 0.15 + 0.08 * k
-      const shownLen = Math.round(link.letters.length * clamp((time - start) / 0.75))
+    links.forEach((link) => {
       const at = ASSEMBLE + step * link.chain
-      const join = phaseInOut(time, at, at + 0.62)
       const yLine = joinedY(link.haplotype, link.chain)
-      const y = mix(mix(looseY(link.row), yLine, join), MERGED_Y[link.haplotype], mergeP)
-      const h = mix(LOOSE.h, ASM_ACT3.h + 1.4, mergeP)
-      const from = mix(link.x + slack[link.row], link.from, join)
-
-      readsMarkup += stripRects(link.letters, from, y, h, {
-        shown: shownLen,
-        capsule: true,
-        endTrim: 0.72,
-      })
-
       const seen =
         phaseOut(time, at + 0.36, at + 0.56) *
         (1 - phaseOut(time, at + step + 0.35, at + step + 0.65)) *
@@ -662,7 +534,7 @@ export function create(random: Random): Scene {
       }, { color: COLOR.dim, role: 'meta' })
     )
 
-    return earlyLeft + hapLeft + readsMarkup + overlaps + preNote + overlapLegend + mergedNote
+    return earlyLeft + hapLeft + overlaps + preNote + overlapLegend + mergedNote
   }
 
   /** Acts 3-4 top: Assembled contigs rise under Reference, revealing 8 candidates & method trade-off. */
@@ -671,14 +543,6 @@ export function create(random: Random): Scene {
     if (time < MERGE + 0.75 || outOp <= 0) return ''
 
     const rise = phaseInOut(time, COMPARE, COMPARE + 0.75)
-    const quiet = 1 - 0.58 * phase(time, COMPARE + 0.75, COMPARE + 1.25)
-
-    let contigs = ''
-    assembled.forEach((letters, h) => {
-      const y = mix(MERGED_Y[h], ASM_ACT3.y[h], rise)
-      const curH = mix(ASM_ACT3.h + 1.4, ASM_ACT3.h, rise)
-      contigs += stripRects(letters, 0, y, curH, { color: COLOR.ink, opacity: quiet })
-    })
 
     const hapFontSize = mix(11.5, 9.2, rise).toFixed(1)
     const hapTrackLabels =
@@ -770,7 +634,7 @@ export function create(random: Random): Scene {
       }, { color: COLOR.dim, role: 'meta' })
     )
 
-    return fade(outOp, hapTrackLabels + contigs + candMarkup + tradeMarkup + act3Footer)
+    return fade(outOp, hapTrackLabels + candMarkup + tradeMarkup + act3Footer)
   }
 
   /** Act 4: Trio aligned long reads + live A2Denovo logistic classifier readout. */
@@ -779,48 +643,10 @@ export function create(random: Random): Scene {
     if (time < FAMILY - 0.15 || outOp <= 0) return ''
 
     const inOp = phaseOut(time, FAMILY, FAMILY + 0.5)
-    let guides = ''
-    let readCapsules = ''
-    let altTiles = ''
-
     // Active candidate index during scan
     let activeIdx = -1
     sites.forEach((_, k) => {
       if (time >= CHECK + EACH * k && time < CHECK + EACH * (k + 1)) activeIdx = k
-    })
-
-    // Vertical highlight columns for active / confirmed sites
-    sites.forEach((s, k) => {
-      const scanIn = phase(time, CHECK + EACH * k, CHECK + EACH * k + 0.18)
-      const isKept = kept[k]
-      const scanOut = isKept ? 1 : 1 - phase(time, decided(k) + 0.08, decided(k) + 0.36)
-      const vis = scanIn * scanOut
-      if (vis <= 0) return
-      const isDone = time >= decided(k)
-      const colFill = isDone && isKept ? COLOR.pink : COLOR.ink
-      const colOp = isDone && isKept ? 0.15 * vis : 0.12 * vis
-      guides += rbox(X(s.at) - 1.2, MARKER_Y + 6.5, CELL + 1.5, 119, 2, colFill, `fill-opacity="${colOp.toFixed(2)}"`)
-    })
-
-    // Trio aligned long reads (Father, Mother, Child)
-    long.forEach((reads, person) => {
-      reads.forEach((read, k) => {
-        const start = FAMILY + 0.22 * person + 0.025 * k
-        const from = Math.max(0, read.from)
-        const to = mix(from, Math.min(BASES, read.to), phaseOut(time, start, start + 0.62))
-        if (to <= from + 0.2) return
-        const y = FAM_PILE.y[person] + read.row * FAM_PILE.row
-        const w = (to - from) * CELL - 1.8
-        readCapsules += rbox(X(from), y, w, FAM_PILE.h, 1.8, COLOR.faint, 'fill-opacity="0.72"')
-
-        sites.forEach((s, n) => {
-          if (!read.alt[n] || s.at >= to) return
-          const done = time >= decided(n)
-          const fill = !done ? COLOR.ink : kept[n] ? COLOR.pink : COLOR.ink
-          const op = !done ? 0.95 : kept[n] ? 1 : 0.38
-          altTiles += rbox(X(s.at), y, CELL * 0.84, FAM_PILE.h, 1, fill, `fill-opacity="${op.toFixed(2)}"`)
-        })
-      })
     })
 
     // Person icons & labels
@@ -939,7 +765,7 @@ export function create(random: Random): Scene {
       rbox(14, 252, 452, 38, 6, COLOR.faint, `fill-opacity="0.16" stroke="${COLOR.faint}" stroke-width="0.9"`) + clfBody
     )
 
-    return fade(outOp * inOp, dividers + guides + readCapsules + altTiles + peopleLabels + legend + clfCard)
+    return fade(outOp * inOp, dividers + peopleLabels + legend + clfCard)
   }
 
   /** Act 5 (and Infinity still): Quantitative cohort results across 4 Korean families & clinical caveat. */
@@ -1076,11 +902,11 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw: (time, includeDefs = true) =>
+    draw: (time, includeDefs = true, at = []) =>
       (includeDefs ? `<defs>${DEFS}</defs>` : '') +
       headerEarly(time) +
       genomicFrame(time) +
-      act1ShortReads(time) +
+      act1ShortReads(time, Math.round(at[0] ?? 0)) +
       act2LongReads(time) +
       act3AssemblyAndTradeoff(time) +
       act4FamilyAndClassifier(time) +
