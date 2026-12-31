@@ -1,6 +1,10 @@
 /**
  * A two-layer fingerprint of clinical reports, after Ryu et al. (2026), ICML FM4LS Workshop.
  *
+ * The density of the four modes on the map is computed pixel by pixel in a C++ program
+ * (public/sims/reportprofile.wasm). It holds the Gaussians that create() fits from seeded(7). The 248
+ * reports are not multiplied; this file draws them, the outlines, cards and labels.
+ *
  * 1. Clinical text extraction & 18-domain profiling: starting from 309 de-identified Korean
  *    clinical reports (248 autistic), a Korean language model weighs informative sentences,
  *    a local LLM classifies each kept sentence into 18 domains across five repeated votes
@@ -21,7 +25,7 @@
  *    in emotion and behavior-problem domains. Research summary only, not for diagnosis.
  */
 import {
-  COLOR, HALO, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range,
+  COLOR, HALO, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, range, seeded,
   type Bilingual, type Random, type Scene,
 } from './core'
 
@@ -311,7 +315,8 @@ function simulate(random: Random) {
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-export function create(random: Random): Scene {
+export function create(): Scene {
+  const random = seeded(7)
   let sim = simulate(random)
   for (let i = 0; i < 600 && !sim.clear; i++) sim = simulate(random)
   const { reports, points, modes, chance, strays, pair, scores, isPsych, psychPct } = sim
@@ -332,7 +337,7 @@ export function create(random: Random): Scene {
   const centres = modes.map((m) => place([turn[0] * m.centre[0], turn[1] * m.centre[1]]))
   const enters = spots.map(() => REPORTS + 0.7 + 1.5 * random())
 
-  // Precompute mode contour geometry (both filled shells and dashed outer rings)
+  // Precompute mode contour geometry (dashed outer rings)
   const modeContours = modes.map((m, k) => {
     const [a, b, d] = [m.cov[0][0], turn[0] * turn[1] * m.cov[0][1], m.cov[1][1]]
     const middle = (a + d) / 2
@@ -340,11 +345,8 @@ export function create(random: Random): Scene {
     const angleRad = Math.atan2(2 * b, a - d) / 2
     const rxBase = scale * Math.sqrt(Math.max(1e-4, middle + gap))
     const ryBase = scale * Math.sqrt(Math.max(1e-4, middle - gap))
-    const shells = [0.52, 0.96, 1.38].map((r) =>
-      ellipsePath(centres[k][0], centres[k][1], r * rxBase, r * ryBase, angleRad)
-    )
     const outer = ellipsePath(centres[k][0], centres[k][1], 1.42 * rxBase, 1.42 * ryBase, angleRad)
-    return { shells, outer, rxBase, ryBase }
+    return { outer }
   })
 
   // Place mode labels cleanly away from A, B, other labels, and card edges
@@ -618,16 +620,10 @@ export function create(random: Random): Scene {
     const contoursMarkup = modeContours
       .map((mc, k) => {
         const isM4Highlight = k === 3 && confoundIn > 0.05 && residualIn < 0.8
-        const shellMarkup = mc.shells
-          .map(
-            (d) =>
-              `<path d="${d}" fill="${isM4Highlight ? COLOR.pink : COLOR.ink}" fill-opacity="${isM4Highlight ? (0.09 * confoundIn + 0.07 * (1 - confoundIn)).toFixed(3) : '0.075'}"/>`
-          )
-          .join('')
         const ringStroke = isM4Highlight ? COLOR.pink : COLOR.soft
         const ringOp = isM4Highlight ? mix(0.28, 0.78, confoundIn * (1 - residualIn)) : 0.25
         const ringDash = residualIn > 0.1 ? 'stroke-dasharray="2 4"' : 'stroke-dasharray="3 3"'
-        return shellMarkup + `<path d="${mc.outer}" fill="none" stroke="${ringStroke}" stroke-opacity="${ringOp.toFixed(2)}" stroke-width="${isM4Highlight ? '1.3' : '0.8'}" ${ringDash}/>`
+        return `<path d="${mc.outer}" fill="none" stroke="${ringStroke}" stroke-opacity="${ringOp.toFixed(2)}" stroke-width="${isM4Highlight ? '1.3' : '0.8'}" ${ringDash}/>`
       })
       .join('')
 

@@ -2,6 +2,9 @@
  * YTHDF1/2/3, IRF1 mRNA decay, and IFN-gamma tumor immunity, after Jang et al. (2024),
  * Advanced Science (doi:10.1002/advs.202410806).
  *
+ * The cells in the two tumor sections of Act 4 (about 300 each) and the 400 patients of Act 5 (one dot each)
+ * are drawn by a C++ program (public/sims/ythdf.wasm). This file draws everything else.
+ *
  * 1. IFN-gamma signaling & IRF1 induction: an immune cell releases IFN-gamma to a gastric
  *    cancer cell, activating the IRF1 gene in the nucleus. IRF1 mRNA exits into the cytoplasm,
  *    where ribosomes translate IRF1 protein that switches on IFN-gamma response genes (TAP1,
@@ -284,22 +287,13 @@ export function create(random: Random): Scene {
   const baseProtein = Math.max(0.05, protein(groups[0].mrnas, HOURS))
   const finalProteinRatio = (g: number) => protein(groups[g].mrnas, HOURS) / baseProtein
 
-  // Cells inside the tumor microenvironment lens
-  const field = range(11)
-    .flatMap((row) => range(11).map((k): Point => [(k - 5 + (row % 2) / 2) * 7.2, (row - 5) * 6.2]))
-    .filter(([x, y]) => Math.hypot(x, y) < LENS.r - 4)
-    .map(([x, y]): Point => [x + 1.1 * (random() - 0.5), y + 1.1 * (random() - 0.5)])
-
   const tumors = TUMORS.map((group) => {
     const mice = range(MICE).map(() => ({
       growth: group.growth + 0.008 * clamp(normal(random), -2, 2),
-      immune: mean(field.map(() => (random() < group.share ? 1 : 0))),
     }))
-    const order = field.map((_, i) => ({ i, key: random() })).sort((a, b) => a.key - b.key).map(({ i }) => i)
     return {
       ...group,
       volume: (day: number) => mean(mice.map(({ growth }) => Math.exp(growth * day))),
-      immune: order.slice(0, Math.round(field.length * mean(mice.map((m) => m.immune)))),
     }
   })
   const largest = Math.max(...tumors.map((t) => t.volume(DAYS)))
@@ -800,15 +794,10 @@ export function create(random: Random): Scene {
       circle(404, 60.5, 3.0, COLOR.pink) +
       label(411, 64, { en: 'T & NK', ko: 'T, NK세포' }, { color: COLOR.pink, extra: 'style="font-size:9.5px;font-weight:600"' })
 
-    tumors.forEach((tumor, g) => {
-      const cx = LENS.cx[g]
-      const immune = new Set(tumor.immune.slice(0, Math.round(tumor.immune.length * infiltrate)))
-      const place = ([fx, fy]: Point): Point => [cx + fx, LENS.cy + fy]
+    LENS.cx.forEach((cx, g) => {
       rightTop += fade(
         lensIn,
-        circle(cx, LENS.cy, LENS.r, COLOR.bg, g ? COLOR.pink : COLOR.soft) +
-          dots(field.filter((_, i) => !immune.has(i)).map(place), 2.4, COLOR.dim) +
-          dots(field.filter((_, i) => immune.has(i)).map(place), 3.1, COLOR.pink) +
+        circle(cx, LENS.cy, LENS.r, 'none', g ? COLOR.pink : COLOR.soft) +
           label(cx, 154, g ? { en: 'Ythdf1↓ ~21%', ko: 'Ythdf1↓ ~21%' } : { en: 'Control ~7%', ko: '대조군 ~7%' }, {
             anchor: 'middle',
             color: g ? COLOR.pink : COLOR.soft,
@@ -866,31 +855,16 @@ export function create(random: Random): Scene {
     const r2In = phaseOut(time, SYNTH_R2, SYNTH_R2 + 0.9)
 
     // Card 1 (top-left): 400 gastric cancer patients, 64% moderate/high YTHDF1 in tumor core
-    const totalDots = 100
-    const highDots = 64
-    const litCount = Math.round(totalDots * waffleProg)
-    let waffle = ''
-    range(totalDots).forEach((i) => {
-      if (i >= litCount) return
-      const col = i % 20
-      const row = Math.floor(i / 20)
-      const cx = 27 + col * 6.8
-      const cy = 79 + row * 9.2
-      const isHigh = i < highDots
-      waffle += circle(cx, cy, 2.35, isHigh ? COLOR.pink : COLOR.faint, isHigh ? '' : COLOR.dim)
-    })
-
     const card1 =
       rbox(14, 46, 220, 106, 7, COLOR.faint, `fill-opacity="0.15" stroke="${COLOR.faint}" stroke-width="0.9"`) +
       label(24, 63, { en: 'Gastric tumor core (n = 400)', ko: '위암 종양 중심부 (400명)' }, { color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' }) +
-      waffle +
       fade(
         phaseOut(waffleProg, 0.45, 0.95),
         label(224, 98, '64%', { anchor: 'end', color: COLOR.pink, extra: `style="${MONO};font-size:21px;font-weight:700"` }) +
           label(224, 113, { en: 'mod / high', ko: '중간 이상' }, { anchor: 'end', color: COLOR.soft, extra: 'style="font-size:9.5px;font-weight:500"' }) +
           label(224, 125, 'YTHDF1', { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:9.2px"' })
       ) +
-      label(24, 142, { en: 'Each dot = 4 patients (tissue samples)', ko: '점 1개 = 환자 4명 (종양 조직 분석)' }, { color: COLOR.dim, extra: 'style="font-size:9.2px"' })
+      label(24, 142, { en: 'Each dot = 1 patient (tissue samples)', ko: '점 1개 = 환자 1명 (종양 조직 분석)' }, { color: COLOR.dim, extra: 'style="font-size:9.2px"' })
 
     // Card 2 (bottom-left): Public patient survival records
     const sx0 = 42

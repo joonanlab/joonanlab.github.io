@@ -2,6 +2,9 @@
  * Rare variants in regulatory DNA, after Williams, An et al. (2019), Molecular Psychiatry
  * (doi:10.1038/s41380-018-0049-x).
  *
+ * The genes of Act 2 (all 4,000 per list instead of 40 dots of 100 genes) are drawn by a C++ program
+ * (public/sims/regvariants.wasm). This file draws everything else.
+ *
  * 1. Regulatory DNA architecture (Fig. 1): three regulatory classes outside protein-coding
  *    exons — a promoter bound by a regulator protein, a microRNA binding site on an mRNA 3' UTR,
  *    and a microRNA gene processed from a hairpin precursor — each hit by a rare single-letter
@@ -10,7 +13,7 @@
  *    80 parents in Australian families found ~299 rare predicted-effect regulatory variants per
  *    autistic child on average, comparable to 288 in protein-coding DNA. Regulatory variants
  *    were enriched in autism-linked genes above chance, but not in Crohn's disease or coronary
- *    artery disease genes (40 dots represent 4,000 simulated genes; 1.25x is an illustrative ratio).
+ *    artery disease genes (4,000 simulated genes per list; 1.25x is an illustrative ratio).
  * 3. Brain microRNA miR-873-5p seed variant (Fig. 3a): four microRNAs carried sequence variants.
  *    In brain-expressed miR-873-5p, a single base change at seed position 3 (A to U in RNA,
  *    positions 2-8) disrupts Watson-Crick pairing with an original mRNA target and matches a
@@ -26,7 +29,7 @@
  *    neuroblastoma cell model and partial coverage of regulatory regions.
  */
 import {
-  COLOR, HALO, dots, label, line, mean, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
+  COLOR, HALO, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
   type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_BRAIN_ADULT, MOTIF_CULTURE_DISH } from './motifs/brain'
@@ -74,12 +77,9 @@ const CARDS = {
   hit: [3, 3, 2],
 }
 
-/** Act 2 cohort burden & 3-disease enrichment simulation (40 dots = 4,000 genes). */
-const GENES = 4000
-const DRAWN = 40
-const LISTS = [1.25, 1, 1]
+/** Act 2 cohort burden & 3-disease enrichment simulation (4,000 genes per list, drawn in C++). */
 const CHANCE = 0.4
-const ENRICH = { left: 32, pitch: 10.2, y: [154, 198, 242] }
+const ENRICH = { left: 27, width: 408, y: [154, 198, 242] }
 
 /** Act 3 miR-873-5p seed pairing geometry. */
 const PAIRING = { left: 30, pitch: 21, y: [100, 208] }
@@ -142,13 +142,6 @@ export function create(random: Random): Scene {
     const text = range(CARDS.letters[p]).map(() => letter(alphabet))
     return { text, changed: other(alphabet, text[CARDS.hit[p]]) }
   })
-
-  const lists = LISTS.map((ratio) => {
-    const share = mean(range(GENES).map(() => (random() < CHANCE * ratio ? 1 : 0)))
-    const hit = Math.round(DRAWN * share)
-    return { hit, place: shuffle(range(DRAWN), random), at: range(DRAWN).map(() => random()) }
-  })
-  const chance = DRAWN * mean(range(GENES).map(() => (random() < CHANCE ? 1 : 0)))
 
   const site = (micro: string) =>
     [...micro].map((l, k) => (k >= SEED[0] && k < SEED[1] ? RNA_PAIR[l] : letter(RNA))).join('')
@@ -338,7 +331,6 @@ export function create(random: Random): Scene {
     const barGrow = phaseOut(time, ACT2 + 0.55, ACT2 + 1.8)
     const regGrow = phaseOut(time, ACT2 + 1.0, ACT2 + 2.25)
     const panelIn = phaseOut(time, ACT2 + 0.35, ACT2 + 1.0)
-    const sorted = phaseInOut(time, SORT, SORT + 1.05)
     const lineIn = phaseOut(time, SORT + 1.05, SORT + 1.6)
 
     const trackX = 160
@@ -374,25 +366,17 @@ export function create(random: Random): Scene {
       { en: 'At chance', ko: '기대치 수준' },
       { en: 'At chance', ko: '기대치 수준' },
     ]
-    const xOf = (i: number) => ENRICH.left + ENRICH.pitch * i
-    const plain: Spot[] = []
-    const marked: Spot[] = []
     let panel =
       rbox(14, 104, 452, 168, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.95"`) +
-      dots([[28, 118]], 3.4, COLOR.dim) +
-      label(37, 121.5, { en: 'Each dot: 100 genes (4,000 total)', ko: '점 하나: 유전자 100개 (총 4,000개)' }, { color: COLOR.soft, role: 'meta' }) +
-      dots([[268, 118]], 3.4, COLOR.pink) +
+      dots([[28, 118]], 2.6, COLOR.dim) +
+      label(37, 121.5, { en: 'Each dot: 1 gene (4,000 per list)', ko: '점 하나: 유전자 1개 (목록마다 4,000개)' }, { color: COLOR.soft, role: 'meta' }) +
+      dots([[268, 118]], 2.6, COLOR.pink) +
       label(277, 121.5, { en: 'Carries rare regulatory variant', ko: '조절 부위 희귀 변이 보유' }, { color: COLOR.pink, role: 'meta' })
 
-    lists.forEach(({ hit, place, at }, r) => {
-      const y = ENRICH.y[r]
+    ENRICH.y.forEach((y, r) => {
       panel += label(26, y - 13, names[r], {
         color: r === 0 ? COLOR.ink : COLOR.soft,
         extra: r === 0 ? 'style="font-size:11.5px;font-weight:600"' : 'style="font-size:11px"',
-      })
-      range(DRAWN).forEach((i) => {
-        const lit = i < hit && time > ENRICH_AT + 0.45 + 1.35 * at[i]
-        ;(lit ? marked : plain).push([mix(xOf(place[i]), xOf(i), sorted), y])
       })
       panel += fade(
         lineIn,
@@ -413,9 +397,8 @@ export function create(random: Random): Scene {
       )
     })
 
-    panel += dots(plain, 3.5, COLOR.dim) + dots(marked, 3.5, COLOR.pink)
-    const level = ENRICH.left + ENRICH.pitch * (chance - 0.5)
-    const rowSegs = ENRICH.y.map((ry) => `M${n1(level)} ${ry - 8}v16`).join('') + `M${n1(level)} 251v3`
+    const level = ENRICH.left + ENRICH.width * CHANCE
+    const rowSegs = ENRICH.y.map((ry) => `M${n1(level)} ${ry - 9}v18`).join('') + `M${n1(level)} 251v3`
     panel += fade(
       lineIn,
       line(rowSegs, COLOR.ink, 1.5, 'stroke-dasharray="3 2"') +

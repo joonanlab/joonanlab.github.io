@@ -1,6 +1,10 @@
 /**
  * The de novo risk score and distal promoter variation in autism, after An et al. (2018), Science.
  *
+ * The variant columns of Act 2 (one dot per variant instead of 15) and the promoter variants of Act 5
+ * (all 3,458 and 3,329) are drawn by a C++ program (public/sims/promoterrisk.wasm). It holds the
+ * same column counts that create() makes from seeded(7). This file draws everything else.
+ *
  * 1. Genome context & quartet de novo variants: only ~1.5% of DNA encodes proteins; the remaining
  *    ~98.5% includes promoters (defined as 2,000 bp upstream of a gene's transcription start site).
  *    Whole-genome sequencing of 1,902 quartet families (two parents, an autistic child and an
@@ -27,7 +31,7 @@
  */
 import {
   COLOR, arrow, clamp, dots, easeOutBack, label, line, mean, mix, n1, phase, phaseInOut, phaseOut,
-  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  placeMotif, range, seeded, shuffle, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_CHICKEN, MOTIF_MOUSE_SIDE, MOTIF_PERSON_BUST, MOTIF_PRIMATE } from './motifs/common'
 import { MOTIF_TF_DIMER } from './motifs/cells'
@@ -61,8 +65,6 @@ const NEW = 2600
 /** New variants of one group per sibling, and the penalty of the regression. */
 const RATE = 0.05
 const PENALTY = 0.007
-/** Variants of the first families per dot. */
-const PER_DOT = 15
 const TOP_POINTS = 4
 
 /** Distances from the gene start, and variants of autistic children and siblings (Fig. 4). */
@@ -84,7 +86,7 @@ const FAR = 750
 
 const LETTERS = 'ACGT'
 const QUARTET = { left: 138, step: 15.6, y: [137, 166, 195, 224], n: 20, at: 8 }
-const COLUMNS = { left: 29, step: 17.6, gap: 14, base: 129, dot: 4.1, points: 222 }
+const COLUMNS = { left: 29, step: 17.6, gap: 14, base: 129, points: 222 }
 const TEST = { zero: 248, right: 446, y: [104, 146, 188, 228] }
 const ANIMAL = { left: 114, step: 16.6, y: [138, 166, 194, 222], n: 20, same: [6, 14], at: 9 }
 const PLOT = { left: 44, right: 252, geneRight: 294, base: 150, unit: 90, top: 68, floor: 170 }
@@ -141,7 +143,8 @@ function lasso(rows: number[][], penalty: number): number[] {
   return out
 }
 
-export function create(random: Random): Scene {
+export function create(): Scene {
+  const random = seeded(7)
   // The groups, with the excess at random places inside each part.
   const groups = PARTS.flatMap(({ groups: n, excess }, part) =>
     shuffle(range(n).map((i) => excess[i] ?? 1), random).map((ratio) => ({ part, ratio }))
@@ -155,8 +158,6 @@ export function create(random: Random): Scene {
   const weights = lasso(first.map(([a, b]) => a.map((v, i) => v - b[i])), PENALTY)
   const most = Math.max(...weights)
   const points = weights.map((w) => Math.max(0, Math.ceil((TOP_POINTS * w) / most)))
-  const stacks = groups.map((_, i) => [0, 1].map((k) => Math.round(first.reduce((s, f) => s + f[k][i], 0) / PER_DOT)))
-
   // One autistic child with variants in groups with and without points.
   const pick = (part: number, scored: boolean, n: number) =>
     shuffle(range(groups.length).filter((i) => groups[i].part === part && points[i] > 0 === scored), random).slice(0, n)
@@ -247,16 +248,6 @@ export function create(random: Random): Scene {
       return { x: cx, y: Y(near[0] / near[1]), clear: Math.log(near[0] / near[1]) > spread }
     })
   })
-  const one = (values: number[]) =>
-    [...values]
-      .sort((a, b) => a - b)
-      .filter((_, i) => i % STUDIES === STUDIES >> 1)
-      .map((v): [number, number] => [X(v), 10 * random()])
-  const shown = sites.map((s, k) => ({
-    rest: one(s.rest).map(([a, b]): [number, number] => [a, BANDS[k] - 5 + b]),
-    bound: one(s.bound).map(([a, b]): [number, number] => [a, BANDS[k] - 5 + b]),
-  }))
-
   const person = (px: number, y: number, color: string, scale = 0.078) =>
     placeMotif('m-person-bust', px, y, scale, { color })
 
@@ -450,19 +441,14 @@ export function create(random: Random): Scene {
     const seen = during(time, LEARN, TESTING)
     if (seen <= 0) return ''
 
-    const filled = clamp((time - LEARN - 0.35) / 1.9)
     const noSingle = phaseOut(time, LEARN + 2.0, LEARN + 2.6) * (1 - phase(time, POINTS - 0.2, POINTS + 0.3))
     const chosen = phaseInOut(time, POINTS, POINTS + 0.85)
     const single = phaseInOut(time, CHILD, CHILD + 0.55)
-    const { base: mid, dot } = COLUMNS
-    const [win, rest]: Array<Array<[number, number]>> = [[], []]
-    const [down, downRest]: Array<Array<[number, number]>> = [[], []]
+    const { base: mid } = COLUMNS
 
     let blocks = ''
     groups.forEach((_, i) => {
       const kept = points[i] > 0
-      range(Math.round(filled * stacks[i][0])).forEach((j) => (kept ? win : rest).push([x[i], mid - 5 - j * dot]))
-      range(Math.round(filled * stacks[i][1])).forEach((j) => (kept ? down : downRest).push([x[i], mid + 5 + j * dot]))
       if (kept) {
         blocks += range(points[i])
           .map((j) => rbox(x[i] - 5.5, COLUMNS.points - 7 - j * 7.5, 11, 5.8, 1.5, COLOR.ink))
@@ -472,7 +458,6 @@ export function create(random: Random): Scene {
 
     const div1 = (x[5] + x[6]) / 2
     const div2 = (x[11] + x[12]) / 2
-    const strength = 1 - 0.68 * chosen
 
     let out =
       // Header switches cleanly from Training (519 families) to Single child score
@@ -490,13 +475,10 @@ export function create(random: Random): Scene {
       rbox(14, 38, 452, 212, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
       line(`M${n1(div1)} 48V240M${n1(div2)} 48V240`, COLOR.faint, 0.9, 'stroke-dasharray="2 3"')
 
-    // 519-family variant dot stacks
+    // Labels of the variant columns
     out += fade(
       1 - single,
-      dots(win, 1.9, COLOR.pink) +
-        dots(down, 1.9, COLOR.soft) +
-        fade(strength, dots(rest, 1.9, COLOR.pink) + dots(downRest, 1.9, COLOR.soft)) +
-        line(`M22 ${mid}H458`, COLOR.dim, 0.9) +
+      line(`M22 ${mid}H458`, COLOR.dim, 0.9) +
         `<circle cx="26" cy="53" r="3" fill="${COLOR.pink}"/>` +
         label(34, 56.5, { en: 'Autistic children', ko: '자폐인 자녀' }, { color: COLOR.pink, role: 'meta' }) +
         `<circle cx="128" cy="53" r="3" fill="${COLOR.soft}"/>` +
@@ -767,7 +749,6 @@ export function create(random: Random): Scene {
     const near = X(FAR)
     const moving = done.findIndex((v) => v > 0 && v < 1)
     const distalLit = phaseOut(time, BOUND + 1.35, BOUND + 1.95)
-    const lit = phaseOut(time, BOUND, BOUND + 0.55)
     const concl = phaseOut(time, CONCL, CONCL + 0.75)
 
     // Left plot card (x=14..304, y=50..272)
@@ -792,13 +773,11 @@ export function create(random: Random): Scene {
       label(PLOT.left + 4, 62, { en: '↑ Autistic / sibling ratio', ko: '↑ 자폐 / 형제자매 비율' }, { color: COLOR.ink, extra: 'style="font-size:9.8px;font-weight:500"' }) +
       label(PLOT.right, PLOT.base + 12, { en: 'Equal', ko: '동일' }, { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:9px"' })
 
-    // Individual variant dot tracks
-    shown.forEach((s, k) => {
+    // Names of the two variant tracks
+    BANDS.forEach((y, k) => {
       const color = k ? COLOR.soft : COLOR.pink
       left +=
-        fade(1 - 0.75 * lit, dots(s.rest, 1.2, color)) +
-        dots(s.bound, 1.25 + 0.8 * lit, color) +
-        label(PLOT.right + 5, BANDS[k] + 3.5, k ? { en: 'Siblings', ko: '형제자매' } : { en: 'Autistic', ko: '자폐' }, {
+        label(PLOT.right + 5, y + 3.5, k ? { en: 'Siblings', ko: '형제자매' } : { en: 'Autistic', ko: '자폐' }, {
           color,
           extra: 'style="font-size:9.5px;font-weight:500"',
         })
@@ -836,7 +815,7 @@ export function create(random: Random): Scene {
       label(near, DNA + 17, '-750', { anchor: 'middle', color: distalLit > 0.4 ? COLOR.pink : COLOR.soft, extra: 'style="font-size:9.5px;font-weight:600"' }) +
       label(PLOT.right, DNA + 17, 'TSS', { anchor: 'middle', color: COLOR.soft, extra: 'style="font-size:9.5px"' }) +
       label((PLOT.right + PLOT.geneRight) / 2 + 12, DNA + 17, { en: 'Gene', ko: '유전자' }, { anchor: 'middle', color: COLOR.ink, extra: 'style="font-size:9.5px;font-weight:600"' }) +
-      label(PLOT.left, DNA + 30, { en: 'Dots: conserved variants (bold = TF-bound)', ko: '점: 보존 자리 변이 (진한 점: 전사인자 결합)' }, { color: COLOR.dim, extra: 'style="font-size:9px"' })
+      label(PLOT.left, DNA + 30, { en: 'Dots: all variants (bright = conserved, bold = TF-bound)', ko: '점: 모든 변이 (밝음: 보존 자리, 굵음: 전사인자 결합)' }, { color: COLOR.dim, extra: 'style="font-size:9px"' })
 
     // Right quantitative summary & caveat card (x=314..466, y=50..272)
     const rx = 314

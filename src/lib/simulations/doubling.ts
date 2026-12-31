@@ -2,10 +2,13 @@
  * Whole-genome doubling in cancer, after the pan-cancer proteogenomic study of Chang et al. (2024),
  * Clinical and Translational Medicine 14(8):e1796.
  *
+ * The tumours of Act 2 (100 instead of 20 per cancer type, so one dot is 1%) are drawn by a C++ program
+ * (public/sims/doubling.wasm). This file draws the cells, chromosomes, bars, cards and labels.
+ *
  * 1. Mechanism (2n -> 4n): a synthetic diploid cell duplicates its chromosomes and either divides
  *    via the mitotic spindle into two 2n cells or skips cytokinesis to retain four sets (4n, WGD).
- * 2. Pan-cancer prevalence: 1,060 CPTAC tumours across 10 cancer types (20 synthetic tumours drawn
- *    per cancer following published shares, Fig. 1C): 42% WGD+ overall, spanning 83% (ovary) to
+ * 2. Pan-cancer prevalence: 1,060 CPTAC tumours across 10 cancer types (100 synthetic tumours
+ *    drawn per cancer following published shares, Fig. 1C): 42% WGD+ overall, spanning 83% (ovary) to
  *    9.4% (pancreas).
  * 3. Three structural WGD types: cancers regroup into Type 1 (lung adeno, lung squamous, head and
  *    neck: whole-chromosome loss and shattering), Type 2 (ovary, breast: focal short losses), and
@@ -43,8 +46,7 @@ const PIECES = 10
 const ROD = { step: 6.8, width: 4.6, height: 42 }
 
 const DIVISION = { left: 124, right: 356, y: 158, column: 28, rowGap: 7, scale: 0.64 }
-const TUMOURS = 20
-const ROWS = { name: 14, top: 61, pitch: 20.2, dots: 122, step: 14.4 }
+const ROWS = { name: 14, top: 61, pitch: 20.2, left: 118, width: 284 }
 const PANEL = { left: 128, first: 162, pitch: 54, line: 118 }
 
 /** Timeline in seconds (40.5s total, ~1.59x of original 25.4s). */
@@ -265,13 +267,6 @@ const after = (parent: number, second: boolean) => (parent ? 1 : -1) * (second ?
 export function create(random: Random): Scene {
   const genomes = threeGenomes(random)
 
-  // Tumours stand in random order first; sorting moves the WGD+ ones to the left.
-  const rows = CANCERS.map(({ share }) => {
-    const doubled = Math.round(TUMOURS * share)
-    const order = shuffle(range(TUMOURS), random)
-    return order.map((seat, k) => ({ seat, sorted: k, doubled: k < doubled, found: 1.2 * random() }))
-  })
-
   // Vertical baselines of the 10 cancer names once regrouped into the 3 WGD types.
   const grouped = CANCERS.map(({ type }, i) => {
     const members = CANCERS.flatMap((c, k) => (c.type === type ? [k] : []))
@@ -406,25 +401,12 @@ export function create(random: Random): Scene {
     const at = lineUp(time)
     const others = 1 - phaseOut(time, REGROUP, REGROUP + 0.35)
 
-    let plain = ''
-    let doubled = ''
-    let rising = ''
     let tracks = ''
     let pctLabels = ''
 
-    rows.forEach((row, i) => {
+    CANCERS.forEach((_, i) => {
       const [shift, y] = at[i]
-      tracks += rbox(ROWS.dots - 6 + shift, y - 9.5, (TUMOURS - 1) * ROWS.step + 12, 10, 5, COLOR.faint, `fill-opacity="${(0.16 * others).toFixed(2)}"`)
-      for (const t of row) {
-        const cx = ROWS.dots + shift + mix(t.seat, t.sorted, sort) * ROWS.step
-        const d = `M${n1(cx)} ${n1(y - 4.5)}h.01`
-        const s = t.doubled ? phaseOut(time, FOUND + t.found, FOUND + t.found + 0.32) : 0
-        if (s >= 1) doubled += d
-        else {
-          plain += d
-          if (s > 0) rising += line(d, COLOR.pink, mix(4.5, 9.6, s))
-        }
-      }
+      tracks += rbox(ROWS.left - 3 + shift, y - 10.5, ROWS.width + 6, 12, 5, COLOR.faint, `fill-opacity="${(0.16 * others).toFixed(2)}"`)
       const isExtreme = i === 0 || i === CANCERS.length - 1
       pctLabels += fade(
         sort * others,
@@ -437,8 +419,8 @@ export function create(random: Random): Scene {
       )
     })
 
-    // 42% pan-cancer mean vertical reference line (cleanly in the gap after 8 dots = 42% Kidney)
-    const meanX = ROWS.dots + 7.5 * ROWS.step
+    // 42% pan-cancer mean vertical reference line (at 42% of each row)
+    const meanX = ROWS.left + 0.42 * ROWS.width
     const meanLine = fade(
       meanIn * others,
       line(`M${n1(meanX)} 51V256`, COLOR.ink, 1, 'stroke-dasharray="3 3" opacity="0.65"') +
@@ -460,16 +442,13 @@ export function create(random: Random): Scene {
         label(242, 44, { en: 'WGD− tumour', ko: '비배수화 종양' }, { role: 'meta', color: COLOR.soft }) +
         label(466, 44, { en: 'WGD+ share', ko: '양성 비율' }, { anchor: 'end', role: 'meta', color: COLOR.dim }) +
         `<rect x="14" y="49" width="452" height="1" fill="url(#doubling-rule)"/>` +
-        label(14, 289, { en: 'CPTAC cohort: 20 synthetic tumours per cancer type', ko: 'CPTAC 공개 자료: 암종별 20개 모의 종양으로 비율 표시' }, { role: 'meta', color: COLOR.dim })
+        label(14, 289, { en: 'CPTAC cohort: 100 synthetic tumours per cancer type', ko: 'CPTAC 공개 자료: 암종별 100개 모의 종양으로 비율 표시' }, { role: 'meta', color: COLOR.dim })
     )
 
     return fade(
       shown,
       header +
         tracks +
-        fade(others, line(plain, COLOR.dim, 6.2)) +
-        line(doubled, COLOR.pink, 9.6) +
-        rising +
         meanLine +
         pctLabels
     )

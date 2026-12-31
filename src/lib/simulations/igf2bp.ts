@@ -1,6 +1,10 @@
 /**
  * Pan-cancer IGF2BP-high tumor subgroup across six cancers, after Ryu et al. (2025), Int. J. Med. Sci.
  *
+ * The tumors of Act 3 (100 instead of 24 per cancer) and the cells of the two tissue sections in Act 4
+ * (about four times as many) are drawn by a C++ program (public/sims/igf2bp.wasm). This file draws the
+ * proteins, RNA, bars, survival curves, cards and labels.
+ *
  * 1. m6A RNA recognition: 25 m6A regulator genes (writers, erasers, readers) modulate the m6A
  *    mark on RNA; IGF2BP1, IGF2BP2, and IGF2BP3 bind m6A-marked transcripts and stabilize them.
  * 2. HepG2 mechanism: re-analysis of public liver cancer cell data shows IGF2BP binds m6A-marked
@@ -16,7 +20,7 @@
  */
 import {
   COLOR, HALO, area, clamp, dots, easeOutBack, label, line, mean, mix, n1, normal, phase,
-  phaseInOut, phaseOut, placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  phaseInOut, phaseOut, placeMotif, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_TCELL_ACT } from './motifs/common'
 import { MOTIF_RRM_PROTEIN, MOTIF_SPINDLE } from './motifs/cells'
@@ -40,9 +44,7 @@ const DEFS =
   `<linearGradient id="igf2bp-km-gap" x1="0" y1="0" x2="0" y2="1">` +
   `<stop offset="0%" stop-color="${COLOR.pink}" stop-opacity="0.22"/>` +
   `<stop offset="100%" stop-color="${COLOR.pink}" stop-opacity="0.04"/>` +
-  `</linearGradient>` +
-  `<clipPath id="igf2bp-clip-h"><circle cx="103" cy="84" r="50"/></clipPath>` +
-  `<clipPath id="igf2bp-clip-l"><circle cx="377" cy="84" r="50"/></clipPath>`
+  `</linearGradient>`
 
 type Point = [number, number]
 
@@ -115,16 +117,12 @@ const CANCERS: Array<{
   },
 ]
 const UTERUS = 5
-const PER_CANCER = 24
-const M6A_GENES = 25
-const IGF2BPS = 3
 const GROUPS = ['IGF2BP-H', 'IGF2BP-M', 'IGF2BP-L']
 const GROUP_SUB: Bilingual[] = [
   { en: 'High', ko: '높음' },
   { en: 'Middle', ko: '중간' },
   { en: 'Low', ko: '낮음' },
 ]
-const GROUP_COLOR = [COLOR.pink, COLOR.soft, COLOR.dim]
 
 const COLUMN = { first: 138, pitch: 60, name: 268 }
 const SPREAD_Y = { top: 80, bottom: 230 }
@@ -132,11 +130,6 @@ const BARS = { base: [197, 246], height: 30, width: 13 }
 
 const VIEW = { r: 50, y: 84, x: [103, 377] }
 const CELL = 7.4
-const T_CELL = 4.1
-const EDGE = 78
-const STEP = 0.1
-const DIVISION = 2.1
-const TISSUES = [{ rate: 0.11, tcells: 2 }, { rate: 0.012, tcells: 11 }]
 
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
@@ -150,155 +143,7 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
 
 const middle = { anchor: 'middle' as const }
 
-/** k-means with several starts. Returns the cluster of every row. */
-function kmeans(rows: number[][], k: number, random: Random): number[] {
-  const far = (a: number[], b: number[]) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0)
-  let best = { cost: Infinity, own: [] as number[] }
-  for (let start = 0; start < 8; start++) {
-    let centres = shuffle(rows, random).slice(0, k)
-    let own: number[] = []
-    for (let round = 0; round < 12; round++) {
-      own = rows.map((row) => range(k).reduce((a, b) => (far(row, centres[b]) < far(row, centres[a]) ? b : a)))
-      centres = centres.map((old, c) => {
-        const members = rows.filter((_, i) => own[i] === c)
-        return members.length ? old.map((_, g) => mean(members.map((m) => m[g]))) : old
-      })
-    }
-    const cost = rows.reduce((s, row, i) => s + far(row, centres[own[i]]), 0)
-    if (cost < best.cost) best = { cost, own }
-  }
-  return best.own
-}
-
-/** Synthetic tumors of one cancer: mean IGF2BP and cluster from all 25 m6A genes. */
-function cancer(random: Random) {
-  const rows = range(PER_CANCER).map((i) => {
-    const level = 2.15 * (1 - (i % 3)) + 0.34 * normal(random)
-    return range(M6A_GENES).map((g) => (g < IGF2BPS ? level : 0) + 0.5 * normal(random))
-  })
-  const amount = rows.map((row) => mean(row.slice(0, IGF2BPS)))
-  const own = kmeans(rows, 3, random)
-  const centre = range(3).map((c) => mean(amount.filter((_, i) => own[i] === c)))
-  const rank = range(3).sort((a, b) => centre[b] - centre[a])
-  return amount.map((value, i) => ({ value, group: rank.indexOf(own[i]) }))
-}
-
-interface Particle {
-  tcell: boolean
-  x: number
-  y: number
-  goal?: Point
-  leaves: number
-  from: number
-  path: Point[]
-  gone: boolean
-  twin?: Particle
-  split: number
-}
-interface Division { a: Particle; b: Particle; start: number; turn: number }
-
-const apart = (steps: number) => 2 * CELL * phase((steps * STEP) / DIVISION, 0.3, 0.95)
-
-/** Synthetic tissue section in which cells divide at the given rate and CD8+ T cells infiltrate. */
-function tissue({ rate, tcells }: { rate: number; tcells: number }, steps: number, random: Random) {
-  const all: Particle[] = []
-  const divisions: Division[] = []
-  const add = (x: number, y: number, from: number, extra: Partial<Particle> = {}) => {
-    const p: Particle = { tcell: false, x, y, leaves: 0, from, path: [], gone: false, split: -99, ...extra }
-    all.push(p)
-    return p
-  }
-  const gap = 2 * CELL
-  for (let row = -6; row <= 6; row++)
-    for (let k = -6; k <= 6; k++) {
-      const x = (k + (row % 2 ? 0.5 : 0)) * gap + 2.2 * normal(random)
-      const y = row * gap * 0.87 + 2.2 * normal(random)
-      if (Math.hypot(x, y) < EDGE - 4) add(x, y, 0)
-    }
-  const goals: Point[] = []
-  while (goals.length < tcells) {
-    const [angle, far] = [2 * Math.PI * random(), (VIEW.r - 8) * Math.sqrt(random())]
-    const goal: Point = [far * Math.cos(angle), far * Math.sin(angle)]
-    if (goals.every((g) => Math.hypot(g[0] - goal[0], g[1] - goal[1]) > 19)) goals.push(goal)
-  }
-  goals.forEach((goal, i) => {
-    const angle = Math.atan2(goal[1], goal[0]) + 0.45 * normal(random)
-    add(EDGE * Math.cos(angle), EDGE * Math.sin(angle), 0, { tcell: true, goal, leaves: 6 + (i / tcells) * 38 })
-  })
-
-  for (let step = 0; step < steps; step++) {
-    const live = all.filter((p) => !p.gone)
-    for (const p of live) {
-      if (p.tcell) {
-        if (step < p.leaves) continue
-        const [dx, dy] = [p.goal![0] - p.x, p.goal![1] - p.y]
-        const far = Math.hypot(dx, dy)
-        const pace = Math.min(1, 2.8 / (far + 1e-6)) * (far < 2.8 ? 0.3 : 1)
-        p.x += dx * pace
-        p.y += dy * pace
-      } else if (!p.twin && step - p.split > 32 && random() < rate * STEP) {
-        const twin = add(p.x, p.y, step, { split: step })
-        p.split = step
-        p.twin = twin
-        twin.twin = p
-        divisions.push({ a: p, b: twin, start: step, turn: Math.PI * random() })
-      }
-    }
-    const now = all.filter((p) => !p.gone)
-    for (let round = 0; round < 3; round++) {
-      for (let i = 0; i < now.length; i++)
-        for (let j = i + 1; j < now.length; j++) {
-          const a = now[i]
-          const b = now[j]
-          const dx = b.x - a.x
-          if (dx >= gap || dx <= -gap) continue
-          const dy = b.y - a.y
-          if (dy >= gap || dy <= -gap || a.twin === b) continue
-          const reach = (a.tcell ? T_CELL + 1 : CELL) + (b.tcell ? T_CELL + 1 : CELL)
-          const d = Math.sqrt(dx * dx + dy * dy)
-          if (d >= reach || d === 0) continue
-          const push = (0.3 * (reach - d)) / d
-          a.x -= dx * push
-          a.y -= dy * push
-          b.x += dx * push
-          b.y += dy * push
-        }
-      for (const { a, b, start, turn } of divisions) {
-        if (a.twin !== b) continue
-        const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2]
-        const half = apart(step - start) / 2
-        a.x = x - half * Math.cos(turn)
-        a.y = y - half * Math.sin(turn)
-        b.x = x + half * Math.cos(turn)
-        b.y = y + half * Math.sin(turn)
-      }
-    }
-    for (const { a, b, start } of divisions)
-      if (a.twin === b && (step - start) * STEP >= DIVISION) {
-        a.twin = undefined
-        b.twin = undefined
-      }
-    for (const p of now) {
-      p.path.push([p.x, p.y])
-      if (!p.tcell && !p.twin && Math.hypot(p.x, p.y) > EDGE) p.gone = true
-    }
-  }
-
-  const place = (p: Particle, at: number): Point | null => {
-    const k = at - p.from
-    if (k < 0 || k > p.path.length - 1 + (p.gone ? 0 : 1)) return null
-    const i = Math.min(p.path.length - 1, Math.floor(k))
-    const next = p.path[Math.min(p.path.length - 1, i + 1)]
-    return [mix(p.path[i][0], next[0], k - Math.floor(k)), mix(p.path[i][1], next[1], k - Math.floor(k))]
-  }
-  const splitting = (at: number) =>
-    divisions.flatMap(({ a, b, start, turn }) => {
-      const [p, q] = [place(a, at), place(b, at)]
-      return at >= start && (at - start) * STEP < DIVISION && p && q ? [{ a, b, p, q, turn }] : []
-    })
-  return { all, place, splitting }
-}
-
+/** Synthetic share of dividing cells and number of T cells per cancer and group. */
 function bars(random: Random) {
   return CANCERS.map(({ divide, tcells }) => ({
     divide: divide.map((share) => mean(range(40).map(() => range(100).filter(() => random() < share).length / 100))),
@@ -364,45 +209,6 @@ export function create(random: Random): Scene {
   while (!range(GENES.length).every((g) => leftCount(rna[0], g) >= 4 && leftCount(rna[1], g) >= 1 && leftCount(rna[1], g) <= 2)) {
     rna = copies()
   }
-
-  const tumors = CANCERS.map(() => {
-    for (;;) {
-      const set = cancer(random)
-      if (range(3).every((g) => set.filter((t) => t.group === g).length >= 6)) {
-        return set.map((t) => {
-          const [angle, far] = [2 * Math.PI * random(), 19 * Math.sqrt(random())]
-          return {
-            ...t,
-            x: 34 * (random() - 0.5),
-            heap: [far * Math.cos(angle), far * Math.sin(angle)] as Point,
-            late: random(),
-          }
-        })
-      }
-    }
-  })
-  const values = tumors.flat().map((t) => t.value)
-  const [low, high] = [Math.min(...values), Math.max(...values)]
-  const levelY = (value: number) => mix(SPREAD_Y.bottom, SPREAD_Y.top, (value - low) / (high - low))
-  const groupY = GROUPS.map((_, g) => levelY(mean(tumors.flat().filter((t) => t.group === g).map((t) => t.value))))
-  const colGroupMeans = tumors.map((set) =>
-    range(3).map((g) => levelY(mean(set.filter((t) => t.group === g).map((t) => t.value))))
-  )
-
-  const steps = Math.round((CLINICAL - TISSUE) / STEP)
-  const inView = ([x, y]: Point, margin: number) => Math.hypot(x, y) < VIEW.r - margin
-  const tissues = TISSUES.map((kind, g) => {
-    let made = tissue(kind, steps, random)
-    for (let i = 0; i < 40; i++) {
-      const seen = (at: number) =>
-        made.splitting(at).filter(({ p, q }) => inView([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], 6)).length
-      const last = seen(steps - 1)
-      const before = range(Math.floor(steps / 6)).map((k) => seen(k * 6 + 5))
-      if (g === 0 ? last >= 5 && last <= 11 && Math.min(...before) >= 2 : (last === 1 || last === 2) && Math.max(...before) <= 3) break
-      made = tissue(kind, steps, random)
-    }
-    return made
-  })
 
   let share = bars(random)
   while (Math.abs(share[UTERUS].tcells[0] - share[UTERUS].tcells[1]) > 0.35) share = bars(random)
@@ -668,19 +474,11 @@ export function create(random: Random): Scene {
   }
 
   /** Act 3: 1,060 patients across 10 cancers -> 6 cancers split into 3 IGF2BP subgroups. */
-  function groups(time: number): string {
+  function groups(time: number, at: ArrayLike<number>): string {
     const colored = phaseOut(time, NAMED, NAMED + 0.65)
     const axis = phaseOut(time, SPREAD, SPREAD + 0.6)
-    const places = GROUPS.map((): Point[] => [])
-    tumors.forEach((set, i) => {
-      for (const t of set) {
-        const s = phaseInOut(time, SPREAD + 0.45 * t.late, SPREAD + 0.45 * t.late + 1.05)
-        places[t.group].push([
-          columnX(i) + mix(t.heap[0], t.x, s),
-          mix(156 + t.heap[1], levelY(t.value), s),
-        ])
-      }
-    })
+    /** Mean height of each group, from the C++ program. */
+    const groupY = [at[10] || 92.8, at[11] || 146.4, at[12] || 199.2]
 
     // 10-cancer cohort filter banner showing 6 of 10 cancers splitting into 3 clear groups
     const tenCapsules = range(10)
@@ -709,20 +507,6 @@ export function create(random: Random): Scene {
     const lanes = range(5)
       .map((i) => line(`M${columnX(i) + COLUMN.pitch / 2} 70V246`, COLOR.faint, 0.75, 'opacity="0.45"'))
       .join('')
-
-    // Group mean horizontal markers per column once named
-    const meanTicks = fade(
-      colored * 0.75,
-      colGroupMeans
-        .map((ys, i) =>
-          ys
-            .map((y, g) =>
-              line(`M${columnX(i) - 18} ${n1(y)}H${columnX(i) + 18}`, GROUP_COLOR[g], g === 0 ? 1.5 : 1.1, 'opacity="0.7"')
-            )
-            .join('')
-        )
-        .join('')
-    )
 
     // Left panel: axis before NAMED -> IGF2BP-H/M/L group pills + top driver card after NAMED
     const leftAxis = fade(
@@ -766,10 +550,6 @@ export function create(random: Random): Scene {
       banner +
       rbox(106, 64, 360, 188, 6, COLOR.faint, `fill-opacity="0.11" stroke="${COLOR.faint}" stroke-width="0.9"`) +
       lanes +
-      meanTicks +
-      places
-        .map((p, g) => fade(1 - colored, dots(p, 2.9, COLOR.soft)) + fade(colored, dots(p, 2.9, GROUP_COLOR[g])))
-        .join('') +
       leftAxis +
       leftGroups
     )
@@ -798,29 +578,9 @@ export function create(random: Random): Scene {
   const tcell = (points: Point[], scale = 0.032) =>
     points.map(([x, y]) => placeMotif('m-tcell-act', x, y, scale, { color: COLOR.ink })).join('')
 
-  /** Circular tissue window with SVG clipPath for clean dark & white ground framing. */
-  function view(g: number, time: number): string {
-    const { all, place, splitting } = tissues[g]
-    const at = clamp((time - TISSUE) / STEP, 0, steps - 1)
+  /** Frame of a circular tissue window. The C++ program draws its cells. */
+  function view(g: number): string {
     const [cx, cy] = [VIEW.x[g], VIEW.y]
-    const move = ([x, y]: Point): Point => [cx + x, cy + y]
-    const [fill, opacity] = g === 0 ? [COLOR.pink, 0.34] : [COLOR.faint, 0.58]
-    const active = splitting(at)
-    const busy = new Set(active.flatMap(({ a, b }) => [a, b]))
-    let plain = ''
-    const nuclei: Point[] = []
-    const immune: Point[] = []
-    for (const p of all) {
-      const spot = place(p, at)
-      if (!spot || busy.has(p) || !inView(spot, -CELL)) continue
-      const [x, y] = move(spot)
-      if (p.tcell) immune.push([x, y])
-      else {
-        plain += circle(x, y, CELL - 0.5)
-        nuclei.push([x, y])
-      }
-    }
-    const clipId = g === 0 ? 'igf2bp-clip-h' : 'igf2bp-clip-l'
     const cardX = g === 0 ? 14 : 288
     const isH = g === 0
     return (
@@ -833,17 +593,6 @@ export function create(random: Random): Scene {
         isH ? COLOR.pink : COLOR.faint,
         `fill-opacity="${isH ? '0.06' : '0.12'}" stroke="${isH ? COLOR.pink : COLOR.faint}" stroke-opacity="${isH ? '0.45' : '0.95'}" stroke-width="0.95"`
       ) +
-      `<circle cx="${cx}" cy="${cy}" r="${VIEW.r}" fill="${COLOR.bg}" fill-opacity="0.65"/>` +
-      `<g clip-path="url(#${clipId})">` +
-      area(plain, fill, `fill-opacity="${opacity}"`) +
-      line(plain, isH ? COLOR.pink : COLOR.dim, 0.9, `opacity="${isH ? '0.75' : '0.86'}"`) +
-      dots(nuclei, 2.2, isH ? COLOR.pink : COLOR.dim, 'opacity="0.82"') +
-      active
-        .filter(({ p, q }) => inView(p, -CELL) || inView(q, -CELL))
-        .map(({ p, q, turn }) => dividing(move(p), move(q), turn, fill, opacity))
-        .join('') +
-      tcell(immune) +
-      `</g>` +
       line(circle(cx, cy, VIEW.r), isH ? COLOR.pink : COLOR.soft, 1.35, `opacity="${isH ? '0.78' : '0.72'}"`) +
       label(cx, 23, isH ? { en: 'IGF2BP-H (high)', ko: 'IGF2BP-H (높음)' } : { en: 'IGF2BP-L (low)', ko: 'IGF2BP-L (낮음)' }, {
         ...middle,
@@ -1066,7 +815,7 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw(time, includeDefs = true) {
+    draw(time, includeDefs = true, at = []) {
       const act1Out = phaseInOut(time, COPIES - 0.4, COPIES + 0.15)
       const act2In = phaseInOut(time, COPIES - 0.2, COPIES + 0.35)
       const act2Out = phaseInOut(time, TUMORS - 0.4, TUMORS + 0.15)
@@ -1077,9 +826,9 @@ export function create(random: Random): Scene {
       let out = includeDefs ? `<defs>${DEFS}</defs>` : ''
       if (act1Out < 1) out += fade(1 - act1Out, strand(time))
       if (time >= COPIES - 0.25 && act2Out < 1) out += fade(act2In * (1 - act2Out), decay(time))
-      if (time >= TUMORS - 0.25 && toTissue < 1) out += fade(act3In * (1 - toTissue), groups(time))
+      if (time >= TUMORS - 0.25 && toTissue < 1) out += fade(act3In * (1 - toTissue), groups(time, at))
       if (toTissue > 0 && toClinical < 1) {
-        out += fade(toTissue * (1 - toClinical), view(0, time) + view(1, time) + legend() + chart(time))
+        out += fade(toTissue * (1 - toClinical), view(0) + view(1) + legend() + chart(time))
       }
       if (time >= TUMORS - 0.25 && toClinical < 1) {
         out += fade(act3In * (1 - toClinical), cancerNames)

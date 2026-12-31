@@ -2,6 +2,9 @@
  * Functional convergence of five autism-linked regulators, after Fazel Darbandi, An et al. (2024),
  * Cell Reports (doi:10.1016/j.celrep.2024.114329).
  *
+ * The gene network of Act 2 (90 instead of 7 genes) and the cells in the three dishes of Act 5 (four times
+ * as many) are drawn by a C++ program (public/sims/regulators.wasm). This file draws everything else.
+ *
  * 1. Developing cortex & functional convergence: five regulators with different shapes and roles
  *    (ARID1B, BCL11A, FOXP1, TBR1, TCF7L2) are co-expressed in developing human cortex (week 23)
  *    and mouse embryos. All five converge just before gene starts at ~12,000 shared cortical sites
@@ -20,8 +23,8 @@
  *    dish changes occur in autistic people or contribute to autism remains open.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut,
-  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, phase, phaseInOut, phaseOut,
+  placeMotif, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_PYRAMIDAL_MINI } from './motifs/common'
 import {
@@ -30,6 +33,10 @@ import {
 } from './motifs/brain'
 
 const MONO = 'font-family:var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)'
+
+/** Outline of the floor in the culture dish motif. The C++ program fills it and draws the cells on it. */
+const DISH_FLOOR =
+  'M20.6 105.3C20.9 103.1 35.1 88.8 37.3 88.5C42.4 76.7 98.1 59.5 112.3 56.5C177.4 43 261.7 44.4 322.6 74.3C329.8 77.8 366.3 100.1 363.1 109C355.4 129.9 303.7 150 283.3 155.1C218.1 171.8 138.1 171.4 74.7 147.4C65.1 143.8 25.3 124.8 23.9 114.8C21.1 113.5 19.5 110 18.3 107.3C19.1 106.3 19.3 105.6 20.6 105.3Z'
 
 const DEFS =
   MOTIF_BRAIN_FETAL +
@@ -49,7 +56,13 @@ const DEFS =
   `<stop offset="0%" stop-color="${COLOR.pink}" stop-opacity="0.34"/>` +
   `<stop offset="68%" stop-color="${COLOR.pink}" stop-opacity="0.10"/>` +
   `<stop offset="100%" stop-color="${COLOR.pink}" stop-opacity="0"/>` +
-  `</radialGradient>`
+  `</radialGradient>` +
+  [85, 240, 395]
+    .map(
+      (x, d) =>
+        `<clipPath id="regulators-dish-${d}"><path clip-rule="evenodd" transform="translate(${x} 152) scale(0.34) translate(-191.3 -119)" d="M-40 -40H420V280H-40Z${DISH_FLOOR}"/></clipPath>`
+    )
+    .join('')
 
 const NAMES = ['ARID1B', 'BCL11A', 'FOXP1', 'TBR1', 'TCF7L2']
 const ALL = NAMES.length
@@ -71,8 +84,6 @@ const COLUMNS = 28
 /** First column of the aligned motif so the sequence logo sits directly underneath. */
 const START = 5
 
-const GENES = 7
-const CELLS = { neurons: 15, glia: 3 }
 const CHANGE = { neurons: 1 / 3, glia: 4.5 }
 
 const TOP = 22
@@ -101,7 +112,6 @@ const SAME = 40.4
 const END = 42.5
 
 type Spot = [number, number]
-interface Cell { x: number; y: number; neuron: boolean }
 
 const regulatorX = (r: number) => 64 + 88 * r
 
@@ -155,23 +165,6 @@ function attach(random: Random): number[][] {
   }
 }
 
-/** Synthetic correlated gene activity across developing cells for the shared target network. */
-function network(random: Random) {
-  const cells = range(80).map(() => normal(random))
-  const activity = range(GENES).map(() => cells.map((c) => c + 1.0 * normal(random)))
-  const correlation = (a: number[], b: number[]) => {
-    const [ma, mb] = [mean(a), mean(b)]
-    const cov = (u: number[], mu: number, v: number[], mv: number) => mean(u.map((x, i) => (x - mu) * (v[i] - mv)))
-    return cov(a, ma, b, mb) / Math.sqrt(cov(a, ma, a, ma) * cov(b, mb, b, mb))
-  }
-  const pairs = range(GENES).flatMap((a) =>
-    range(GENES)
-      .filter((b) => b > a && b - a <= 3)
-      .map((b) => ({ a, b, r: correlation(activity[a], activity[b]) }))
-  )
-  return pairs.sort((p, q) => q.r - p.r).slice(0, 10)
-}
-
 /** Synthetic DNA sequences at shared sites, motif scan positions, and Shannon logo bits. */
 function sequences(random: Random) {
   const letter = () => LETTERS[Math.floor(4 * random())]
@@ -201,51 +194,9 @@ function sequences(random: Random) {
   }
 }
 
-/** Synthetic day-8 neuron and glia counts around the published 1/3x and 4.5x changes. */
-function dishes(random: Random) {
-  const count = (n: number) => range(4 * n).filter(() => random() < 0.25).length
-  const near = (n: number): number => {
-    for (;;) {
-      const c = count(n)
-      if (Math.abs(c - n) <= 1) return c
-    }
-  }
-  return range(3).map((d) => ({
-    neurons: near(Math.round(CELLS.neurons * (d ? CHANGE.neurons : 1))),
-    glia: near(Math.round(CELLS.glia * (d ? CHANGE.glia : 1))),
-  }))
-}
-
-/** Spread cell coordinates evenly within the culture dish ellipse via farthest-point sampling. */
-function places(n: number, taken: Spot[], random: Random): Spot[] {
-  const all = [...taken]
-  const gap = (a: Spot) => Math.min(99, ...all.map((b) => Math.hypot(a[0] - b[0], 1.35 * (a[1] - b[1]))))
-  for (let k = 0; k < n; k++) {
-    const tries = range(60).map((): Spot => {
-      const r = Math.sqrt(random())
-      const a = 2 * Math.PI * random()
-      return [(DISH.rx - 10) * r * Math.cos(a), (DISH.ry - 7) * r * Math.sin(a)]
-    })
-    all.push(tries.reduce((best, t) => (gap(t) > gap(best) ? t : best)))
-  }
-  return all.slice(taken.length)
-}
-
 export function create(random: Random): Scene {
   const kept = attach(random)
-  const links = network(random)
   const { shown, logo } = sequences(random)
-
-  const grow = (n: number, neuron: boolean, taken: Cell[]): Cell[] =>
-    places(n, taken.map((c): Spot => [c.x, c.y]), random).map(([x, y]) => ({ x, y, neuron }))
-  const [first, ...treated] = dishes(random)
-  const neurons = grow(first.neurons, true, [])
-  const glia = grow(first.glia, false, neurons)
-  const changes = treated.map((dish) => {
-    const order = shuffle(neurons, random)
-    const stay = order.slice(0, dish.neurons)
-    return { stay, lost: order.slice(dish.neurons), added: grow(dish.glia - glia.length, false, [...stay, ...glia]) }
-  })
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
@@ -474,20 +425,15 @@ export function create(random: Random): Scene {
     const shown = phaseOut(time, ACT2 + 0.35, ACT2 + 0.85) * (1 - phaseInOut(time, ACT3 - 0.45, ACT3 + 0.05))
     if (shown <= 0) return ''
 
-    const netIn = phaseOut(time, ACT2 + 0.5, ACT2 + 1.3)
-    const linkIn = phaseOut(time, ACT2 + 1.0, ACT2 + 1.7)
     const specIn = phaseOut(time, SPEC, SPEC + 0.55)
     const bar1 = phaseOut(time, SPEC + 0.4, SPEC + 1.15)
     const bar2 = phaseOut(time, SPEC + 1.15, SPEC + 1.9)
     const caveatIn = phaseOut(time, SPEC + 2.1, SPEC + 2.65)
 
     // Left panel: shared gene co-activity network + progenitor-to-neuron differentiation
-    const node = (g: number): Spot => [42 + 32.5 * g, g % 2 ? 166 : 148]
     let leftCard =
       rbox(14, 110, 252, 158, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
       label(26, 128, { en: 'Active network & neurogenesis', ko: '공통 유전자 활성과 신경 분화' }, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
-      fade(linkIn, line(links.map(({ a, b }) => `M${n1(node(a)[0])} ${n1(node(a)[1])}L${n1(node(b)[0])} ${n1(node(b)[1])}`).join(''), COLOR.pink, 1.2, 'opacity="0.72"')) +
-      fade(netIn, dots(range(GENES).map(node), 4.2, COLOR.pink)) +
       line('M26 181H254', COLOR.faint, 0.85)
 
     const stages: Array<[string, number]> = [
@@ -589,9 +535,12 @@ export function create(random: Random): Scene {
     )
 
     const write = (list: Array<[number, string]>, y: number, color: string, bold = false) =>
-      list.length
-        ? `<text class="sim-label" x="${list.map(([x]) => n1(x)).join(' ')}" y="${n1(y)}" text-anchor="middle" fill="${color}" style="${MONO};font-size:10.8px${bold ? ';font-weight:700' : ''}">${list.map(([, l]) => l).join('')}</text>`
-        : ''
+      list
+        .map(
+          ([x, l]) =>
+            `<text class="sim-label" x="${n1(x)}" y="${n1(y)}" text-anchor="middle" fill="${color}" style="${MONO};font-size:10.8px${bold ? ';font-weight:700' : ''}">${l}</text>`
+        )
+        .join('')
 
     shown.forEach(({ text, at }, row) => {
       const ry = 144 + 13.5 * row
@@ -799,17 +748,6 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** Draw a single neuron (mini pyramidal cell) or glial cell (astrocyte with pink soma) inside a culture dish. */
-  function drawCell(c: Cell, cx: number, cy: number, scaleOp: number): string {
-    if (scaleOp <= 0) return ''
-    const [x, y] = [cx + c.x, cy + c.y]
-    if (c.neuron) return placeMotif('m-pyramidal-mini', x, y, 0.08, { color: COLOR.ink, opacity: scaleOp })
-    return (
-      placeMotif('m-astrocyte', x, y, 0.038, { color: COLOR.pink, opacity: scaleOp }) +
-      `<circle cx="${n1(x)}" cy="${n1(y)}" r="2.1" fill="${COLOR.pink}" opacity="${scaleOp.toFixed(2)}"/>`
-    )
-  }
-
   /** Act 5 (34.8–42.5s and Infinity): Day-8 dish assay with quantitative neuron/glia shift bars. */
   function dishTest(time: number): string {
     const shown = phaseOut(time, ACT5, ACT5 + 0.55)
@@ -843,9 +781,6 @@ export function create(random: Random): Scene {
         if (enter <= 0) return ''
 
         const shift = d ? phaseInOut(time, start + 0.65, start + 1.85) : 0
-        const { stay, lost, added } = d ? changes[d - 1] : { stay: neurons, lost: [], added: [] }
-        const drawList = (list: Cell[], op: number) => list.map((c) => drawCell(c, cx, DISH.y + 3, op)).join('')
-
         const borderColor = d && sameOp > 0.2 ? COLOR.pink : COLOR.faint
         const borderOp = d ? mix(0.95, 0.85, sameOp) : 0.95
         const borderW = d && sameOp > 0.2 ? mix(0.95, 1.35, sameOp) : 0.95
@@ -872,10 +807,10 @@ export function create(random: Random): Scene {
               color: COLOR.ink,
               extra: 'style="font-size:11px;font-weight:600"',
             }) +
+            // The floor of the dish is cut out so that the cells below stay visible
+            `<g clip-path="url(#regulators-dish-${d})">` +
             placeMotif('m-culture-dish', cx, DISH.y, 0.34, { opacity: 0.84 }) +
-            drawList([...stay, ...glia], 1) +
-            drawList(lost, 1 - phaseOut(time, start + 0.65, start + 1.35)) +
-            drawList(added, phaseOut(time, start + 1.05, start + 1.85)) +
+            `</g>` +
             line(`M${trackX} 196H${trackX + trackW}`, COLOR.faint, 0.85) +
             // Neuron bar
             label(trackX, 213, { en: 'Neurons', ko: '신경세포' }, { color: COLOR.soft, extra: 'style="font-size:9.5px"' }) +

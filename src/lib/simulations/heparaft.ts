@@ -1,6 +1,9 @@
 /**
  * Dual retrieval-augmented prediction of drug-induced liver injury, after Hepa-RAFT (Choi and An, 2026).
  *
+ * The gene bars of every response profile (132 instead of 26 of the 5,000 genes) are drawn by a C++ program
+ * (public/sims/heparaft.wasm). This file draws the 165 drugs, the validation scatter, cards and labels.
+ *
  * 1. Clinical context & reference library: drug-induced liver injury (DILI) drives >50% of US acute
  *    liver failure cases and is the leading cause among 462 withdrawn medicines. Hepa-RAFT indexes
  *    165 reference drugs (118 DILI-linked, 71.5%) with measured 5,000-gene hepatocyte responses.
@@ -51,7 +54,6 @@ const TRIALS = 28
 /** Spatial geometry on 480 x 300 viewBox. */
 const DISC = { x: 120, y: 162, r: 95, dot: 2.65 }
 const PANEL = { left: 248, right: 466, inL: 258, inR: 456 }
-const GENE = (PANEL.inR - PANEL.inL + 2) / GENES
 const TOP = { base: 68, high: 21 }
 const FIRST = { base: 216, high: 28 }
 const ROW = { top: 146, step: 20.5, high: 8.8 }
@@ -226,25 +228,8 @@ export function create(random: Random): Scene {
     )
 
   const largest = (rows: number[][]) => Math.max(...rows.flat().map(Math.abs))
-  const topScale = 1 / largest([predicted[q], corrected])
-  const inRows = helpers.flatMap((i) => [...truth[i], ...predicted[i]].map(Math.abs)).sort((a, b) => a - b)
-  const rowScale = 1 / inRows[Math.floor(0.93 * inRows.length)]
-  const cut = (v: number[]) => v.map((x) => clamp(x, -1, 1))
-  const exampleScale = 1 / largest([truth[example]])
   const scatterScale = 1 / largest([truth[q], predicted[q], corrected])
 
-  /** One vertical bar per gene, up or down from baseline y. */
-  const bars = (values: number[], base: number, high: number, w: number) =>
-    values
-      .map((v, g) => {
-        const h = high * v
-        return box(PANEL.inL + g * GENE + (GENE - 2 - w) / 2, h > 0 ? base - h : base, w, Math.max(0.3, Math.abs(h)))
-      })
-      .join('')
-
-  const WIDE = GENE - 2
-  const THIN = 2.8
-  const scaled = (v: number[], k: number) => v.map((x) => x * k)
   const rule = (y: number) => line(`M${PANEL.inL} ${n1(y)}H${PANEL.inR}`, COLOR.faint, 0.85)
 
   /** Proportional 10-drug weighted vote strip (reused in Act 5 and Act 6 summary). */
@@ -422,7 +407,6 @@ export function create(random: Random): Scene {
     if (shown <= 0) return ''
     const ctxIn = phaseOut(time, 0.4, 1.0)
     const cardIn = phaseOut(time, 1.0, 1.5)
-    const grow = phaseOut(time, 1.2, 2.2)
     const inj = phaseOut(time, 2.3, 2.9)
     const cardW = PANEL.right - PANEL.left
 
@@ -446,8 +430,7 @@ export function create(random: Random): Scene {
             label(PANEL.inL, 99, { en: 'Record of one reference drug', ko: '기준 약물 하나의 기록' }, { color: COLOR.ink, extra: 'style="font-size:11.5px;font-weight:600"' }) +
             label(PANEL.inL, 113, { en: 'Measured in liver cells (5,000 genes)', ko: '간세포에서 측정한 5,000개 유전자 반응' }, { role: 'meta', color: COLOR.soft }) +
             rule(158) +
-            area(bars(scaled(truth[example], exampleScale * grow), 158, 30, WIDE), COLOR.ink) +
-            label(PANEL.inL, 202, { en: 'One bar: one gene  (up: active, down: less)', ko: '막대 하나가 유전자 하나 (위: 증가, 아래: 감소)' }, { role: 'meta', color: COLOR.dim }) +
+            label(PANEL.inL, 202, { en: '132 shown (up: active, down: less)', ko: '132개 표시 (위: 증가, 아래: 감소)' }, { role: 'meta', color: COLOR.dim }) +
             line(`M${PANEL.inL} 214H${PANEL.inR}`, COLOR.faint, 0.85) +
             fade(
               inj,
@@ -508,9 +491,6 @@ export function create(random: Random): Scene {
 
     const up = phaseInOut(time, SEARCH - 0.3, SEARCH + 0.5)
     const base = mix(FIRST.base, TOP.base, up)
-    const high = mix(FIRST.high, TOP.high, up)
-    const fix = phaseInOut(time, FIX + 0.7, FIX + 1.5)
-    const now = predicted[q].map((v, g) => mix(v, corrected[g], fix))
     const cardW = PANEL.right - PANEL.left
 
     return fade(
@@ -521,8 +501,6 @@ export function create(random: Random): Scene {
         rbox(PANEL.left, 30, cardW, 74, 6, COLOR.faint, `fill-opacity="0.15" stroke="${COLOR.faint}" stroke-width="0.9"`)
       ) +
         rule(base) +
-        area(bars(scaled(predicted[q], topScale * grow), base, high, WIDE), COLOR.dim) +
-        fade(phase(time, FIX + 0.65, FIX + 0.85), area(bars(scaled(now, topScale), base, high, THIN), COLOR.ink)) +
         // Act 2 heading inside lower card
         fade(
           grow * (1 - phase(time, SEARCH - 0.5, SEARCH - 0.1)),
@@ -539,7 +517,7 @@ export function create(random: Random): Scene {
         ) +
         fade(
           phaseOut(time, FIX + 1.1, FIX + 1.6),
-          label(PANEL.inL, 97, { en: 'Wide: before, narrow: after', ko: '넓은 막대: 보정 전, 좁은 막대: 보정 후' }, { role: 'meta', color: COLOR.dim })
+          label(PANEL.inL, 97, { en: 'Gray: before, white: after', ko: '회색: 보정 전, 흰색: 보정 후' }, { role: 'meta', color: COLOR.dim })
         )
     )
   }
@@ -549,29 +527,13 @@ export function create(random: Random): Scene {
     const shown = phase(time, SEARCH + 2.2, SEARCH + 2.7) * (1 - phase(time, ACC - 0.1, ACC + 0.4))
     if (shown <= 0) return ''
 
-    const measured = phase(time, ERRORS, ERRORS + 0.6)
-    const apart = phase(time, ERRORS + 1.2, ERRORS + 2.0)
-    const fly = phaseInOut(time, FIX, FIX + 0.95)
-    const flying = fly > 0 && fly < 1
     const cardW = PANEL.right - PANEL.left
 
     let out = rbox(PANEL.left, 112, cardW, 174, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`)
 
-    helpers.forEach((i, k) => {
+    helpers.forEach((_, k) => {
       const base = ROW.top + k * ROW.step
-      const grow = phase(time, SEARCH + 2.2 + 0.08 * k, SEARCH + 2.7 + 0.08 * k)
-      const p = scaled(predicted[i], rowScale)
-      const m = scaled(truth[i], rowScale)
       out += rule(base)
-      out += fade(1 - apart, area(bars(cut(scaled(p, grow)), base, ROW.high, WIDE), COLOR.dim))
-      const white = area(bars(cut(m.map((v, g) => v - apart * p[g])), base, ROW.high, THIN), COLOR.ink)
-      out += fade(measured * (1 - 0.65 * fly), white)
-      if (flying) {
-        out += fade(
-          (1 - fly) * 0.92,
-          area(bars(cut(m.map((v, g) => v - p[g])), mix(base, TOP.base, fly), ROW.high, THIN), COLOR.pink)
-        )
-      }
     })
 
     // Subtle upward transfer arrow when residual errors fly into the top prediction card
@@ -587,7 +549,7 @@ export function create(random: Random): Scene {
       )
 
     out += title(SEARCH + 2.2, ERRORS, { en: '7 drugs with closest predictions', ko: '예측 반응이 가장 비슷한 약물 7개' })
-    out += title(ERRORS, ERRORS + 1.3, { en: 'Wide: predicted, narrow: measured', ko: '넓은 막대: 예측값, 좁은 막대: 측정값' })
+    out += title(ERRORS, ERRORS + 1.3, { en: 'Gray: predicted, white: measured', ko: '회색: 예측값, 흰색: 측정값' })
     out += title(ERRORS + 1.3, FIX + 0.2, { en: 'Residual error (measured - predicted)', ko: '예측 오차 (측정값 - 예측값)' }, COLOR.pink)
     out += title(FIX + 0.05, ACC + 0.5, { en: 'Weighted mean error added above', ko: '오차의 가중 평균을 위쪽 예측에 반영' }, COLOR.pink)
 
