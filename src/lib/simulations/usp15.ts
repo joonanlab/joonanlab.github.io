@@ -499,8 +499,8 @@ export function create(random: Random): Scene {
       fade(
         1 - seqIn,
         label(14, 293, {
-          en: 'Progenitors (pink) ring neural rosettes; neurons (light) form outer layer',
-          ko: '전구세포(분홍)가 신경 로제트를 둘러싸고 신경세포(밝은 색)가 바깥층 형성',
+          en: 'Progenitors (pink) ring neural rosettes; neurons form the outer layer',
+          ko: '전구세포(분홍)가 신경 로제트를 둘러싸고 신경세포가 바깥층 형성',
         }, { role: 'meta', color: COLOR.dim })
       ) +
       fade(
