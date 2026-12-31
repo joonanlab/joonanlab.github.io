@@ -30,7 +30,6 @@ const META = { role: 'meta' } as const
 const INK = { color: COLOR.ink } as const
 const PINK = { color: COLOR.pink } as const
 const MIDDLE = { anchor: 'middle' } as const
-const RIGHT = { anchor: 'end' } as const
 
 export function create(): Scene {
   function organoids(t: number): string {
