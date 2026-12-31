@@ -313,7 +313,7 @@ export function create(): Scene {
       { en: 'Top probability (p1)', ko: '최대 확률 (p1)' },
       { en: 'Top to 2nd gap (p1 - p2)', ko: '1, 2위 확률 차' },
       { en: '2nd / top ratio (p2 / p1)', ko: '2위 / 1위 비율' },
-      { en: 'Entropy across types (H)', ko: '확률 엔트로피 (H)' },
+      { en: 'Type entropy (H)', ko: '확률 엔트로피 (H)' },
     ]
     const trackX = RP.x + 12
     const trackW = RP.w - 24
