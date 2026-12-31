@@ -1,6 +1,9 @@
 /**
  * USP15 dosage in human brain organoids, after Park et al. (2026), Molecules and Cells.
  *
+ * A C++ program (public/sims/usp15.wasm) draws the cells of acts 2 to 4, 400 for each line; this file draws
+ * everything else, so the shares, densities, times and places below are also those of that program.
+ *
  * 1. Molecular mechanism & isogenic CRISPR editing: USP15 removes ubiquitin tags that mark
  *    proteins for breakdown. An autism-associated variant shifts the translation start site.
  *    Editing only USP15 in one human stem cell line yields WT (0 altered, full protein),
@@ -21,7 +24,7 @@
  */
 import {
   COLOR, HALO, arrow, clamp, dots, easeOutBack, label, line, mix, n1, normal, phase, phaseInOut, phaseOut,
-  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  placeMotif, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_ORGANOID_3D, MOTIF_ORGANOID_ROSETTE, MOTIF_SYNAPSE_ACTIVE } from './motifs/organoid'
 
@@ -60,11 +63,13 @@ interface Line {
   protein: number
   /** Cross-sectional area of an organoid on day 100, in mm² (Fig. 1B). */
   size: number
-  /** Out of 100 cells (Fig. 2F). Cycling cells are among the progenitors. */
+  /** Percent of the cells (Fig. 2F). Cycling cells are among the progenitors. */
   progenitors: number
   cycling: number
   /** Cells in pseudotime bins two units wide, in percent (lineage 3, Fig. 3F). */
   density: number[]
+  /** Median pseudotime of that lineage. */
+  median: number
   /** Puncta along 200 µm of dendrite (Fig. 1G); `paired` have SYN1 and PSD95 together. */
   psd95: number
   paired: number
@@ -81,6 +86,7 @@ const LINES: Line[] = [
     progenitors: 47,
     cycling: 8,
     density: [7.5, 6, 6.2, 16.6, 8.3, 4.3, 5.5, 6.7, 10.4, 9.4, 12.1, 7],
+    median: 12.1,
     psd95: 34,
     paired: 5,
   },
@@ -94,6 +100,7 @@ const LINES: Line[] = [
     progenitors: 29,
     cycling: 2,
     density: [2.8, 0.9, 5.1, 7.3, 2.6, 3.3, 3.5, 4.6, 10.2, 13.3, 29.8, 16.6],
+    median: 19.5,
     psd95: 20,
     paired: 3,
   },
@@ -107,25 +114,22 @@ const LINES: Line[] = [
     progenitors: 57,
     cycling: 2,
     density: [3.1, 0.4, 18.7, 28.1, 7.5, 6.2, 3.9, 5.8, 8.9, 8.3, 6.4, 2.6],
+    median: 7.69,
     psd95: 23,
     paired: 3,
   },
 ]
 
-const CELLS = 100
 const PROTEIN = 8
 const SYN1 = 52
-/** Cells of each row shown on the pseudotime trajectory. */
-const ON_PATH = 60
-/** Pseudotime threshold where progenitors transition toward young neurons. */
-const NEURON = 13.5
+/** Turn of the three rosettes in each organoid; the C++ program places the cells around them. */
+const TURN = [0.5, 2.3, 1.35]
 const DAYS = 107
 
 /** Shared lane geometry for Acts 2–4 (three horizontal lanes for WT, Het, Hom). */
 const LANE = { x: 14, w: 452, top: 46, pitch: 78, h: 72, divX: 114 }
 const DISH = { growX: 196, asideX: 152, cy: 36, r: 25.5 }
-const GRID = { x: 196, y: 17, stepX: 8.7, stepY: 9.4, rows: 5 }
-const PATH = { x: 128, w: 324, baseY: 57, binW: 7.2, up: 4.8 }
+const PATH = { x: 128, w: 324, baseY: 57 }
 const SYN = { top: 36, pitch: 52, h: 48, trackX: 104, trackW: 280, shaftOffY: 36 }
 
 /** Timeline in seconds (~41.0s = 1.58x of original 26.0s). */
@@ -194,61 +198,10 @@ export function create(random: Random): Scene {
     const synTop = SYN.top + SYN.pitch * g
     const radius = DISH.r * Math.sqrt(group.size / LINES[0].size)
 
-    // Cells packed inside the organoid around three neural rosettes.
-    const turn = 2 * Math.PI * random()
-    const places = range(CELLS).map((i): Point => {
-      const r = Math.sqrt((i + 0.5) / CELLS)
-      const a = turn + 2.39996 * i
-      return [r * Math.cos(a), r * Math.sin(a)]
-    })
     const rosettes = range(3).map((i): Point => [
-      0.48 * Math.cos(turn + 2.0944 * i),
-      0.48 * Math.sin(turn + 2.0944 * i),
+      0.48 * Math.cos(TURN[g] + 2.0944 * i),
+      0.48 * Math.sin(TURN[g] + 2.0944 * i),
     ])
-    const depth = places.map(([x, y]) => Math.min(...rosettes.map((c) => Math.hypot(x - c[0], y - c[1]))))
-    const inner = range(CELLS).sort((a, b) => depth[a] - depth[b])
-    const early = shuffle(inner.slice(0, group.progenitors), random)
-    const late = shuffle(inner.slice(group.progenitors), random)
-
-    // Pseudotime sampled at stratified quantiles of the published Fig. 3F density.
-    const total = group.density.reduce((a, b) => a + b, 0)
-    const pseudotime = range(ON_PATH).map((i) => {
-      let left = ((i + 0.2 + 0.6 * random()) / ON_PATH) * total
-      let bin = 0
-      while (bin < group.density.length - 1 && left > group.density[bin]) {
-        left -= group.density[bin]
-        bin++
-      }
-      return 2 * (bin + left / group.density[bin])
-    })
-
-    const unitX = PATH.w / 24
-    const height = new Map<number, number>()
-    const spots = pseudotime.map((t): Point => {
-      const bin = clamp(Math.floor((t * unitX) / PATH.binW), 0, Math.floor(PATH.w / PATH.binW) - 1)
-      const level = height.get(bin) ?? 0
-      height.set(bin, level + 1)
-      return [PATH.x + PATH.binW * (bin + 0.5), -PATH.up * (level + 0.5)]
-    })
-    const young = pseudotime.filter((t) => t < NEURON).length
-
-    const cells = [...early, ...late].map((placeIdx, i) => {
-      const neuron = i >= group.progenitors
-      const k = neuron ? i - group.progenitors + young : i
-      const spot = (neuron ? k < ON_PATH : k < young) ? spots[k] : null
-      const rank = i - group.progenitors
-      return {
-        place: places[placeIdx],
-        born: placeIdx / CELLS,
-        neuron,
-        turns: neuron ? (rank < 43 ? mix(0.28, 0.56, random()) : mix(0.58, 0.94, random())) : Infinity,
-        cycling: i < group.cycling,
-        grid: [GRID.x + GRID.stepX * Math.floor(i / GRID.rows), laneTop + GRID.y + GRID.stepY * (i % GRID.rows)] as Point,
-        spot,
-        wait: random(),
-      }
-    })
-
     // Synaptic puncta along a 200 µm dendrite (Fig. 1G).
     const gap = SYN.trackW / group.psd95
     const post = range(group.psd95).map((i) => SYN.trackX + gap * (i + 0.28 + 0.44 * random()))
@@ -261,10 +214,9 @@ export function create(random: Random): Scene {
       -(i % 2 ? 17.5 : 12.2) - 1.4 * random(),
     ])
 
-    const median = (pseudotime[ON_PATH / 2 - 1] + pseudotime[ON_PATH / 2]) / 2
     const kde = densityPath(group.density, PATH.x, PATH.w, laneTop + PATH.baseY, 41)
 
-    return { ...group, g, laneTop, synTop, radius, rosettes, cells, median, kde, post, pairs, pre }
+    return { ...group, g, laneTop, synTop, radius, rosettes, kde, post, pairs, pre }
   })
 
   type Row = (typeof rows)[number]
@@ -456,8 +408,8 @@ export function create(random: Random): Scene {
     return fade(shown, out)
   }
 
-  /** Animated single cells, organoid silhouettes, and rosette lumens across Acts 2–4. */
-  function cellsAndOrganoids(time: number): string {
+  /** Organoid silhouettes and rosette lumens across Acts 2 and 3. */
+  function organoids(time: number): string {
     const shown = phaseInOut(time, T_GROW - 0.05, T_GROW + 0.45) * (1 - phaseInOut(time, T_SYN - 0.45, T_SYN + 0.1))
     if (shown <= 0) return ''
 
@@ -472,7 +424,6 @@ export function create(random: Random): Scene {
     rows.forEach((row) => {
       const top = row.laneTop
       const y0 = top + DISH.cy
-      const base = top + PATH.baseY
       const rad = row.radius * Math.sqrt(Math.min(1, count)) * dishScale
 
       // Organoid 3D + rosette cytoarchitecture backdrop (fades out when pseudotime starts)
@@ -487,60 +438,13 @@ export function create(random: Random): Scene {
           .join('')
         out += fade(
           orgVis,
-          placeMotif('m-organoid-3d', dishX, y0, (rad * 2.2) / 790, { opacity: 0.24 }) +
-            placeMotif('m-organoid-rosette', dishX, y0, (rad * 1.95) / 380, { color: COLOR.pink, opacity: 0.26 * grown }) +
+          placeMotif('m-organoid-3d', dishX, y0, (rad * 2.2) / 790, { opacity: 0.24 * aside }) +
+            placeMotif('m-organoid-rosette', dishX, y0, (rad * 1.95) / 380, { color: COLOR.pink, opacity: 0.26 * aside }) +
             `<circle cx="${n1(dishX)}" cy="${n1(y0)}" r="${n1(rad + 3.5)}" fill="none" stroke="${COLOR.dim}" stroke-width="0.9" stroke-dasharray="2.5 2.5" stroke-opacity="0.72"/>` +
             fade(grown, lumenRings)
         )
       }
 
-      // 100 individual cells flowing: Organoid -> 20x5 Cell Matrix -> CThPN Pseudotime
-      const groups: Record<string, Point[]> = {}
-      let rings = ''
-      let lone = ''
-
-      row.cells.forEach((cell) => {
-        const born = phase(count, cell.born, cell.born + 0.07)
-        if (born <= 0) return
-        const sortT = phaseInOut(time, T_SORT + 1.1 * cell.wait, T_SORT + 1.1 * cell.wait + 0.85)
-        const alignT = phaseInOut(time, T_PATH + 0.65 * cell.wait, T_PATH + 0.65 * cell.wait + 0.95)
-
-        const reach = row.radius * dishScale * mix(0.75, 1, born)
-        const startX = dishX + cell.place[0] * reach
-        const startY = y0 + cell.place[1] * reach
-        let x = mix(startX, cell.grid[0], sortT)
-        let y = mix(startY, cell.grid[1], sortT)
-        if (cell.spot) {
-          x = mix(x, cell.spot[0], alignT)
-          y = mix(y, base + cell.spot[1], alignT)
-        }
-
-        const color = grown < 0.12 ? COLOR.soft : grown < cell.turns ? COLOR.pink : COLOR.ink
-        const r =
-          sortT <= 0
-            ? mix(1.9, 2.1, grown) * mix(0.45, 1, born)
-            : mix(mix(2.1, 2.85, sortT), 2.15, alignT)
-
-        if (cell.spot) {
-          const key = `${color} ${n1(r)}`
-          ;(groups[key] ??= []).push([x, y])
-        } else {
-          lone += fade(1 - alignT, dots([[x, y]], r, color))
-        }
-
-        if (cell.cycling) {
-          rings += fade(
-            sortT * (1 - alignT),
-            `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r + 0.75)}" fill="none" stroke="${COLOR.ink}" stroke-width="1.35"/>`
-          )
-        }
-      })
-
-      const packed = Object.entries(groups).map(([key, points]) => {
-        const [color, r] = key.split(' ')
-        return dots(points, Number(r), color)
-      })
-      out += packed.join('') + lone + rings
     })
 
     return fade(shown, out)
@@ -653,7 +557,7 @@ export function create(random: Random): Scene {
       label(125, ly, { en: 'Dividing progenitor', ko: '분열하는 전구세포' }, { role: 'meta', color: COLOR.soft }) +
       dots([[262, ly - 3.5]], 3.2, COLOR.ink) +
       label(270, ly, { en: 'Neuron', ko: '신경세포' }, { role: 'meta', color: COLOR.soft }) +
-      label(466, ly, { en: '100 dots = 100%', ko: '100점 = 100%' }, { anchor: 'end', role: 'meta', color: COLOR.dim })
+      label(466, ly, { en: '400 dots = 100%', ko: '400점 = 100%' }, { anchor: 'end', role: 'meta', color: COLOR.dim })
 
     return fade(shown, out)
   }
@@ -902,7 +806,7 @@ export function create(random: Random): Scene {
       act2Metrics(time) +
       act3Metrics(time) +
       act4Path(time) +
-      cellsAndOrganoids(time) +
+      organoids(time) +
       act5(time),
     caption(time) {
       if (time < T_EDIT) {
