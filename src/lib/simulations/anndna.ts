@@ -1,11 +1,16 @@
 /**
  * Teaching an AI to read DNA with known annotations, after annDNA (Sim et al., 2026).
  *
+ * A C++ program (public/sims/anndna.wasm) trains three small models and draws the DNA strip and the score
+ * bars of acts 1 to 3, one for each of 1,000 letters; this file draws everything else, so the times and
+ * places below are also those of that program. `at` carries what the text needs: the letters of act 1, the
+ * 14 changes and the picks of each model.
+ *
  * 1. Unpunctuated DNA & functional annotations: human DNA (~3 billion A/C/G/T letters) has no
  *    spaces or punctuation; genomic language models learn by guessing masked letters from context.
- *    Decades of experiments have mapped functional elements (enhancers, promoters, exons).
- * 2. Three-model training & knowledge distillation: synthetic DNA carries an enhancer, a promoter
- *    and two exons. Three small logistic models stand in for the language models of the paper:
+ *    The view then steps back from 44 letters to the 1,000 that the models of the paper read at once,
+ *    with known functional elements (an enhancer, a promoter, two exons) marked below.
+ * 2. Three-model training & knowledge distillation, with 15% of the letters hidden as in the paper:
  *    - annDNA-seq guesses a hidden letter from surrounding letters alone;
  *    - annDNA-full (teacher, 1x params) uses surrounding letters and annotations;
  *    - annDNA-distilled (student, 1/3 params) sees only letters and learns to match the teacher.
@@ -23,10 +28,9 @@
  *    cover only the human genome, and are research models not for clinical diagnosis.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, normal, phase, phaseInOut, phaseOut,
-  range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, arrow, clamp, label, line, mix, n1, phase, phaseInOut, phaseOut,
+  range, type Bilingual, type Scene,
 } from './core'
-import { dot, fit, sigmoid, type Row } from './logistic'
 
 const MONO = 'font-family:var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)'
 
@@ -39,26 +43,19 @@ const DEFS =
   `</linearGradient>`
 
 const LETTERS = 'ACGT'
-/** Functional class of each synthetic base: background or one of three working elements. */
-const NONE = 0
+/** The three kinds of working element. */
 const ENHANCER = 1
 const PROMOTER = 2
 const EXON = 3
-const PARTS = [ENHANCER, PROMOTER, EXON]
 
-/** For each element class, the base that most often follows A, C, G and T. */
-const NEXT = [
-  [0, 1, 2, 3], // runs of one letter
-  [1, 3, 0, 2], // TGAC
-  [3, 2, 1, 0], // AT and CG in turn
-  [2, 0, 3, 1], // AGTC
-]
-const FOLLOW = 0.8
+/** Elements on the 1,000 letters, as [kind, from, to]; the C++ program writes the letters. */
+type Run = [kind: number, from: number, to: number]
+const SHOWN: Run[] = [[ENHANCER, 70, 205], [PROMOTER, 315, 455], [EXON, 455, 615], [EXON, 750, 905]]
+const FRESH: Run[] = [[PROMOTER, 70, 205], [EXON, 205, 340], [EXON, 455, 610], [ENHANCER, 725, 880]]
 
+/** Letters drawn as text in act 1, out of the 1,000 that the models read. */
 const LENGTH = 44
-const REACH = 4
-const FADE = 0.6
-const LESSONS = 20
+const LETTERS_READ = 1000
 const CHANGES = 14
 const PICKS = CHANGES / 2
 
@@ -69,7 +66,8 @@ const MAP = { top: 50.5, h: 9.5, name: 71.5 }
 const LANE = { first: 89, step: 64, header: 9, cardTop: 14, base: 45, h: 28 }
 
 /** Timeline in seconds (38.0s = 1.56x of original 24.4s across five scientific acts). */
-const MARKS = 2.8
+const ZOOM = 2.7
+const MARKS = 3.2
 const LEARN = [6.4, 9.8, 13.5]
 const LESSON = [2.4, 2.5, 3.3]
 const NEW = 17.8
@@ -81,20 +79,10 @@ const COMPARE = 31.4
 const LIMITS = 34.4
 const END = 38.0
 
-/** Gradient-descent checkpoints retained per model. */
-const STOPS = [0, 1, 2, 3, 5, 7, 10, 14, 20, 28, 40]
-const LAST = STOPS.length - 1
-
 /** Published benchmark geometry (Act 4-5, left column). */
 const BENCH_CARD = { x: 16, y: 48, w: 262, h: 228 }
 const AXIS = { x0: 110, x1: 250, min: 47, max: 82, top: 75, bottom: 254 }
 const RIGHT_CARD = { x: 288, w: 176, topY: 48, topH: 108, botY: 164, botH: 112 }
-
-interface Dna {
-  letters: number[]
-  kinds: number[]
-  runs: Array<[number, number, number]>
-}
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
@@ -105,97 +93,22 @@ function diamond(cx: number, cy: number, r: number, fill: string, extra = ''): s
   return `<path d="${d}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
 }
 
-function dna(order: number[], random: Random): Dna {
-  const size = [3, 6, 6, 6]
-  const kinds: number[] = []
-  const runs: Dna['runs'] = []
-  order.forEach((kind, i) => {
-    const last = i === order.length - 1
-    const n = last ? LENGTH - kinds.length : size[kind] + (i ? 2 * Number(kind === NONE) : 0) + Math.floor(2 * random())
-    runs.push([kind, kinds.length, kinds.length + n])
-    kinds.push(...range(n).map(() => kind))
-  })
-  const letters: number[] = []
-  kinds.forEach((kind, i) => letters.push(i && random() < FOLLOW ? NEXT[kind][letters[i - 1]] : Math.floor(4 * random())))
-  return { letters, kinds, runs }
-}
-const GENE_LAST = [NONE, ENHANCER, NONE, PROMOTER, EXON, NONE, EXON, NONE]
-const GENE_FIRST = [NONE, PROMOTER, EXON, NONE, EXON, NONE, ENHANCER, NONE]
-
-/** Neighbouring letter pairs around a masked base; the base itself stays hidden. */
-function around({ letters }: Dna, at: number): Row {
-  const row = range(17).map((i) => (i ? 0 : 1))
-  for (let i = Math.max(0, at - REACH); i < Math.min(LENGTH - 1, at + REACH); i++)
-    if (i !== at && i + 1 !== at) row[1 + 4 * letters[i] + letters[i + 1]] += FADE ** (i < at ? at - i - 2 : i - at - 1)
-  return row
-}
-
-/** Neighbouring letter pairs plus flanking functional annotations. */
-function annotated(piece: Dna, at: number): Row {
-  const side = [at - 1, at + 1].map((i) => piece.kinds[i] ?? NONE)
-  return [...around(piece, at), ...PARTS.map((kind) => side.filter((k) => k === kind).length)]
-}
-
-/** Fit a model and its linear functional-element probe across gradient-descent checkpoints. */
-function train(input: (piece: Dna, at: number) => Row, pieces: Dna[], targets: number[][], random: Random) {
-  const rows = pieces.flatMap((piece) => range(LENGTH).map((at) => input(piece, at)))
-  const inside = pieces.flatMap((piece) => piece.kinds.map((kind) => (kind === NONE ? 0 : 1)))
-  const models = targets.map((y) => fit(rows, y, rows[0].map(() => 0.5 * normal(random)), STOPS, 4, 0.001))
-  const output = (row: Row, stop: number) => models.map((kept) => sigmoid(dot(kept[stop], row)))
-  const centred = (row: Row, stop: number) => [1, ...output(row, stop).map((v) => 4 * (v - 0.25))]
-  const probe = fit(rows.map((row) => centred(row, LAST)), inside, range(targets.length + 1).map(() => 0), [150], 0.5, 0.001)[0]
-  return {
-    outputs: rows.map((row) => output(row, LAST)),
-    bars: (piece: Dna, stop: number) => range(LENGTH).map((at) => sigmoid(dot(probe, centred(input(piece, at), stop)))),
-  }
-}
-
-/** Pick 14 non-adjacent substitutions: 7 with effect (mostly inside functional parts), 7 neutral. */
-function changes(piece: Dna, random: Random) {
-  const taken: number[] = []
-  const pick = (n: number, inside: boolean) => {
-    const out: number[] = []
-    for (const at of shuffle(range(LENGTH), random)) {
-      if (out.length === n) break
-      if ((piece.kinds[at] !== NONE) !== inside || taken.some((t) => Math.abs(t - at) < 2)) continue
-      out.push(at)
-      taken.push(at)
-    }
-    return out
-  }
-  const effect = [...pick(PICKS - 1, true), ...pick(1, false)]
-  const none = [...pick(1, true), ...pick(PICKS - 1, false)]
-  return { effect, all: [...effect, ...none].sort((a, b) => a - b) }
-}
-
 const axisX = (pct: number) => mix(AXIS.x0, AXIS.x1, clamp((pct - AXIS.min) / (AXIS.max - AXIS.min)))
 
-export function create(random: Random): Scene {
-  const pieces = range(LESSONS).map((i) => dna(i % 2 ? GENE_FIRST : GENE_LAST, random))
-  const letters = pieces.flatMap((piece) => piece.letters)
-  const kinds = pieces.flatMap((piece) => piece.kinds)
-  const alone = train(around, pieces, range(4).map((b) => letters.map((l) => (l === b ? 1 : 0))), random)
-  const teacher = train(annotated, pieces, PARTS.map((part) => kinds.map((k) => (k === part ? 1 : 0))), random)
-  const student = train(around, pieces, PARTS.map((_, k) => teacher.outputs.map((out) => out[k])), random)
-  const models = [alone, teacher, student]
-
-  function exam() {
-    const piece = dna(GENE_FIRST, random)
-    const { effect, all } = changes(piece, random)
-    const bars = models.map((model) => model.bars(piece, LAST))
-    const picks = bars.map((bar) => [...all].sort((a, b) => bar[b] - bar[a]).slice(0, PICKS))
-    const found = picks.map((list) => list.filter((at) => effect.includes(at)).length)
-    const swap = all.map((at) => (piece.letters[at] + 1 + Math.floor(3 * random())) % 4)
-    return { piece, effect, all, bars, picks, found, swap }
-  }
-  let test = exam()
-  const ranked = ({ all, found }: typeof test) => all.length === CHANGES && found[0] <= 4 && found[2] > found[0] && found[1] > found[2]
-  for (let i = 0; i < 300 && !ranked(test); i++) test = exam()
-
-  const shown = dna(GENE_LAST, random)
-  const lessons = models.map((model) => STOPS.map((_, stop) => model.bars(shown, stop)))
+export function create(): Scene {
+  /** Letters of act 1 and the test, as the C++ program computed them. */
+  const read = (at: ArrayLike<number>) => ({
+    letters: range(LENGTH).map((i) => LETTERS[at[100 + i]] ?? ''),
+    changes: at.length ? range(CHANGES).map((i) => ({ at: at[10 + i], letter: LETTERS[at[24 + i]], effect: at[38 + i] > 0 })) : [],
+    picks: range(3).map((m) => range(CHANGES).filter((i) => at[52 + CHANGES * m + i] > 0)),
+    found: range(3).map((m) => at[94 + m] ?? 0),
+  })
+  type Read = ReturnType<typeof read>
 
   const X = (at: number) => LEFT + at * STEP
+  /** Middle of a letter, and its left edge, when all 1,000 are in view. */
+  const EDGE = (at: number) => LEFT - 5 + (at * LENGTH * STEP) / LETTERS_READ
+  const P = (at: number) => EDGE(at + 0.5)
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
@@ -206,21 +119,21 @@ export function create(random: Random): Scene {
     [EXON]: { en: 'Exon', ko: '엑손' },
   }
 
-  /** Coordinate ruler ticks along the top genomic track. */
-  function ruler(): string {
-    let out = `<rect x="${LEFT - 5}" y="25" width="${X(LENGTH) - LEFT}" height="1" fill="url(#anndna-rail-fade)"/>`
-    ;[0, 10, 20, 30, 40].forEach((pos) => {
-      const tx = X(pos)
-      out += line(`M${n1(tx)} 22V26`, COLOR.dim, 0.85, 'opacity="0.7"')
-    })
-    return out
+  /** Ruler over the letters: a tick every 10 of 44 letters, then every 100 of 1,000. */
+  function ruler(back: number): string {
+    const tick = (x: number) => line(`M${n1(x)} 22V26`, COLOR.dim, 0.85, 'opacity="0.7"')
+    return (
+      `<rect x="${LEFT - 5}" y="25" width="${X(LENGTH) - LEFT}" height="1" fill="url(#anndna-rail-fade)"/>` +
+      fade(1 - 2 * back, [0, 10, 20, 30, 40].map((pos) => tick(X(pos))).join('')) +
+      fade(2 * back - 1, range(9).map((i) => tick(EDGE(100 * (i + 1)))).join(''))
+    )
   }
 
-  /** Masked-token prediction indicator in Act 1 before annotations arrive. */
+  /** Masked-token prediction indicator in act 1, before the view steps back. */
   function maskedProbe(time: number): string {
-    const active = phase(time, 0.8, 1.15) * (1 - phase(time, MARKS - 0.35, MARKS))
+    const active = phase(time, 0.8, 1.15) * (1 - phase(time, ZOOM - 0.35, ZOOM))
     if (active <= 0) return ''
-    const sweep = phaseInOut(time, 1.1, MARKS - 0.45)
+    const sweep = phaseInOut(time, 1.1, ZOOM - 0.45)
     const idx = Math.round(mix(12, 31, sweep))
     const cx = X(idx)
     const leftX = X(Math.max(0, idx - 3))
@@ -235,20 +148,27 @@ export function create(random: Random): Scene {
     )
   }
 
-  /** DNA letters + genome-browser annotation track (enhancer, promoter with TSS arrow, exons + intron). */
-  function strand(piece: Dna, time: number, typed: number, marked: number, isMaskedPhase = false): string {
-    let out = ruler()
-    let bands = ''
+  /** Which letter of act 1 the probe hides now. */
+  const hiddenNow = (time: number) => (time >= 0.8 && time < ZOOM ? Math.round(mix(12, 31, phaseInOut(time, 1.1, ZOOM - 0.45))) : -1)
+
+  /** The 44 letters of act 1. They shrink into the middle of the strip as the view steps back. */
+  function letterRow(time: number, letters: string[]): string {
+    const back = phaseInOut(time, ZOOM, ZOOM + 0.95)
+    const scale = (LENGTH / LETTERS_READ) ** back
+    const row = letters
+      .map((letter, i) => (i >= time * 28 || i === hiddenNow(time) ? '' : label(X(i), LETTER_Y, letter, { anchor: 'middle', color: COLOR.soft, extra: LETTER_STYLE })))
+      .join('')
+    return fade(1 - phase(back, 0.02, 0.3), `<g transform="translate(240 ${LETTER_Y - 4}) scale(${scale.toFixed(3)}) translate(-240 ${4 - LETTER_Y})">${row}</g>`)
+  }
+
+  /** Genome-browser annotation track (enhancer, promoter with TSS arrow, exons + intron). */
+  function strand(runs: Run[], marked: number, back: number): string {
     let track = ''
     let titles = ''
-    const lanes = range(3).reduce((s, m) => s + phase(time, LEARN[m] - 0.35, LEARN[m] + 0.15), 0)
-    const depth = Math.max(MAP.name + 6, LANE.first + LANE.base + (lanes - 1) * LANE.step + 2) - MAP.top
 
-    for (const [kind, from, to] of piece.runs) {
-      if (kind === NONE) continue
-      const x = X(from) - STEP / 2 + 0.8
-      const w = (to - from) * STEP - 1.6
-      bands += box(x, MAP.top, w, depth)
+    for (const [kind, from, to] of runs) {
+      const x = EDGE(from) + 0.8
+      const w = EDGE(to) - EDGE(from) - 1.6
       if (kind === EXON) {
         track += rbox(x, MAP.top, w, MAP.h, 2.5, COLOR.ink, 'fill-opacity="0.78"')
       } else if (kind === PROMOTER) {
@@ -265,9 +185,9 @@ export function create(random: Random): Scene {
       })
     }
 
-    const exons = piece.runs.filter(([kind]) => kind === EXON)
-    const ex0End = X(exons[0][2]) - STEP / 2
-    const ex1Start = X(exons[1][1]) - STEP / 2
+    const exons = runs.filter(([kind]) => kind === EXON)
+    const ex0End = EDGE(exons[0][2])
+    const ex1Start = EDGE(exons[1][1])
     const intronMidY = MAP.top + MAP.h / 2
     const intronMidX = (ex0End + ex1Start) / 2
     const intron = line(
@@ -275,32 +195,24 @@ export function create(random: Random): Scene {
       COLOR.soft,
       1.2
     )
-    out += fade(marked, area(bands, COLOR.faint, 'fill-opacity="0.30"') + intron + track + titles)
-
-    const maskSweep = isMaskedPhase ? phaseInOut(time, 1.1, MARKS - 0.45) : -1
-    const maskIdx = isMaskedPhase && time >= 0.8 && time < MARKS ? Math.round(mix(12, 31, maskSweep)) : -1
-
-    piece.letters.forEach((l, i) => {
-      if (i >= typed) return
-      if (i === maskIdx) return
-      const k = piece === test.piece ? test.all.indexOf(i) : -1
-      const turn = k < 0 ? 0 : phaseOut(time, CHANGE + 0.065 * k, CHANGE + 0.065 * k + 0.38)
-      const lit = piece.kinds[i] === NONE ? COLOR.soft : marked > 0.5 ? COLOR.ink : COLOR.soft
-      const oldOp = Math.max(0, 1 - turn * 2.2)
-      const newOp = Math.max(0, (turn - 0.45) * 1.9)
-      if (oldOp > 0) out += fade(oldOp, label(X(i), LETTER_Y, LETTERS[l], { anchor: 'middle', color: lit, extra: LETTER_STYLE }))
-      if (newOp > 0) {
-        const told = test.effect.includes(i) ? phaseOut(time, ANSWER, ANSWER + 0.45) : 0
-        out += fade(
-          newOp,
-          rbox(X(i) - 5.1, LETTER_Y - 10.8, 10.2, 13.8, 2.2, COLOR.bg, `stroke="${COLOR.ink}" stroke-width="1"`) +
-            fade(told, rbox(X(i) - 5.1, LETTER_Y - 10.8, 10.2, 13.8, 2.2, COLOR.pink, `stroke="${COLOR.pink}" stroke-width="1"`)) +
-            label(X(i), LETTER_Y, LETTERS[test.swap[k]], { anchor: 'middle', color: told > 0.5 ? COLOR.bg : COLOR.ink, extra: LETTER_STYLE })
-        )
-      }
-    })
-    return out
+    return ruler(back) + fade(marked, intron + track + titles)
   }
+
+  /** The 14 changed letters, boxed on the strip. */
+  const changed = (time: number, { changes }: Read) =>
+    changes
+      .map(({ at, letter, effect }, k) => {
+        const turn = phaseOut(time, CHANGE + 0.065 * k, CHANGE + 0.065 * k + 0.38)
+        const told = effect ? phaseOut(time, ANSWER, ANSWER + 0.45) : 0
+        const look = (color: string, edge: string) => rbox(P(at) - 5.1, LETTER_Y - 10.8, 10.2, 13.8, 2.2, color, `stroke="${edge}" stroke-width="1"`)
+        return fade(
+          turn,
+          look(COLOR.bg, COLOR.ink) +
+            fade(told, look(COLOR.pink, COLOR.pink)) +
+            label(P(at), LETTER_Y, letter, { anchor: 'middle', color: told > 0.5 ? COLOR.bg : COLOR.ink, extra: LETTER_STYLE })
+        )
+      })
+      .join('')
 
   const laneTitles: Bilingual[] = [
     { en: 'annDNA-seq: letters only', ko: 'annDNA-seq: 글자만 학습' },
@@ -314,49 +226,31 @@ export function create(random: Random): Scene {
     { en: '1/3 params, no marks', ko: '1/3 크기, 주석 불필요' },
   ]
 
-  function lane(m: number, time: number): string {
+  function lane(m: number, time: number, { changes, picks, found }: Read): string {
     const seen = phase(time, LEARN[m] - 0.35, LEARN[m] + 0.15)
     if (seen <= 0) return ''
     const y = LANE.first + m * LANE.step
     const headY = y + LANE.header
-    const cardY = y + LANE.cardTop
     const base = y + LANE.base
-    const f = clamp((time - LEARN[m] - 0.25) / LESSON[m]) * LAST
-    const s = Math.min(LAST - 1, Math.floor(f))
-    const renew = phaseInOut(time, NEW + 0.45, NEW + 1.25)
-    const tested = phaseOut(time, CHANGE, CHANGE + 0.55)
     const ansReady = phaseOut(time, ANSWER + 0.35, ANSWER + 0.85)
-
-    let plain = ''
-    let changed = ''
-    range(LENGTH).forEach((at) => {
-      const v = mix(mix(lessons[m][s][at], lessons[m][s + 1][at], f - s), test.bars[m][at], renew)
-      const h = Math.max(1.2, v * LANE.h)
-      const rect = rbox(X(at) - 3.3, base - h, 6.6, h, 1, 'currentColor')
-      if (test.all.includes(at)) changed += rect
-      else plain += rect
-    })
 
     const isStudent = m === 2
     const pillColor = isStudent ? COLOR.pink : COLOR.soft
     let out =
-      rbox(LEFT - 5, cardY, X(LENGTH) - LEFT, base - cardY + 1, 3, COLOR.faint, `fill-opacity="0.16" stroke="${COLOR.faint}" stroke-opacity="0.48" stroke-width="0.75"`) +
       label(LEFT - 5, headY, laneTitles[m], { color: COLOR.ink, extra: 'style="font-size:11.5px;font-weight:600"' }) +
       fade(
         1 - ansReady,
         label(X(LENGTH) - 5, headY, laneMeta[m], { anchor: 'end', color: pillColor, role: 'meta', extra: isStudent ? 'style="font-weight:600"' : '' })
       ) +
-      `<g color="${COLOR.soft}" opacity="${mix(0.92, 0.36, tested).toFixed(2)}">${plain}</g>` +
-      `<g color="${tested > 0 ? COLOR.ink : COLOR.soft}">${changed}</g>` +
       line(`M${LEFT - 5} ${base + 0.5}H${X(LENGTH) - 5}`, COLOR.dim, 0.9)
 
-    test.picks[m].forEach((at, k) => {
+    picks[m].forEach((pick, k) => {
       const at0 = PICK + 0.25 + 0.16 * k
       const drop = phaseOut(time, at0, at0 + 0.28)
       if (drop <= 0) return
       const told = phaseOut(time, ANSWER, ANSWER + 0.45)
-      const right = test.effect.includes(at)
-      const cx = n1(X(at))
+      const { at, effect: right } = changes[pick]
+      const cx = n1(P(at))
       const cy = n1(base + 7.5)
       out += fade(
         drop,
@@ -365,7 +259,7 @@ export function create(random: Random): Scene {
       )
     })
 
-    const n = test.found[m]
+    const n = found[m]
     out += fade(
       ansReady,
       rbox(X(LENGTH) - 77, headY - 10.5, 72, 13.5, 6.5, COLOR.pink, `fill-opacity="${m === 0 ? '0.08' : '0.16'}" stroke="${COLOR.pink}" stroke-opacity="${m === 0 ? '0.35' : '0.68'}" stroke-width="0.8"`) +
@@ -374,24 +268,21 @@ export function create(random: Random): Scene {
     return fade(seen, out)
   }
 
-  /** Teacher-to-student distillation transfer overlay on Lane 3. */
+  /** Teacher-to-student arrow; the C++ program draws the teacher's scores over those of the student. */
   function distillation(time: number): string {
     const active = phaseOut(time, LEARN[2], LEARN[2] + 0.45) * (1 - phase(time, NEW - 0.35, NEW + 0.05))
     if (active <= 0) return ''
     const teacherBase = LANE.first + LANE.step + LANE.base
-    const studentBase = LANE.first + 2 * LANE.step + LANE.base
-    const goal = lessons[1][LAST].map((v, at) => `${at ? 'L' : 'M'}${X(at) - 5} ${n1(studentBase - v * LANE.h)}h${STEP}`).join('')
-    const ax = 342
+    const ax = 327
     return fade(
       active,
-      line(goal, COLOR.pink, 1.25, 'opacity="0.92"') +
-        line(arrow([ax, teacherBase + 3], [ax, teacherBase + 25], 5.5), COLOR.pink, 1.8) +
+      line(arrow([ax, teacherBase + 3], [ax, teacherBase + 25], 5.5), COLOR.pink, 1.8) +
         label(ax - 7, teacherBase + 16.5, { en: 'distills to', ko: '표현 전달' }, { anchor: 'end', color: COLOR.pink, role: 'meta', extra: `style="font-weight:600" ${HALO}` })
     )
   }
 
   /** Acts 1-3 combined wrapper (fades cleanly into Acts 4-5 benchmark view). */
-  function syntheticStage(time: number): string {
+  function syntheticStage(time: number, now: Read): string {
     const stageVis = 1 - phaseInOut(time, BENCH - 0.5, BENCH + 0.1)
     if (stageVis <= 0) return ''
     const liftY = 74 * (1 - phaseInOut(time, LEARN[0] - 1.1, LEARN[0] - 0.35))
@@ -405,11 +296,11 @@ export function create(random: Random): Scene {
 
     const topMeta =
       fade(
-        oldVis * (1 - marksVis),
+        oldVis * (1 - phase(time, ZOOM, ZOOM + 0.4)),
         label(X(LENGTH) - 5, 16, { en: '~3B letters, no spaces', ko: '약 30억 글자, 띄어쓰기 없음' }, { anchor: 'end', color: COLOR.dim, role: 'meta' })
       ) +
       fade(
-        oldVis * marksVis,
+        oldVis * phase(time, MARKS, MARKS + 0.5),
         label(X(LENGTH) - 5, 16, { en: 'Known functional annotations', ko: '실험으로 밝힌 기능 주석' }, { anchor: 'end', color: COLOR.soft, role: 'meta' })
       )
 
@@ -418,7 +309,12 @@ export function create(random: Random): Scene {
       label(240, 178, { en: 'Exons stay in RNA; promoters start genes; enhancers boost activity', ko: '엑손은 RNA에 남고, 프로모터는 시작점, 인핸서는 활동을 높임' }, { anchor: 'middle', color: COLOR.soft, role: 'meta' })
     )
 
+    const hiding = range(3).reduce((s, m) => s + phase(time, LEARN[m] + 0.15, LEARN[m] + 0.45) * (1 - phase(time, LEARN[m] + LESSON[m] + 0.05, LEARN[m] + LESSON[m] + 0.35)), 0)
     const bottomLegend =
+      fade(
+        hiding,
+        rbox(332, yLeg - 8.6, 2.2, 10, 0, COLOR.pink) + label(339, yLeg, { en: '15% of letters hidden', ko: '가린 글자 15%' }, { color: COLOR.pink, role: 'meta' })
+      ) +
       fade(
         phaseOut(time, LEARN[0], LEARN[0] + 0.45),
         label(LEFT - 5, yLeg, { en: 'Bar height: functional-part score', ko: '막대 높이: 기능 부위 예측 점수' }, { role: 'meta' })
@@ -438,16 +334,19 @@ export function create(random: Random): Scene {
       `<g transform="translate(0 ${n1(liftY)})">` +
         fade(
           oldVis,
-          strand(shown, time, time * 28, marksVis, true) +
+          strand(SHOWN, marksVis, phaseInOut(time, ZOOM, ZOOM + 0.95)) +
+            letterRow(time, now.letters) +
             maskedProbe(time) +
-            label(LEFT - 5, 16, { en: 'Human DNA letters', ko: 'DNA 서열 글자' }, { color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' }) +
+            fade(1 - phase(time, ZOOM, ZOOM + 0.4), label(LEFT - 5, 16, { en: 'Human DNA letters', ko: 'DNA 서열 글자' }, { color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' })) +
+            fade(phase(time, MARKS, MARKS + 0.5), label(LEFT - 5, 16, { en: '1,000 DNA letters, one line each', ko: 'DNA 글자 1,000개, 줄 하나가 글자 하나' }, { color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' })) +
             topMeta +
             introFoot
         ) +
         '</g>' +
         fade(
           freshVis,
-          strand(test.piece, time, LENGTH, 1) +
+          strand(FRESH, 1, 1) +
+            changed(time, now) +
             label(LEFT - 5, 16, { en: 'New DNA, 14 changed letters boxed', ko: '새로운 DNA, 네모는 바뀐 글자 14개' }, { color: COLOR.ink, role: 'meta', extra: 'style="font-weight:600"' }) +
             fade(1 - toldVis, label(X(LENGTH) - 5, 16, { en: '7 with effect, 7 neutral', ko: '7개는 영향 있음, 7개는 중립' }, { anchor: 'end', color: COLOR.soft, role: 'meta' }))
         ) +
@@ -456,7 +355,7 @@ export function create(random: Random): Scene {
           rbox(356, 7.2, 9.5, 10.5, 2, COLOR.pink) +
             label(370, 16, { en: 'True effect change', ko: '실제 영향 변이' }, { color: COLOR.pink, role: 'meta', extra: 'style="font-weight:600"' })
         ) +
-        range(3).map((m) => lane(m, time)).join('') +
+        range(3).map((m) => lane(m, time, now)).join('') +
         distillation(time) +
         bottomLegend
     )
@@ -669,8 +568,8 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw: (time, includeDefs = true) =>
-      (includeDefs ? `<defs>${DEFS}</defs>` : '') + syntheticStage(time) + benchmarksStage(time),
+    draw: (time, includeDefs = true, at = []) =>
+      (includeDefs ? `<defs>${DEFS}</defs>` : '') + syntheticStage(time, read(at)) + benchmarksStage(time),
     caption(time) {
       if (time < MARKS) return { en: 'DNA has four letters with no spaces or punctuation', ko: '띄어쓰기도 문장 부호도 없이 이어지는 DNA 네 글자' }
       if (time < LEARN[0] - 0.35) return { en: 'Annotations mark known exons, promoters, and enhancers', ko: '실험으로 밝힌 엑손, 프로모터, 인핸서 위치를 주석으로 표시' }
