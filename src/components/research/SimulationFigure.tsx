@@ -96,11 +96,16 @@ export function SimulationFigure({ id, still, stillCaption, alt, solid, children
     const show = (time: number) => {
       if (!scene) return
       shown = Math.min(time, scene.seconds)
-      picture?.show(shown, time === Infinity)
+      if (picture) picture.show(shown, time === Infinity, (at) => write(time, at))
+      else write(time)
+    }
+
+    const write = (time: number, at?: ArrayLike<number>) => {
+      if (!scene || gone) return
       if (bodyLayer && scene.defs) {
-        bodyLayer.innerHTML = scene.draw(time, false, picture?.at)
+        bodyLayer.innerHTML = scene.draw(time, false, at)
       } else {
-        stage.innerHTML = scene.draw(time, true, picture?.at)
+        stage.innerHTML = scene.draw(time, true, at)
       }
       setBar(time === Infinity || scene.seconds <= 0 ? 1 : time / scene.seconds)
       const { en, ko } = scene.caption(time)
@@ -157,7 +162,8 @@ export function SimulationFigure({ id, still, stillCaption, alt, solid, children
         ([module, loaded]) => {
           make = module.createScene
           picture = loaded
-          if (!gone) onReady?.()
+          if (gone) picture?.close()
+          else onReady?.()
         },
         () => {} // the finished picture stays
       )
@@ -173,7 +179,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, solid, children
         cancelAnimationFrame(frame)
         frame = 0
         sheet.style.opacity = '1' // never stop on a half-faded picture
-        if (scene) picture?.show(shown, true)
+        if (scene && !gone) picture?.show(shown, true, () => {})
       }
     }
     wake.current = update
@@ -199,6 +205,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, solid, children
     return () => {
       gone = true
       update()
+      picture?.close()
       watcher.disconnect()
       wake.current = () => {}
       restart.current = () => {}
