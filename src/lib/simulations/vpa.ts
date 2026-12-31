@@ -2,6 +2,10 @@
  * Prenatal VPA, prefrontal Rnf146/Wnt signaling and social behavior in mice,
  * after Park et al. (2023), Experimental & Molecular Medicine (10.1038/s12276-023-01065-2).
  *
+ * A C++ program (public/sims/vpa.wasm) draws the proteins of the volcano plot in act 3, one dot for each of
+ * the 5,624 measured proteins, 941 of them above the line. This file draws everything else. The places of
+ * the dots are simulated.
+ *
  * 1. Prenatal exposure: pregnant mice receive saline or valproic acid (VPA) on pregnancy day 10;
  *    offspring grow to 6–7 weeks of age (mouse behavior changes are not the same as human autism).
  * 2. Three-chamber social novelty test: control mice spend more time near a newly met mouse than
@@ -261,19 +265,7 @@ export function create(random: Random): Scene {
   const rank = range(CATENIN).map((i) => order.indexOf(i))
   const drops = range(9).map((): Point => [random() - 0.5, random() - 0.5])
 
-  // Simulated 5,624-protein PFC proteome volcano cloud (representative background + 941 changed + Wnt subset)
-  const bgProteins = range(118).map(() => {
-    const fc = clamp(normal(random) * 0.24, -0.82, 0.82)
-    const p = Math.min(VOLC.cutP - 0.08, Math.pow(random(), 1.35) * 1.24 + Math.abs(fc) * 0.28)
-    return { x: volcX(fc), y: volcY(p), delay: random() * 0.55 }
-  })
-  const depProteins = range(42).map((_, i) => {
-    const sign = i % 2 === 0 ? 1 : -1
-    const mag = 0.26 + Math.pow(random(), 0.9) * 0.68
-    const fc = clamp(sign * mag, -1.04, 1.02)
-    const p = clamp(VOLC.cutP + 0.22 + Math.pow(random(), 1.15) * 2.75 + mag * 0.65, 1.48, 4.75)
-    return { x: volcX(fc), y: volcY(p), delay: random() * 0.7 }
-  })
+  // Named proteins of the volcano plot. The C++ program draws the other 5,614
   const wntCoords: Array<[number, number]> = [
     [0.54, 3.65],
     [0.45, 2.95],
@@ -605,8 +597,6 @@ export function create(random: Random): Scene {
     const shown = phaseInOut(time, ACT3 - 0.3, ACT3 + 0.3) * (1 - phaseInOut(time, ACT4 - 0.45, ACT4 + 0.15))
     if (shown <= 0) return ''
 
-    const cloudIn = phaseOut(time, ACT3 + 0.2, ACT3 + 1.2)
-    const depIn = phaseOut(time, ACT3 + 0.7, ACT3 + 1.8)
     const wntIn = phaseOut(time, ACT3_WNT, ACT3_WNT + 0.9)
     const rnfIn = phaseOut(time, ACT3_RNF, ACT3_RNF + 0.85)
     const bcatIn = phaseOut(time, ACT3_RNF + 0.95, ACT3_RNF + 1.6)
@@ -640,32 +630,12 @@ export function create(random: Random): Scene {
       line(`M${VOLC.x0} ${VOLC.y0}V${VOLC.y1}H${VOLC.x1}`, COLOR.dim, 0.9, 'opacity="0.72"') +
       line(`M${n1(zeroX)} ${VOLC.y0}V${VOLC.y1}`, COLOR.dim, 0.8, 'stroke-dasharray="2 3" opacity="0.45"') +
       line(`M${VOLC.x0} ${n1(cutY)}H${VOLC.x1}`, COLOR.soft, 0.9, 'stroke-dasharray="3 3" opacity="0.55"') +
-      label(VOLC.x0 + 4, cutY - 4, { en: '941 changed', ko: '변화 941개' }, { color: COLOR.soft, extra: 'style="font-size:9px"' }) +
+      label(VOLC.x0 + 4, cutY - 4, { en: '941 changed', ko: '변화 941개' }, { color: COLOR.soft, extra: `style="font-size:9px" ${HALO}` }) +
       label((VOLC.x0 + VOLC.x1) / 2, 248, { en: 'Protein ratio (VPA / control)', ko: '단백질 양 비율 (VPA / 대조군)' }, {
         anchor: 'middle',
         color: COLOR.soft,
         role: 'meta',
       })
-
-    if (cloudIn > 0) {
-      let bgDots = ''
-      bgProteins.forEach((pt) => {
-        const u = phaseOut(time, ACT3 + 0.15 + pt.delay, ACT3 + 0.75 + pt.delay)
-        if (u <= 0) return
-        bgDots += `<circle cx="${n1(pt.x)}" cy="${n1(mix(VOLC.y1, pt.y, u))}" r="1.45" fill="${COLOR.dim}" opacity="${(0.52 * u).toFixed(2)}"/>`
-      })
-      leftCard += bgDots
-    }
-
-    if (depIn > 0) {
-      let depDots = ''
-      depProteins.forEach((pt) => {
-        const u = phaseOut(time, ACT3 + 0.65 + pt.delay, ACT3 + 1.35 + pt.delay)
-        if (u <= 0) return
-        depDots += `<circle cx="${n1(pt.x)}" cy="${n1(mix(VOLC.y1, pt.y, u))}" r="1.75" fill="${COLOR.soft}" opacity="${(0.75 * u).toFixed(2)}"/>`
-      })
-      leftCard += depDots
-    }
 
     if (wntIn > 0) {
       let wntDots = ''
@@ -758,7 +728,7 @@ export function create(random: Random): Scene {
     return fade(
       shown,
       label(14, 22, { en: 'Prefrontal cortex proteomics', ko: '전전두엽 단백질 5,624개 정량 비교' }, { color: COLOR.ink, role: 'head' }) +
-        label(466, 22, { en: 'VPA-exposed vs control', ko: 'VPA 노출군 vs 대조군' }, { anchor: 'end', color: COLOR.soft, role: 'meta' }) +
+        label(466, 22, { en: 'One dot = one protein', ko: '점 하나가 단백질 하나' }, { anchor: 'end', color: COLOR.soft, role: 'meta' }) +
         leftCard +
         rightCard +
         label(240, 282, { en: 'Wnt/β-catenin guides brain development and neuronal signaling', ko: 'Wnt/β-catenin은 뇌 발달과 신경세포 신호 전달에 필요' }, {

@@ -1,6 +1,10 @@
 /**
  * Category-wide association study (CWAS), after Werling et al. (2018), Nature Genetics.
  *
+ * A C++ program (public/sims/wgsframework.wasm) draws the categories of the volcano plot in acts 4 and 5. It
+ * sorts 66,000 simulated variants into all 66,402 combinations and tests each category with 7 or more
+ * variants. `at` carries the highest point of each side. This file draws everything else.
+ *
  * 1. The noncoding testing challenge: inside genes, the triplet genetic code identifies protein-
  *    disrupting changes; outside genes, regulatory switches lack a single code and many overlapping
  *    genomic maps exist, so de novo variants must be grouped systematically.
@@ -98,9 +102,6 @@ const GROUPS: Group[] = [
   },
 ]
 
-const VARIANTS = 14000
-const OWN = 14
-const FEWEST = 7
 const EFF_TESTS = 4123
 const STRICT = -Math.log10(0.05 / EFF_TESTS) // 4.9162
 const NOMINAL = -Math.log10(0.05) // 1.301
@@ -149,7 +150,7 @@ const VOLC = {
   xMid: 175,
   y0: 68,
   y1: 224,
-  maxLogRR: 1.65,
+  maxLogRR: 3.4,
   maxLogP: 5.75,
 }
 const CARD_R = { x: 326, y: 50, w: 140, h: 208 }
@@ -171,22 +172,6 @@ const T_NOMINAL = 33.4
 const T_STRICT = 36.2
 const T_TAKEAWAY = 40.0
 const END = 45.6
-
-/** Upper tail of the standard normal curve (Abramowitz and Stegun 26.2.17). */
-function tail(z: number): number {
-  const t = 1 / (1 + 0.2316419 * z)
-  const sum = t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))))
-  return (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * sum
-}
-
-const pValue = (k: number, n: number) =>
-  n <= 4000 ? binomialP(k, n) : Math.min(1, 2 * tail(Math.abs(2 * k - n) / Math.sqrt(n)))
-
-const evidence = (k: number, n: number) => -Math.log10(Math.max(1e-12, pValue(k, n)))
-
-const key = (pick: number[]) => pick.reduce((k, option, g) => k * GROUPS[g].options.length + option, 0)
-const SIZE = GROUPS.reduce((n, g) => n * g.options.length, 1)
-const FOLLOWED_KEY = key(FOLLOWED)
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
@@ -212,91 +197,16 @@ const route = (pick: number[]) =>
     })
     .join('')
 
-interface SimPoint {
-  key: number
-  logRR: number
-  x: number
-  height: number
-  aut: number
-  sib: number
-  delay: number
-}
-
-function simulate(random: Random) {
-  const all = new Array<number>(SIZE).fill(0)
-  const autistic = new Array<number>(SIZE).fill(0)
-
-  const count = (has: number[][]) => {
-    const isAut = random() < 0.5
-    let keys = [0]
-    has.forEach((options, g) => {
-      keys = keys.flatMap((k) => options.map((o) => k * GROUPS[g].options.length + o))
-    })
-    for (const k of keys) {
-      all[k]++
-      if (isAut) autistic[k]++
-    }
-  }
-
-  for (let i = 0; i < VARIANTS; i++) {
-    count(
-      GROUPS.map(({ shares, single }) => {
-        if (!single) return [0, ...range(shares.length).filter((s) => random() < shares[s]).map((s) => s + 1)]
-        let r = random()
-        const s = shares.findIndex((share) => (r -= share) < 0)
-        return [0, (s < 0 ? shares.length - 1 : s) + 1]
-      })
-    )
-  }
-  for (let i = 0; i < OWN; i++) count(FOLLOWED.map((o) => [0, o]))
-
-  const points: SimPoint[] = range(SIZE)
-    .filter((k) => all[k] >= FEWEST)
-    .map((k) => {
-      const aut = autistic[k]
-      const sib = all[k] - aut
-      const rawLogRR = Math.log2((aut + 2) / (sib + 2))
-      const jitter = (random() - 0.5) * 0.05
-      const logRR = clamp(rawLogRR + jitter, -VOLC.maxLogRR * 0.9, VOLC.maxLogRR * 0.9)
-      const height = evidence(aut, all[k])
-      return { key: k, logRR, x: volcX(logRR), height, aut, sib, delay: random() * 1.4 }
-    })
-
-  const followed = points.find((p) => p.key === FOLLOWED_KEY)
-  const counts: [number, number] = [autistic[FOLLOWED_KEY], all[FOLLOWED_KEY] - autistic[FOLLOWED_KEY]]
-  const autPoints = points.filter((p) => p.logRR > 0.02)
-  const sibPoints = points.filter((p) => p.logRR < -0.02)
-  if (!followed || !autPoints.length || !sibPoints.length) return null
-
-  const maxAut = Math.max(...autPoints.map((p) => p.height))
-  const maxSib = Math.max(...sibPoints.map((p) => p.height))
-  const highest = Math.max(maxAut, maxSib)
-  const autNominal = autPoints.filter((p) => p.height >= NOMINAL).length
-  const sibNominal = sibPoints.filter((p) => p.height >= NOMINAL).length
-
-  const fair =
-    counts[0] - counts[1] >= 4 &&
-    counts[0] - counts[1] <= 6 &&
-    counts[0] + counts[1] >= 12 &&
-    counts[0] + counts[1] <= 19 &&
-    maxAut >= 2.0 &&
-    maxSib >= 2.0 &&
-    Math.abs(maxAut - maxSib) <= 0.55 &&
-    highest <= STRICT - 1.35 &&
-    autNominal >= 3 &&
-    sibNominal >= 3
-
-  if (!fair) return null
-
-  const topAut = [...autPoints].sort((a, b) => b.height - a.height).slice(0, 3)
-  const topSib = [...sibPoints].sort((a, b) => b.height - a.height).slice(0, 3)
-  return { points, followed, counts, maxAut, maxSib, topAut, topSib }
+/** Variants of the followed category in autistic children and in siblings, as in Fig. 2 of the paper. */
+const COUNTS: [number, number] = [9, 5]
+const FOLLOWED_POINT = {
+  x: volcX(Math.log2((COUNTS[0] + 2) / (COUNTS[1] + 2))),
+  height: -Math.log10(binomialP(COUNTS[0], COUNTS[0] + COUNTS[1])),
 }
 
 export function create(random: Random): Scene {
-  let sim = simulate(random)
-  while (!sim) sim = simulate(random)
-  const { points, followed, counts, maxAut, maxSib, topAut, topSib } = sim
+  const followed = FOLLOWED_POINT
+  const counts = COUNTS
 
   const sequence = range(LETTERS).map(() => 'ACGT'[Math.floor(random() * 4)])
   const { left, right, at, y: rows } = TRACK
@@ -724,7 +634,7 @@ export function create(random: Random): Scene {
       .filter((k) => time > T_QUARTET + 0.45 + (dotOrder.indexOf(k) * 1.25) / dotOrder.length).length
 
     const rrVal = (counts[0] / Math.max(1, counts[1])).toFixed(2)
-    const pVal = pValue(counts[0], counts[0] + counts[1])
+    const pVal = binomialP(counts[0], counts[0] + counts[1])
     const pStr = pVal < 0.01 ? pVal.toExponential(1) : pVal.toFixed(2)
 
     const leftCard =
@@ -834,7 +744,7 @@ export function create(random: Random): Scene {
   }
 
   /** Acts 4–5 (29.4s - 45.6s & Infinity): Bidirectional CWAS volcano plot + quantitative takeaway card. */
-  function volcano(time: number): string {
+  function volcano(time: number, at: ArrayLike<number>): string {
     const shown = phaseInOut(time, T_VOLC, T_VOLC + 0.55)
     if (shown <= 0) return ''
 
@@ -844,25 +754,11 @@ export function create(random: Random): Scene {
     const symIn = phaseOut(time, T_NOMINAL + 0.65, T_NOMINAL + 1.25)
     const takeIn = phaseOut(time, T_TAKEAWAY, T_TAKEAWAY + 0.65)
     const fall = phaseInOut(time, T_VOLC + 0.1, T_VOLC + 0.8)
+    const maxAut = at[10] ?? 0
+    const maxSib = at[11] ?? 0
 
     const yStrict = volcY(STRICT)
     const yNominal = volcY(NOMINAL)
-
-    // Partition active points into 3 visual tiers for crisp layering
-    const nullPts: Array<[number, number]> = []
-    const sibPts: Array<[number, number]> = []
-    const autPts: Array<[number, number]> = []
-
-    for (const p of points) {
-      if (p === followed) continue
-      const start = T_FLOOD + p.delay
-      if (time < start) continue
-      const rise = phaseOut(time, start, start + 0.45)
-      const pt: [number, number] = [p.x, volcY(p.height * rise)]
-      if (p.height < NOMINAL) nullPts.push(pt)
-      else if (p.logRR < 0) sibPts.push(pt)
-      else autPts.push(pt)
-    }
 
     // Left panel: Bidirectional CWAS volcano landscape
     let plot =
@@ -893,12 +789,6 @@ export function create(random: Random): Scene {
       line(`M${VOLC.x0} ${n1(yNominal)}H${VOLC.x1}`, COLOR.dim, 0.95, 'stroke-dasharray="3 3" opacity="0.85"')
     )
 
-    // Batched scatter points
-    plot +=
-      dots(nullPts, 1.7, COLOR.dim, 'opacity="0.62"') +
-      dots(sibPts, 2.1, COLOR.soft) +
-      dots(autPts, 2.1, COLOR.pink)
-
     // Nominal P = 0.05 label on top of scatter layer in clear right margin
     plot += fade(
       nominalIn,
@@ -908,11 +798,9 @@ export function create(random: Random): Scene {
     // Top 3 peak halos on both sides to emphasize null symmetry
     if (nominalIn > 0) {
       let peakRings = ''
-      topSib.forEach((p) => {
-        peakRings += `<circle cx="${n1(p.x)}" cy="${n1(volcY(p.height))}" r="4.6" fill="none" stroke="${COLOR.soft}" stroke-width="1.1" opacity="0.8"/>`
-      })
-      topAut.forEach((p) => {
-        peakRings += `<circle cx="${n1(p.x)}" cy="${n1(volcY(p.height))}" r="4.6" fill="none" stroke="${COLOR.pink}" stroke-width="1.1" opacity="0.8"/>`
+      range(maxAut > 0 ? 6 : 0).forEach((i) => {
+        const [x, height] = [at[12 + 2 * i], at[13 + 2 * i]]
+        peakRings += `<circle cx="${n1(x)}" cy="${n1(volcY(height))}" r="4.6" fill="none" stroke="${i < 3 ? COLOR.pink : COLOR.soft}" stroke-width="1.1" opacity="0.8"/>`
       })
       plot += fade(nominalIn * (1 - 0.35 * strictIn), peakRings)
     }
@@ -997,14 +885,14 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw: (time, includeDefs = true) =>
+    draw: (time, includeDefs = true, at = []) =>
       (includeDefs ? `<defs>${DEFS}</defs>` : '') +
       intro(time) +
       tracks(time) +
       moving(time) +
       columns(time) +
       quartet(time) +
-      volcano(time),
+      volcano(time, at),
     caption(time) {
       if (time < T_TRACKS) return { en: 'Outside genes, no triplet code tells which variants matter', ko: '유전자 바깥은 암호 규칙이 없어 중요한 변이를 알기 어렵습니다' }
       if (time < T_MOVE) return { en: 'CWAS describes each new variant across five annotation axes', ko: 'CWAS는 새로 생긴 변이 하나를 다섯 가지 기준으로 주석합니다' }

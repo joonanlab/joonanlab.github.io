@@ -1,6 +1,10 @@
 /**
  * Rare noncoding variants in autism and Alzheimer's disease, after CWAS-Plus (Kim et al., 2024).
  *
+ * A C++ program (public/sims/cwas.wasm) draws the variants along the gene and the category dots of acts 2
+ * to 4. It repeats the binomial test for more than 2,300 categories while the variants arrive. This file
+ * draws everything else.
+ *
  * 1. Noncoding challenge & CWAS-Plus engine: rare variants outside protein-coding genes are too
  *    sparse to test one site at a time. CWAS-Plus (~50x faster than earlier CWAS, supporting
  *    user-supplied cell-type datasets) sorts variants into categories by 4 features: genomic
@@ -20,34 +24,16 @@
  * dot positions and relative-risk shifts are illustrative simulations, not published effect sizes.
  */
 import {
-  COLOR, HALO, area, clamp, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range,
+  COLOR, HALO, area, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range,
   type Bilingual, type Random, type Scene,
 } from './core'
-import { binomialP } from './noncoding'
 
-const VARIANTS = 4200
-const FRAMES = 30
-const DRAWN = 44
-const DRAWN_MARKED = 16
-
-/** Normalized genomic regions along [0, 1] and synthetic share of variants per region. */
-const REGIONS = [
-  { share: 0.26, spans: [[0.02, 0.27]] }, // intergenic (between genes)
-  { share: 0.14, spans: [[0.30, 0.39]] }, // promoter
-  { share: 0.30, spans: [[0.45, 0.55], [0.61, 0.70]] }, // intron
-  { share: 0.16, spans: [[0.76, 0.90]] }, // 3' UTR
-  { share: 0.14, spans: [[0.92, 0.98]] }, // downstream
-]
 const EXONS: Array<[number, number]> = [
   [0.39, 0.45],
   [0.55, 0.61],
   [0.70, 0.76],
 ]
 const UTR: [number, number] = [0.76, 0.90]
-const ANNOTATED = 0.32
-const CELL_TYPES = 6
-const GENE_SETS = 4
-
 /** Timeline in seconds (36.0s total = ~1.68x of original 21.4s). */
 const T_GROUP = 3.5
 const T_ASD = 8.2
@@ -225,90 +211,8 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
 }
 
-function pick(shares: number[], random: Random): number {
-  let r = random()
-  for (let i = 0; i < shares.length; i++) if ((r -= shares[i]) < 0) return i
-  return shares.length - 1
-}
-
-interface Dot {
-  rr: number
-  p: number
-  n: number
-}
-
-interface DrawnVariant {
-  at: number
-  isCase: boolean
-  marked: boolean
-  height: number
-  order: number
-}
-
-function simulate({ region: target, mark, share }: Condition, random: Random) {
-  // Each feature includes an "any" wildcard, as in CWAS, so a variant counts across multiple categories.
-  const id = (r: number, a: number, t: number, g: number) =>
-    ((r * 2 + a) * (CELL_TYPES + 1) + t) * (GENE_SETS + 1) + g
-  const size = (REGIONS.length + 1) * 2 * (CELL_TYPES + 1) * (GENE_SETS + 1)
-  const cases = new Array<number>(size).fill(0)
-  const all = new Array<number>(size).fill(0)
-  const measure = (): Dot[] =>
-    all.map((n, key) => ({
-      rr: Math.log2((cases[key] + 0.5) / (n - cases[key] + 0.5)),
-      p: n ? -Math.log10(binomialP(cases[key], n)) : 0,
-      n,
-    }))
-  const shares = REGIONS.map((r) => r.share)
-  const frames: Dot[][] = [measure()]
-  const shown: DrawnVariant[] = []
-
-  let markedCount = 0
-  for (let i = 0; i < VARIANTS; i++) {
-    const region = pick(shares, random)
-    const annotated = random() < ANNOTATED
-    const marked = region === target && annotated
-    const isCase = random() < (marked ? share : 0.5)
-    const cellType = Math.floor(random() * CELL_TYPES)
-    const geneSet = Math.floor(random() * GENE_SETS)
-    for (const r of [region + 1, 0])
-      for (const a of annotated ? [1, 0] : [0])
-        for (const t of [cellType + 1, 0])
-          for (const g of [geneSet + 1, 0]) {
-            const key = id(r, a, t, g)
-            all[key]++
-            if (isCase) cases[key]++
-          }
-    if (marked ? markedCount++ % DRAWN_MARKED === 0 : i % DRAWN === 0) {
-      const { spans } = REGIONS[region]
-      const [from, to] = marked ? mark : spans[Math.floor(random() * spans.length)]
-      let at = mix(from, to, random())
-      while (!marked && at > mark[0] - 0.01 && at < mark[1] + 0.01) at = mix(from, to, random())
-      shown.push({ at, isCase, marked, height: mix(0.36, 1, random()), order: i / VARIANTS })
-    }
-    if ((i + 1) % (VARIANTS / FRAMES) === 0) frames.push(measure())
-  }
-
-  const keep = range(size).filter((key) => all[key] >= 14)
-  const markedSet = new Set(
-    range(CELL_TYPES + 1).flatMap((t) => range(GENE_SETS + 1).map((g) => id(target + 1, 1, t, g)))
-  )
-  const last = frames[FRAMES]
-  const threshold = -Math.log10(0.05 / keep.length)
-  const own = keep.filter((key) => markedSet.has(key))
-  const drawn = shown.filter((v) => v.marked)
-  const above = drawn.filter((v) => v.isCase).length / drawn.length
-  const clear =
-    Math.abs(above - share) < 0.07 &&
-    frames.every((frame) => keep.every((key) => frame[key].p < threshold - 0.16)) &&
-    last[id(target + 1, 1, 0, 0)].p > 2.5 &&
-    own.filter((key) => last[key].rr > 0).length >= 0.9 * own.length
-  return { frames, shown, keep, marked: markedSet, threshold, clear }
-}
-
 export function create(random: Random): Scene {
   const parts = CONDITIONS.map((condition) => {
-    let sim = simulate(condition, random)
-    while (!sim.clear) sim = simulate(condition, random)
     const [from, to] = condition.mark
     const peaks = [
       [0.05, 0.018],
@@ -325,7 +229,7 @@ export function create(random: Random): Scene {
     const track = range(161).map(
       (i) => 0.04 + peaks.reduce((s, p) => s + p.h * Math.exp(-(((i / 160 - p.at) / p.width) ** 2)), 0)
     )
-    return { condition, track, ...sim }
+    return { condition, track }
   })
 
   // Act 1 sparse noncoding variants on the illustrative locus
@@ -378,46 +282,6 @@ export function create(random: Random): Scene {
     return `M${n1(x(a / 160))} ${n1(baseY)}${pts}V${n1(baseY)}Z`
   }
 
-  /** Variant stems and heads along a DNA axis for a condition simulation. */
-  function variantLollipops(
-    shown: DrawnVariant[],
-    left: number,
-    right: number,
-    dnaY: number,
-    upH: number,
-    downH: number,
-    part: number,
-    duration: number,
-    compact = false
-  ): string {
-    if (part <= 0) return ''
-    const x = (at: number) => mix(left, right, at)
-    const stems = ['', '', '', '']
-    const heads: Array<Array<[number, number]>> = [[], [], [], []]
-    const fresh: Array<Array<[number, number]>> = [[], [], [], []]
-    const baseOff = compact ? 3.5 : 5
-    for (const v of shown) {
-      const age = (part - v.order) * duration
-      if (age < 0) continue
-      const reach = baseOff + 2 + v.height * phase(age, 0, 0.28) * (v.isCase ? upH - baseOff - 2 : downH - baseOff - 2)
-      const y = v.isCase ? dnaY - reach : dnaY + reach
-      const kind = (v.isCase ? 0 : 1) + (v.marked ? 2 : 0)
-      stems[kind] += `M${n1(x(v.at))} ${n1(dnaY + (v.isCase ? -baseOff : baseOff))}V${n1(y)}`
-      ;(age < 0.5 && part < 1 && !compact ? fresh : heads)[kind].push([x(v.at), y])
-    }
-    const tones = [COLOR.ink, COLOR.soft, COLOR.pink, COLOR.soft]
-    const rMain = compact ? 1.25 : 1.7
-    const rFresh = compact ? 1.7 : 2.65
-    let out = ''
-    tones.forEach((color, kind) => {
-      out +=
-        line(stems[kind], color, compact ? 0.65 : 0.8, 'opacity="0.44"') +
-        dots(heads[kind], rMain, color, 'opacity="0.86"') +
-        dots(fresh[kind], rFresh, color)
-    })
-    return out
-  }
-
   /** Category-wide burden scatter (log2 RR across, -log10 P up, dashed multiple-testing cutoff). */
   function burdenPlot(
     which: number,
@@ -425,33 +289,10 @@ export function create(random: Random): Scene {
     right: number,
     top: number,
     bottom: number,
-    part: number,
     { compact = false, showCallout = 0 }: { compact?: boolean; showCallout?: number } = {}
   ): string {
-    const { condition, frames, keep, marked, threshold } = parts[which]
+    const { condition } = parts[which]
     const zero = (left + right) / 2
-    const rrSpan = 1.9
-    const px = (rr: number) => zero + clamp(rr / rrSpan, -1, 1) * (zero - left - 5)
-    const py = (p: number) => bottom - clamp(p / threshold, 0, 1.02) * (bottom - top)
-
-    const f = clamp(part) * FRAMES
-    const idx = Math.min(FRAMES - 1, Math.floor(f))
-    const groups: Array<Array<[number, number]>> = [[], [], [], []]
-    for (const key of keep) {
-      const a = frames[idx][key]
-      const b = frames[idx + 1][key]
-      if (!b.n || part <= 0) continue
-      groups[(b.n > 90 ? 1 : 0) + (marked.has(key) ? 2 : 0)].push([
-        px(mix(a.rr, b.rr, f - idx)),
-        py(mix(a.p, b.p, f - idx)),
-      ])
-    }
-
-    const rSmall = compact ? 1.15 : 1.5
-    const rBig = compact ? 1.75 : 2.3
-    const rMarkSmall = compact ? 1.65 : 2.15
-    const rMarkBig = compact ? 2.5 : 3.4
-
     let out =
       rbox(left, top, right - left, bottom - top, 4, COLOR.faint, 'fill-opacity="0.10"') +
       line(`M${n1(left)} ${n1(bottom)}H${n1(right)}`, COLOR.dim, 0.9) +
@@ -465,11 +306,7 @@ export function create(random: Random): Scene {
       ) +
       (compact
         ? ''
-        : label(right, top - 5, '-log10 P', { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:9px"' })) +
-      dots(groups[0], rSmall, COLOR.soft, 'opacity="0.38"') +
-      dots(groups[1], rBig, COLOR.soft, 'opacity="0.52"') +
-      dots(groups[2], rMarkSmall, COLOR.pink, 'opacity="0.90"') +
-      dots(groups[3], rMarkBig, COLOR.pink)
+        : label(right, top - 5, '-log10 P', { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:9px"' }))
 
     // Place multi-category callouts in the unobstructed upper-left sky so right-side pink dots stay 100% clear
     if (!compact && showCallout > 0) {
@@ -809,8 +646,7 @@ export function create(random: Random): Scene {
       phaseInOut(time, tStart - 0.15, tStart + 0.45) * (1 - phaseInOut(time, tEnd - 0.35, tEnd + 0.25))
     if (shown <= 0) return ''
 
-    const { condition, track, shown: variants } = parts[which]
-    const part = clamp((time - tFall) / (tDone - tFall))
+    const { condition, track } = parts[which]
     const calloutIn = phaseOut(time, tDone - 0.55, tDone + 0.25)
     const sigCardIn = phaseOut(time, tDone - 0.75, tDone - 0.05)
 
@@ -844,7 +680,6 @@ export function create(random: Random): Scene {
         'url(#cwas-peak-pink)'
       ) +
       geneRibbon(locusL, locusR, dnaY, 10, 5.5) +
-      variantLollipops(variants, locusL, locusR, dnaY, 21, 17, part, tDone - tFall) +
       label(udX, 42, condition.up, {
         anchor: udAnchor,
         color: COLOR.pink,
@@ -879,7 +714,7 @@ export function create(random: Random): Scene {
     // Bottom Left: Category-wide burden volcano card
     out +=
       rbox(16, 124, 288, 150, 6, COLOR.faint, `fill-opacity="0.11" stroke="${COLOR.faint}" stroke-width="0.9"`) +
-      burdenPlot(which, 28, 294, 146, 244, part, { showCallout: calloutIn })
+      burdenPlot(which, 28, 294, 146, 244, { showCallout: calloutIn })
 
     // Bottom Right: Standout biological signals card
     const sx = 314
@@ -968,7 +803,7 @@ export function create(random: Random): Scene {
     ]
 
     cards.forEach(({ which, x: cx, vis }) => {
-      const { condition, track, shown: variants } = parts[which]
+      const { condition, track } = parts[which]
       const w = 218
       const innerL = cx + 10
       const innerR = cx + w - 10
@@ -997,7 +832,6 @@ export function create(random: Random): Scene {
             'url(#cwas-peak-pink)'
           ) +
           geneRibbon(innerL, innerR, dnaY, 7, 4) +
-          variantLollipops(variants, innerL, innerR, dnaY, 12, 10, 1, 1, true) +
           label(which === 0 ? innerL : innerR, 91, condition.placeShort, {
             anchor: which === 0 ? 'start' : 'end',
             color: COLOR.pink,
@@ -1014,7 +848,7 @@ export function create(random: Random): Scene {
             }
           ) +
           // Mini category burden plot
-          burdenPlot(which, innerL, innerR, 106, 168, 1, { compact: true }) +
+          burdenPlot(which, innerL, innerR, 106, 168, { compact: true }) +
           // Biological signature strip
           line(`M${innerL} 185H${innerR}`, COLOR.faint, 0.8) +
           label(innerL, 197, condition.summaryTags, {

@@ -2,6 +2,9 @@
  * Cumulative genetic architecture of Alzheimer's disease in Koreans, after Kim et al. (2025),
  * Nature Communications (doi:10.1038/s41467-025-59949-y).
  *
+ * A C++ program (public/sims/alzheimer.wasm) draws the dots of the genome scan in act 3, about 26,000
+ * simulated sites. This file draws everything else, with the two lead variants.
+ *
  * 1. Liability-threshold model: non-genetic baseline (environment) plus inherited DNA variants of
  *    different effect sizes (one large, a few medium, many small, or a combined mix) crossing the
  *    same diagnostic threshold.
@@ -22,7 +25,7 @@
  */
 import {
   COLOR, HALO, clamp, dots, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range,
-  type Bilingual, type Random, type Scene,
+  type Bilingual, type Scene,
 } from './core'
 import { MOTIF_BRAIN_ADULT } from './motifs/brain'
 
@@ -107,29 +110,7 @@ function makeBrainSpots(count: number, cx: number, cy: number, rx: number, ry: n
   })
 }
 
-export function create(random: Random): Scene {
-  // Deterministic Manhattan background dots for Act 3 (22 chromosomes across x = 46..286)
-  const gwasBg = range(210).map((i) => {
-    const chr = i % 22
-    const x = 47 + ((chr + 0.15 + 0.7 * random()) / 22) * 238
-    // Keep background points well below the genome-wide threshold
-    const h = Math.pow(random(), 2.3) * 46 + 4
-    const y = 230 - h
-    return { chr, x, y, delay: (chr / 22) * 0.75 + random() * 0.2 }
-  })
-
-  // Supporting regional LD dots around APOE (chr 19) and APCDD1 (chr 18)
-  const apoeTower = range(9).map((k) => {
-    const u = (k + 1) / 10
-    const dx = (random() - 0.5) * 4.2 * (1 - u * 0.6)
-    return { x: 247 + dx, y: mix(226, 102, Math.pow(u, 0.85)) }
-  })
-  const apcdd1Tower = range(7).map((k) => {
-    const u = (k + 1) / 8
-    const dx = (random() - 0.5) * 3.8 * (1 - u * 0.6)
-    return { x: 235 + dx, y: mix(226, 128, Math.pow(u, 0.88)) }
-  })
-
+export function create(): Scene {
   // Brain amyloid spot positions for Act 2 and Act 4
   const act2Spots = makeBrainSpots(22, 100, 120, 31, 22)
   const act4Spots = makeBrainSpots(26, 74, 134, 30, 21)
@@ -465,7 +446,6 @@ export function create(random: Random): Scene {
     const shown = phaseInOut(time, ACT3 - 0.1, ACT3 + 0.5) * (1 - phaseInOut(time, ACT4 - 0.45, ACT4 + 0.1))
     if (shown <= 0) return ''
 
-    const bgIn = phaseOut(time, ACT3 + 0.25, ACT3 + 1.3)
     const apoeIn = phaseOut(time, ACT3 + 0.7, ACT3 + 1.8)
     const metaIn = phaseInOut(time, ACT3 + 2.8, ACT3 + 3.6)
     const apcddIn = phaseOut(time, ACT3 + 3.2, ACT3 + 4.6)
@@ -518,24 +498,8 @@ export function create(random: Random): Scene {
         })
     })
 
-    // Background Manhattan cloud
-    if (bgIn > 0) {
-      let pts = ''
-      gwasBg.forEach((pt) => {
-        const u = phaseOut(time, ACT3 + 0.2 + pt.delay, ACT3 + 0.9 + pt.delay)
-        if (u <= 0) return
-        const cy = mix(py1, pt.y, u)
-        pts += `<circle cx="${n1(pt.x)}" cy="${n1(cy)}" r="1.4" fill="${pt.chr % 2 ? COLOR.soft : COLOR.dim}" opacity="${(0.56 * u).toFixed(2)}"/>`
-      })
-      out += pts
-    }
-
     // Known APOE signal (chr 19, x = 247)
     if (apoeIn > 0) {
-      apoeTower.forEach((pt) => {
-        const cy = mix(py1, pt.y, apoeIn)
-        out += `<circle cx="${n1(pt.x)}" cy="${n1(cy)}" r="1.7" fill="${COLOR.soft}" opacity="${(0.72 * apoeIn).toFixed(2)}"/>`
-      })
       const leadY = mix(py1, 95, apoeIn)
       out +=
         `<circle cx="247" cy="${n1(leadY)}" r="3.6" fill="${COLOR.ink}"/>` +
@@ -545,10 +509,6 @@ export function create(random: Random): Scene {
 
     // Newly linked APCDD1 signal (chr 18, x = 235) rising when Korean + Japanese cohorts combine
     if (apcddIn > 0) {
-      apcdd1Tower.forEach((pt) => {
-        const cy = mix(206, pt.y, apcddIn)
-        out += `<circle cx="${n1(pt.x)}" cy="${n1(cy)}" r="1.8" fill="${COLOR.pink}" opacity="${(0.78 * apcddIn).toFixed(2)}"/>`
-      })
       const leadY = mix(202, 118, apcddIn)
       out +=
         `<circle cx="235" cy="${n1(leadY)}" r="8" fill="${COLOR.pink}" fill-opacity="${(0.18 * apcddIn).toFixed(2)}"/>` +
