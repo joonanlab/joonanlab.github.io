@@ -2,6 +2,10 @@
  * Gene expression dosage and cell fate in the developing human brain,
  * after the dosage dominance study (Koh, Shin et al., 2026).
  *
+ * A C++ program (public/sims/dosage.wasm) draws the hill, the cells, the brain cells of the model card and the
+ * gene bars; this file draws everything else, so the times and places below are also those of that program.
+ * Both run the simulation of seed 7 with the same draws: the bars of cell fate count the cells on the hill.
+ *
  * 1. In silico developmental landscape (~390,000 human brain cells, early pregnancy to old age):
  *    Progenitor cells evolve on a bifurcating potential landscape (Neurons vs Glia) while a
  *    subset remains in the upper progenitor basin: du = -dV/du ds + sigma dW.
@@ -18,11 +22,12 @@
  *    agreement to laboratory experiments so far and require testing in real cells.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, label, line, mix, n1, normal, phase, phaseInOut, phaseOut, range, shuffle,
-  type Bilingual, type Random, type Scene,
+  COLOR, HALO, arrow, clamp, label, line, mix, n1, normal, phase, phaseInOut, phaseOut, range, seeded,
+  type Bilingual, type Scene,
 } from './core'
 
-const SHOWN = 42
+/** The seed that the C++ program also uses. */
+const SEED = 7
 const CELLS = 400
 const STEPS = 72
 const RATE = 5.6
@@ -30,11 +35,11 @@ const SIGMA = 0.68
 /** Slight tilt of the baseline potential towards the neuronal valley. */
 const TILT = 0.14
 
-const LAND = { x: 132, top: 74, bottom: 224, scale: 48, height: 19, lines: 17 }
+const LAND = { x: 132, scale: 48 }
 const PANEL = { left: 254, right: 468, w: 214 }
 const BAR = { left: 336, right: 458, h: 13, y: [164, 188, 212] }
 const RNA = { columns: 6, y: [54, 72], usual: 6, lowered: 1, raised: 12 }
-const ALL = { left: 264, right: 460, middle: 126, reach: 50, genes: 42 }
+const ALL = { left: 264, right: 460, middle: 126, reach: 50 }
 
 /** Timeline in seconds (~43.0s = 1.54x of original 28s). */
 const RUN = 2.6
@@ -92,116 +97,36 @@ const ROWS: Record<Dose, Bilingual> = {
 
 /** Potential landscape V(u, s) splitting from a single progenitor well into two valleys. */
 const split = (s: number) => -0.35 + 1.95 * s
-const height = (u: number, s: number) => u ** 4 / 4 - (split(s) * u * u) / 2 + TILT * u
 const slope = (u: number, s: number) => u ** 3 - split(s) * u + TILT
 
 const X = (u: number) => LAND.x + LAND.scale * u
-const Y = (u: number, s: number) => mix(LAND.top, LAND.bottom, s) - LAND.height * height(u, s)
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
 }
 
-export function create(random: Random): Scene {
+export function create(): Scene {
+  const random = seeded(SEED)
   const starts = range(CELLS).map(() => 0.15 * normal(random))
   const retainScore = range(CELLS).map(() => random())
   const retainDepth = range(CELLS).map(() => mix(0.14, 0.30, random()))
   const noise = range(CELLS).map(() => range(STEPS).map(() => (SIGMA * normal(random)) / Math.sqrt(STEPS)))
-  const depth = range(SHOWN).map(() => 0.11 * random())
 
   const runs = RUNS.map(({ shift, retain }) => {
-    const trajectories = starts.map((start, i) => {
+    const fates = starts.map((start, i) => {
       const staysProgenitor = retainScore[i] < retain
       const maxS = staysProgenitor ? retainDepth[i] : 1
-      const pathU = [start + (staysProgenitor ? shift * 0.25 : shift)]
+      let u = start + (staysProgenitor ? shift * 0.25 : shift)
       for (let k = 0; k < STEPS; k++) {
         const sNow = (k / STEPS) * maxS
         const damp = staysProgenitor ? 0.52 : 1
-        pathU.push(pathU[k] - (RATE / STEPS) * slope(pathU[k], sNow) * damp + noise[i][k] * (staysProgenitor ? 0.45 : 1))
+        u += -(RATE / STEPS) * slope(u, sNow) * damp + noise[i][k] * (staysProgenitor ? 0.45 : 1)
       }
-      return { pathU, maxS, staysProgenitor }
+      return staysProgenitor ? 'progenitor' : u > 0 ? 'glia' : 'neuron'
     })
-    const progenitors = trajectories.filter((tr) => tr.staysProgenitor).length / CELLS
-    const glia = trajectories.filter((tr) => !tr.staysProgenitor && tr.pathU[STEPS] > 0).length / CELLS
-    const neurons = Math.max(0, 1 - progenitors - glia)
-    return {
-      trajectories: trajectories.slice(0, SHOWN),
-      neurons,
-      progenitors,
-      glia,
-    }
-  })
-
-  // Synthetic ~14,000-gene dosage dominance profile ordered from progenitor-expressed (left)
-  // to mature-cell expressed (right). Blocks of 7 keep a natural spread of effect magnitudes.
-  const sizes = range(ALL.genes / 7).flatMap(() =>
-    shuffle(range(7), random).map((k) => 0.14 + 0.86 * (k / 6) ** 1.55)
-  )
-  const genes = sizes.map((size, i) => {
-    const mature = (i + 0.5) / ALL.genes
-    const dominance = clamp(0.86 * (1 - 2 * mature) + 0.18 * normal(random), -0.95, 0.95)
-    return {
-      lowered: (size * (1 + dominance)) / 2,
-      raised: (size * (1 - dominance)) / 2,
-    }
-  })
-  const longest = Math.max(...genes.flatMap((g) => [g.lowered, g.raised]))
-
-  // Static topographic landscape with subtle valley guides and central bifurcation spine.
-  const land = (() => {
-    let out = ''
-    range(LAND.lines).forEach((i) => {
-      const s = i / (LAND.lines - 1)
-      const reach = 1.22 + 0.8 * s
-      const ridge = range(45)
-        .map((k) => mix(-reach, reach, k / 44))
-        .map((u, k) => `${k ? 'L' : 'M'}${n1(X(u))} ${n1(Y(u, s))}`)
-        .join('')
-      const strokeOp = mix(0.42, 0.85, s)
-      const strokeW = i === LAND.lines - 1 ? 1.15 : 0.85
-      out +=
-        area(`${ridge}V${LAND.bottom + 24}H${n1(X(-reach))}z`, COLOR.bg) +
-        line(ridge, COLOR.dim, strokeW, `opacity="${strokeOp.toFixed(2)}"`)
-    })
-
-    // Smooth numerical valley floor streamlines (Newton-solved local minima of V(u, s))
-    // starting at s = 0.48 where both tilted valleys exist past the fold bifurcation.
-    const valleyMin = (sign: number, s: number) => {
-      const sp = split(s)
-      let u = sign * Math.sqrt(Math.max(0.25, sp))
-      for (let it = 0; it < 8; it++) {
-        const f = u ** 3 - sp * u + TILT
-        const df = 3 * u * u - sp
-        if (df > 0.05) u -= f / df
-      }
-      return u
-    }
-    const stream = (sign: number) =>
-      range(20)
-        .map((k) => {
-          const s = mix(0.48, 1, k / 19)
-          const u = valleyMin(sign, s)
-          return `${k ? 'L' : 'M'}${n1(X(u))} ${n1(Y(u, s) - 1)}`
-        })
-        .join('')
-    const spine = range(18)
-      .map((k) => {
-        const s = mix(0.34, 1, k / 17)
-        return `${k ? 'L' : 'M'}${n1(X(0))} ${n1(Y(0, s))}`
-      })
-      .join('')
-    out +=
-      line(stream(-1), COLOR.soft, 1.0, 'opacity="0.34" stroke-dasharray="2.5 3"') +
-      line(stream(1), COLOR.pink, 1.0, 'opacity="0.38" stroke-dasharray="2.5 3"') +
-      line(spine, COLOR.dim, 0.85, 'opacity="0.45" stroke-dasharray="2 3"')
-    return out
-  })()
-
-  // Miniature lifespan cell density ticks for Act 1 model card
-  const lifeTicks = range(28).map((i) => {
-    const t = i / 27
-    const h = 4 + 10 * Math.exp(-((t - 0.22) ** 2) / 0.09) + 5 * Math.exp(-((t - 0.72) ** 2) / 0.14) + 2.5 * random()
-    return { x: 268 + t * 184, h }
+    const progenitors = fates.filter((fate) => fate === 'progenitor').length / CELLS
+    const glia = fates.filter((fate) => fate === 'glia').length / CELLS
+    return { neurons: Math.max(0, 1 - progenitors - glia), progenitors, glia }
   })
 
   const fade = (opacity: number, markup: string) =>
@@ -214,91 +139,11 @@ export function create(random: Random): Scene {
     return Math.max(0, RUNS.filter(({ at }, idx) => idx < 5 && time >= at - 0.45).length - 1)
   }
 
-  /** Cell trajectories, progenitor retention basin, and subtle motion tails on the landscape. */
-  function cells(time: number): string {
+  /** Marks on the hill: the pool that HES1 drains and the glial valley when cells shift there. */
+  function marks(time: number): string {
     const runIdx = current(time)
-
-    // Between Act 4 start (27.5s) and Act 5 run launch (36.0s): fade out HES1 cells,
-    // then show progenitors poised at the upper crest ready for genome-wide perturbation.
-    if (runIdx === -1) {
-      const oldOp = 1 - phase(time, EVERY, EVERY + 0.75)
-      const poisedOp = phase(time, EVERY + 0.65, EVERY + 1.35)
-      const pinkTint = phase(time, HIGHLIGHT, HIGHLIGHT + 0.85)
-      let out = ''
-      if (oldOp > 0) {
-        let prev = ''
-        runs[4].trajectories.forEach(({ pathU, maxS, staysProgenitor }) => {
-          const u = pathU[STEPS]
-          const cx = n1(X(u))
-          const cy = n1(Y(u, maxS) - 2)
-          if (staysProgenitor) {
-            prev += `<circle cx="${cx}" cy="${cy}" r="2.8" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.25"/>`
-          } else {
-            const col = u > 0 ? COLOR.pink : COLOR.ink
-            prev += `<circle cx="${cx}" cy="${cy}" r="2.9" fill="${col}" stroke="${COLOR.bg}" stroke-width="0.7"/>`
-          }
-        })
-        out += fade(oldOp, prev)
-      }
-      if (poisedOp > 0) {
-        let crest = ''
-        const drift = Number.isFinite(time) ? Math.sin((time - EVERY) * 1.4) : 0
-        runs[5].trajectories.forEach((_, i) => {
-          const u0 = starts[i] + 0.05 * Math.sin(i * 1.7 + drift) + 0.14 * pinkTint
-          const s0 = 0.02 + 0.14 * depth[i]
-          const cx = n1(X(u0))
-          const cy = n1(Y(u0, s0) - 2)
-          crest +=
-            `<circle cx="${cx}" cy="${cy}" r="2.8" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.2"/>` +
-            (pinkTint > 0
-              ? `<circle cx="${cx}" cy="${cy}" r="2.8" fill="${COLOR.pink}" fill-opacity="${(0.32 * pinkTint).toFixed(2)}" stroke="${COLOR.pink}" stroke-opacity="${pinkTint.toFixed(2)}" stroke-width="1.2"/>`
-              : '')
-        })
-        out += fade(poisedOp, crest)
-      }
-      return out
-    }
-
-    const spec = RUNS[runIdx]
-    const start = spec.at
-    const s = clamp((time - start) / RUN)
-    const pushed = phase(time, start - 0.45, start)
-    const activeRoll = s > 0.04 && s < 0.96
-    let trails = ''
-    let dotsMarkup = ''
-
-    runs[runIdx].trajectories.forEach(({ pathU, maxS, staysProgenitor }, i) => {
-      const own = clamp(s * 1.12 - depth[i])
-      const f = own * STEPS
-      const k = Math.min(STEPS - 1, Math.floor(f))
-      const u = mix(pathU[k], pathU[k + 1], f - k) - (staysProgenitor ? spec.shift * 0.25 : spec.shift) * (1 - pushed)
-      const sPos = own * maxS
-      const cx = X(u)
-      const cy = Y(u, sPos) - 2
-
-      // Subtle motion tail while cells descend the landscape
-      if (activeRoll && !staysProgenitor && k >= 3 && own < 0.97) {
-        const kPrev = Math.max(0, k - 5)
-        const uPrev = pathU[kPrev] - spec.shift * (1 - pushed)
-        const sPrev = (kPrev / STEPS) * maxS
-        const isGlia = u > 0 && own > 0.45
-        trails += line(
-          `M${n1(X(uPrev))} ${n1(Y(uPrev, sPrev) - 2)}L${n1(cx)} ${n1(cy)}`,
-          isGlia ? COLOR.pink : COLOR.soft,
-          1.05,
-          `opacity="${(0.28 * Math.sin(Math.PI * own)).toFixed(2)}"`
-        )
-      }
-
-      if (staysProgenitor) {
-        dotsMarkup += `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="2.8" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.25"/>`
-      } else {
-        const glia = u > 0 ? phase(own, 0.45, 0.72) : 0
-        const at = `cx="${n1(cx)}" cy="${n1(cy)}" r="2.9"`
-        if (glia < 1) dotsMarkup += `<circle ${at} fill="${COLOR.ink}" stroke="${COLOR.bg}" stroke-width="0.7"/>`
-        if (glia > 0) dotsMarkup += `<circle ${at} fill="${COLOR.pink}" fill-opacity="${glia.toFixed(2)}" stroke="${COLOR.bg}" stroke-width="0.7"/>`
-      }
-    })
+    if (runIdx === -1) return ''
+    const start = RUNS[runIdx].at
 
     // Subtle progenitor basin contour highlight during HES1 depletion
     let basinCue = ''
@@ -306,8 +151,8 @@ export function create(random: Random): Scene {
       const cueOp = phaseOut(time, HES1 + 0.4, HES1 + 1.0) * (1 - phase(time, EVERY - 0.5, EVERY))
       basinCue = fade(
         cueOp,
-        `<ellipse cx="${LAND.x}" cy="96" rx="34" ry="15" fill="none" stroke="${COLOR.pink}" stroke-width="1" stroke-dasharray="3 2.5" opacity="0.8"/>` +
-          label(LAND.x + 39, 99, { en: 'Pool ↓', ko: '유지 ↓' }, { color: COLOR.pink, extra: `style="font-size:9.5px;font-weight:600" ${HALO}` })
+        `<ellipse cx="${LAND.x}" cy="106" rx="34" ry="17" fill="none" stroke="${COLOR.pink}" stroke-width="1" stroke-dasharray="3 2.5" opacity="0.8"/>` +
+          label(LAND.x + 39, 109, { en: 'Pool ↓', ko: '유지 ↓' }, { color: COLOR.pink, extra: `style="font-size:9.5px;font-weight:600" ${HALO}` })
       )
     }
 
@@ -321,7 +166,7 @@ export function create(random: Random): Scene {
       )
     }
 
-    return fade(phase(time, 0.1, 0.5), valleyGlow + trails + basinCue + dotsMarkup)
+    return fade(phase(time, 0.1, 0.5), valleyGlow + basinCue)
   }
 
   /** Status pill centered cleanly above the landscape crest. */
@@ -360,15 +205,6 @@ export function create(random: Random): Scene {
     const spanIn = phaseOut(time, 1.0, 2.2)
     const copyIn = phaseOut(time, 3.3, 4.1)
 
-    let ticks = ''
-    lifeTicks.forEach((tk, idx) => {
-      const grow = phaseOut(time, 1.0 + idx * 0.035, 1.5 + idx * 0.035)
-      if (grow <= 0) return
-      const h = tk.h * grow
-      const col = idx < 11 ? COLOR.pink : COLOR.soft
-      ticks += line(`M${n1(tk.x)} ${n1(74 - h)}V74`, col, 2.0, 'opacity="0.72"')
-    })
-
     // Miniature gene copy-number icons: 1 copy (loss), 2 copies (usual), 3 copies (gain)
     const copyGlyph = (cx: number, copies: number, tag: string, accent: string) => {
       const bars = range(copies)
@@ -385,7 +221,6 @@ export function create(random: Random): Scene {
       rbox(PANEL.left, 14, PANEL.w, 114, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
         label(264, 32, { en: 'AI model of human brain', ko: '사람 뇌 발달 AI 모델' }, { color: COLOR.ink, role: 'head' }) +
         label(264, 47, { en: '~390,000 cells learned across life', ko: '사람 뇌세포 약 39만 개로 학습' }, { color: COLOR.soft, role: 'meta' }) +
-        ticks +
         fade(
           spanIn,
           `<rect x="266" y="75" width="188" height="2.4" rx="1.2" fill="url(#dosage-lifespan)"/>` +
@@ -557,25 +392,8 @@ export function create(random: Random): Scene {
 
   /** Act 4 & 5 right panel: Genome-wide ~14,000-gene dosage dominance mirrored spectrum + caveat card. */
   function every(time: number): string {
-    const step = (ALL.right - ALL.left) / ALL.genes
     const early = phase(time, HIGHLIGHT, HIGHLIGHT + 0.85)
     const cavIn = phaseOut(time, CAVEAT, CAVEAT + 0.85)
-
-    let up = ''
-    let down = ''
-    let marked = ''
-    genes.forEach((g, i) => {
-      const grow = phase(time, EVERY + 0.5 + 0.085 * i, EVERY + 0.95 + 0.085 * i)
-      if (grow <= 0) return
-      const x = ALL.left + step * i + 0.65
-      const w = step - 1.3
-      const hUp = ((ALL.reach * g.raised) / longest) * grow
-      const hDn = ((ALL.reach * g.lowered) / longest) * grow
-      up += box(x, ALL.middle - 1 - hUp, w, hUp)
-      const low = box(x, ALL.middle + 1, w, hDn)
-      if (i < ALL.genes / 3) marked += low
-      else down += low
-    })
 
     const leftZoneW = (ALL.right - ALL.left) / 3
 
@@ -590,9 +408,6 @@ export function create(random: Random): Scene {
         rbox(ALL.left - 1, ALL.middle + 2, leftZoneW + 1, ALL.reach + 2, 3, COLOR.pink, `fill-opacity="0.08" stroke="${COLOR.pink}" stroke-opacity="0.22" stroke-width="0.7"`)
       ) +
       label(ALL.right, 60, { en: 'Larger effect when raised ↑', ko: '늘릴 때 영향 큼 ↑' }, { anchor: 'end', color: COLOR.soft, extra: 'style="font-size:9.3px"' }) +
-      area(up + down, COLOR.soft, 'fill-opacity="0.86"') +
-      area(marked, COLOR.soft, `opacity="${n1(1 - early)}"`) +
-      (early > 0 ? area(marked, COLOR.pink, `opacity="${early.toFixed(2)}"`) : '') +
       line(`M${ALL.left} ${ALL.middle}H${ALL.right}`, COLOR.ink, 1.0) +
       label(
         ALL.right,
@@ -630,10 +445,9 @@ export function create(random: Random): Scene {
     const mid = { anchor: 'middle' as const, extra: HALO, color: COLOR.ink }
     let out =
       (includeDefs ? `<defs>${DEFS}</defs>` : '') +
-      land +
       line(arrow([14, 78], [14, 226], 5), COLOR.dim, 1.1) +
       label(10, 66, { en: 'Time', ko: '발달' }, { role: 'meta', color: COLOR.dim }) +
-      cells(time) +
+      marks(time) +
       label(LAND.x, 24, { en: 'Progenitor cells', ko: '전구세포' }, { ...mid, role: 'head' }) +
       conditionBadge(time) +
       label(X(-1.26), 266, { en: 'Neurons', ko: '신경세포' }, { ...mid, role: 'head' }) +
