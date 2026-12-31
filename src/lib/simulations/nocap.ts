@@ -1,6 +1,10 @@
 /**
  * Perturbation-based autism gene prioritization, after NOCAP-AI (Koh et al., 2026).
  *
+ * A C++ program (public/sims/nocap.wasm) runs the simulation and draws the organoid cells, the response matrix,
+ * the two strips of the training card and the gene marks beside the matrix; this file draws everything else, so
+ * the times and places below are also those of that program. The program passes on what the text needs (`Report`).
+ *
  * 1. Brain organoid perturbation atlas: ~3.6 million organoid cells from 40 published studies,
  *    including single-gene perturbations of autism and neurodevelopmental genes.
  * 2. AI virtual cell training: a sigmoid perturbation model fitted by gradient descent to the
@@ -18,10 +22,9 @@
  *    used for diagnosis or treatment.
  */
 import {
-  COLOR, area, box, clamp, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut, placeMotif, range,
-  shuffle, type Bilingual, type Random, type Scene,
+  COLOR, label, line, mix, n1, phaseInOut, phaseOut, placeMotif, range,
+  type Bilingual, type Scene,
 } from './core'
-import { dot, fit, sigmoid, type Row } from './logistic'
 import { MOTIF_RADIAL_GLIA } from './motifs/brain'
 import { MOTIF_PERSON_BUST } from './motifs/common'
 import { MOTIF_AI_VIRTUAL_CELL, MOTIF_ORGANOID_3D, MOTIF_SYNAPSE_ACTIVE } from './motifs/organoid'
@@ -46,22 +49,15 @@ const DEFS =
   `<stop offset="100%" stop-color="${COLOR.faint}" stop-opacity="0"/>` +
   `</linearGradient>`
 
-const GENES = 44
-const COLUMNS = 32
-const GROUPS = 5
-const FEATURES = 8
 const MEASURED = 10
-const KNOWN_PER_GROUP = [4, 3, 1, 1, 0]
-const CANDIDATES = 6
 const TOTAL_PREDICTED = 19424
-const LEVELS = 9
 
 /** Editorial layout geometry on 480x300 viewBox. */
 const LEFT = { x: 14, w: 188, right: 202 }
-const MATRIX = { left: 234, top: 48, row: 4.4, col: 7.0, gap: 5 }
-const MATRIX_W = COLUMNS * MATRIX.col
-const MATRIX_H = GENES * MATRIX.row + (GROUPS - 1) * MATRIX.gap
-const ORGANOID = { x: 108, y: 132, r: 42, cells: 64 }
+const MATRIX = { left: 234, top: 48 }
+const MATRIX_W = 224
+const MATRIX_H = 213.6
+const ORGANOID = { x: 108, y: 132 }
 const VCELL = { x: 108, y: 109 }
 const STRIP = { x: 24, w: 168, h: 9, measured: 215, predicted: 245 }
 
@@ -73,31 +69,30 @@ const AUTISM = 18.8
 const VALIDATE = 23.2
 const CANDIDATE = 28.6
 const END = 34.0
-const FLIGHT = 0.72
+/** When each measured gene leaves the organoid: three slowly, the others quickly. */
+const LEAVES = range(MEASURED).map((k) => (k < 3 ? 0.85 + 1.35 * k : 4.55 + 0.14 * (k - 3)))
 
-const STOPS = [0, 1, 2, 4, 6, 9, 13, 18, 25, 35, 50, 75, 110, 160]
-
-const distance = (a: Row, b: Row) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0)
-
-function kmeans(rows: Row[], random: Random): number[] {
-  const centres = [rows[Math.floor(random() * rows.length)]]
-  while (centres.length < GROUPS) {
-    const far = rows.map((r) => Math.min(...centres.map((c) => distance(r, c))))
-    centres.push(rows[far.indexOf(Math.max(...far))])
-  }
-  let group: number[] = []
-  for (let step = 0; step < 12; step++) {
-    group = rows.map((r) => {
-      const d = centres.map((c) => distance(r, c))
-      return d.indexOf(Math.min(...d))
-    })
-    centres.forEach((_, g) => {
-      const own = rows.filter((_, i) => group[i] === g)
-      if (own.length) centres[g] = own[0].map((_, j) => own.reduce((s, r) => s + r[j], 0) / own.length)
-    })
-  }
-  return group
+/** What the C++ program reports for the text. */
+interface Report {
+  /** Mean response shown in the virtual cell, from 0 to 1. */
+  pulse: number
+  /** Agreement of the trained model with the measured response, in percent. */
+  match: number
+  /** Top and bottom of the two groups with the most autism genes. */
+  spans: Array<[number, number]>
+  /** Genes in each of the five groups. */
+  sizes: number[]
 }
+
+const report = (at: ArrayLike<number>): Report => ({
+  pulse: at[0] ?? 0.45,
+  match: Math.round(at[1] ?? 95),
+  spans: [
+    [at[2] ?? 48, at[3] ?? 88.7],
+    [at[4] ?? 93.7, at[5] ?? 131.1],
+  ],
+  sizes: range(5).map((g) => at[6 + g] ?? 26),
+})
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
@@ -106,190 +101,9 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-function simulate(random: Random) {
-  const truth = shuffle(range(GENES).map((i) => i % GROUPS), random)
-  const centres = range(GROUPS).map(() => range(FEATURES).map(() => 1.15 * normal(random)))
-  const features = truth.map((g) => [1, ...centres[g].map((v) => v + 0.32 * normal(random))])
-  const effect = range(COLUMNS).map(() => [-1.6, ...range(FEATURES).map(() => 0.85 * normal(random))])
-  const response = features.map((x) => effect.map((w) => clamp(sigmoid(dot(w, x)) + 0.05 * normal(random))))
-
-  // Two measured genes in every group; initial table order is random.
-  const seen = range(GROUPS).map(() => 0)
-  const measured = shuffle(
-    range(GENES).filter((i) => seen[truth[i]]++ < MEASURED / GROUPS),
-    random
-  )
-  const x = measured.map((i) => features[i])
-  const models = effect.map((_, j) =>
-    fit(x, measured.map((i) => response[i][j]), range(FEATURES + 1).map(() => 0.9 * normal(random)), STOPS, 0.5, 0.004)
-  )
-  const learning = STOPS.map((_, s) => models.map((kept) => sigmoid(dot(kept[s], features[measured[0]]))))
-  const predicted = features.map((f) => models.map((kept) => sigmoid(dot(kept[STOPS.length - 1], f))))
-
-  const taken = range(GROUPS).map(() => 0)
-  const known = shuffle(range(GENES), random).filter(
-    (i) => !measured.includes(i) && taken[truth[i]]++ < KNOWN_PER_GROUP[truth[i]]
-  )
-  const group = kmeans(predicted, random)
-  const inputs = predicted.map((r) => [1, ...r.map((v) => v - 0.4)])
-  const weights = fit(
-    inputs,
-    range(GENES).map((i) => (known.includes(i) ? 1 : 0)),
-    range(COLUMNS + 1).map(() => 0),
-    [250],
-    0.5,
-    0.01
-  )[0]
-  const score = inputs.map((v) => sigmoid(dot(weights, v)))
-  const candidates = range(GENES)
-    .filter((i) => !known.includes(i) && !measured.includes(i))
-    .sort((a, b) => score[b] - score[a])
-    .slice(0, CANDIDATES)
-
-  const members = range(GROUPS).map((g) => range(GENES).filter((i) => group[i] === g))
-  const count = (list: number[]) => list.filter((i) => known.includes(i)).length
-  members.sort((a, b) => count(b) - count(a) || b.length - a.length)
-  members.forEach((list) => list.sort((a, b) => score[b] - score[a]))
-  const topTwo = new Set([...members[0], ...members[1]])
-  const candInTopTwo = candidates.filter((i) => topTwo.has(i)).length
-  const clear =
-    members.every((m) => m.length >= 5) &&
-    count(members[0]) + count(members[1]) >= 7 &&
-    count(members[1]) >= 3 &&
-    candInTopTwo >= 5
-  return { response, predicted, measured, learning, known, candidates, members, clear }
-}
-
-export function create(random: Random): Scene {
-  let sim = simulate(random)
-  for (let i = 0; i < 60 && !sim.clear; i++) sim = simulate(random)
-  const { response, predicted, measured, learning, known, candidates, members } = sim
-
-  const isMeasured = range(GENES).map((i) => measured.includes(i))
-  const isKnown = range(GENES).map((i) => known.includes(i))
-  const isCandidate = range(GENES).map((i) => candidates.includes(i))
-  const level = (v: number) => Math.round(clamp(v) * (LEVELS - 1))
-  const rows = range(GENES).map((i) => (isMeasured[i] ? response[i] : predicted[i]).map(level))
-
-  // Row vertical positions before and after K-means clustering.
-  const before = range(GENES).map((i) => MATRIX.top + ((GROUPS - 1) * MATRIX.gap) / 2 + i * MATRIX.row)
-  const after = range(GENES).map(() => 0)
-  const spans: Array<[number, number]> = []
-  let cursorY = MATRIX.top
-  for (const list of members) {
-    spans.push([cursorY, cursorY + list.length * MATRIX.row])
-    for (const i of list) {
-      after[i] = cursorY
-      cursorY += MATRIX.row
-    }
-    cursorY += MATRIX.gap
-  }
-
-  // Launch schedule: first 3 measured genes slowly, remaining 7 rapidly; then 34 predicted genes.
-  const leaves = range(GENES).map(() => 0)
-  measured.forEach((i, k) => (leaves[i] = k < 3 ? 0.85 + 1.35 * k : 4.55 + 0.14 * (k - 3)))
-  const unmeasured = shuffle(range(GENES).filter((i) => !isMeasured[i]), random)
-  unmeasured.forEach((i, k) => (leaves[i] = PREDICT + 0.35 + 0.105 * k))
-  const inOrder = [...measured, ...unmeasured]
-
-  // Single organoid cells arranged on a phyllotaxis disk.
-  const cells = range(ORGANOID.cells).map((k) => {
-    const radius = ORGANOID.r * Math.sqrt((k + 0.5) / ORGANOID.cells)
-    const angle = k * 2.39996 + 0.12 * normal(random)
-    return {
-      x: ORGANOID.x + radius * Math.cos(angle),
-      y: ORGANOID.y + radius * Math.sin(angle),
-      radius,
-      column: Math.floor(random() * COLUMNS),
-    }
-  })
-
-  const blank = () => range(LEVELS).map(() => '')
-  const paint = (fills: string[], color: string) =>
-    fills.map((d, l) => area(d, color, `fill-opacity="${mix(0.08, 0.96, l / (LEVELS - 1)).toFixed(2)}"`)).join('')
-  const strip = (row: number[], x: number, top: number, w: number, h: number, fills: string[]) => {
-    const c = w / COLUMNS
-    row.forEach((l, j) => (fills[l] += box(x + j * c, top, c * 0.87, h)))
-  }
-
-  function learnedFloat(time: number): number[] {
-    const f = phase(time, LEARN + 0.8, PREDICT - 0.65) * (STOPS.length - 1)
-    const s = Math.min(STOPS.length - 2, Math.floor(f))
-    return learning[s].map((v, j) => mix(v, learning[s + 1][j], f - s))
-  }
-
-  function learned(time: number): number[] {
-    return learnedFloat(time).map(level)
-  }
-
-  function fitMatchPct(time: number): number {
-    const pred = learnedFloat(time)
-    const truth = response[measured[0]]
-    const mae = mean(pred.map((v, j) => Math.abs(v - truth[j])))
-    return Math.round(clamp(1 - mae * 1.45, 0.15, 0.99) * 100)
-  }
-
-  /** Active perturbation state shown in the organoid or AI virtual cell. */
-  function current(time: number): { row: number[]; spread: number; gene: number } | null {
-    if (time < LEARN) {
-      let k = -1
-      measured.forEach((i, n) => {
-        if (time >= leaves[i] - 0.62) k = n
-      })
-      return k < 0 ? null : { row: rows[measured[k]], spread: clamp((time - leaves[measured[k]] + 0.62) / 0.62), gene: k }
-    }
-    if (time < PREDICT) return { row: learned(time), spread: phase(time, LEARN + 0.3, LEARN + 0.9), gene: 0 }
-    const k = Math.floor((time - PREDICT - 0.25) / 0.105)
-    if (k < 0) return { row: learned(time), spread: 1, gene: 0 }
-    return { row: rows[unmeasured[Math.min(unmeasured.length - 1, k)]], spread: 1, gene: -1 }
-  }
-
-  /** Right panel: 44x32 gene-activity response matrix, training ticks, brackets, and markers. */
-  function matrix(time: number): string {
-    const focus = phaseInOut(time, AUTISM + 0.6, AUTISM + 1.4)
-    const candHighlight = phaseOut(time, CANDIDATE + 0.2, CANDIDATE + 0.9)
-    const near = blank()
-    const far = blank()
-    const marked = blank()
-    let slots = ''
-    let ticks = ''
-    let candFrames = ''
-
-    const originX = time < PREDICT ? ORGANOID.x : VCELL.x
-    const originY = time < PREDICT ? ORGANOID.y : VCELL.y
-
-    for (const i of inOrder) {
-      const clusterIdx = members.findIndex((list) => list.includes(i))
-      const sortStart = GROUP + 0.2 + 0.011 * ((after[i] - MATRIX.top) / MATRIX.row)
-      const top = mix(before[i], after[i], phaseInOut(time, sortStart, sortStart + 1.45))
-      const s = phaseOut(time, leaves[i], leaves[i] + FLIGHT)
-      if (s < 1) slots += box(MATRIX.left, before[i] + 0.45, MATRIX_W - 0.8, MATRIX.row - 0.9)
-      if (time < leaves[i]) continue
-      const w = mix(54, MATRIX_W, s)
-      const knownOrder = known.indexOf(i)
-      const litKnown = isKnown[i] && time >= AUTISM + 0.08 * knownOrder
-      const fills = litKnown ? marked : clusterIdx < 2 ? near : far
-      strip(rows[i], mix(originX - 27, MATRIX.left, s), mix(originY, top, s), w, MATRIX.row * 0.84, fills)
-      if (isMeasured[i] && s === 1) {
-        ticks += `M${n1(MATRIX.left + MATRIX_W + 4.5)} ${n1(top + MATRIX.row / 2)}h.01`
-      }
-      if (isCandidate[i] && candHighlight > 0 && s === 1) {
-        const cOrder = candidates.indexOf(i)
-        const cIn = phaseOut(time, CANDIDATE + 0.12 * cOrder, CANDIDATE + 0.45 + 0.12 * cOrder)
-        if (cIn > 0) {
-          candFrames += rbox(
-            MATRIX.left - 1,
-            top - 0.05,
-            MATRIX_W + 2,
-            MATRIX.row - 0.5,
-            1,
-            'none',
-            `stroke="${COLOR.ink}" stroke-width="0.7" stroke-opacity="${(0.46 * cIn).toFixed(2)}"`
-          )
-        }
-      }
-    }
-
+export function create(): Scene {
+  /** Right panel: frame, header, group brackets and legend of the gene-activity response matrix. */
+  function matrix(time: number, spans: Report['spans']): string {
     // Matrix frame card + header + visual 5-step intensity scale (valid on dark & light ground).
     const cardFrame = rbox(
       MATRIX.left - 4,
@@ -325,24 +139,9 @@ export function create(random: Random): Scene {
     // Cluster divider tags & C9/C10 brackets on the left gutter of the matrix.
     const bracketsIn = phaseInOut(time, AUTISM + 0.5, AUTISM + 1.2)
     let gutter = ''
-    const dotX = MATRIX.left - 9
-    known.forEach((i, k) => {
-      const s = phaseOut(time, AUTISM + 0.08 * k, AUTISM + 0.08 * k + 0.36)
-      if (s > 0) {
-        gutter += `<circle cx="${dotX}" cy="${n1(after[i] + MATRIX.row / 2)}" r="${n1(2.2 * s)}" fill="${COLOR.pink}"/>`
-      }
-    })
-    candidates.forEach((i, k) => {
-      const s = phaseOut(time, CANDIDATE + 0.12 * k, CANDIDATE + 0.45 + 0.12 * k)
-      if (s > 0) {
-        gutter += `<circle cx="${dotX}" cy="${n1(after[i] + MATRIX.row / 2)}" r="${n1(2.0 * s)}" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.15"/>`
-      }
-    })
-
     if (bracketsIn > 0) {
       const bx = MATRIX.left - 18
       const bracketPaths = spans
-        .slice(0, 2)
         .map(([a, b]) => `M${bx + 4} ${n1(a + 0.5)}h-4V${n1(b - 1.1)}h4`)
         .join('')
       gutter += fade(bracketsIn, line(bracketPaths, COLOR.pink, 1.25))
@@ -362,16 +161,9 @@ export function create(random: Random): Scene {
           )
       )
 
-    const quiet = (1 - 0.64 * focus).toFixed(2)
     return (
       cardFrame +
       header +
-      area(slots, COLOR.faint, 'fill-opacity="0.38"') +
-      `<g opacity="${quiet}">${paint(far, COLOR.ink)}</g>` +
-      paint(near, COLOR.ink) +
-      paint(marked, COLOR.pink) +
-      candFrames +
-      line(ticks, COLOR.soft, 2.6) +
       gutter +
       footRight
     )
@@ -381,17 +173,11 @@ export function create(random: Random): Scene {
   function actOrganoid(time: number): string {
     const shown = phaseOut(time, 0, 0.4) * (1 - phaseInOut(time, LEARN - 0.35, LEARN + 0.3))
     if (shown <= 0) return ''
-    const now = current(time)
+    const gene = LEAVES.filter((at) => time >= at - 0.62).length - 1
+    const now = gene >= 0
 
-    let dotsMarkup = ''
-    for (const c of cells) {
-      const reached = now ? clamp((now.spread * 1.32 * ORGANOID.r - c.radius) / 11 + (now.spread >= 1 ? 1 : 0)) : 0
-      const light = now ? mix(0.20, 0.20 + 0.80 * (now.row[c.column] / (LEVELS - 1)), reached) : 0.20
-      dotsMarkup += `<circle cx="${n1(c.x)}" cy="${n1(c.y)}" r="3.4" fill="${COLOR.ink}" fill-opacity="${light.toFixed(2)}"/>`
-    }
-
-    const doneCount = measured.filter((i) => time >= leaves[i]).length
-    const letter = now && now.gene >= 0 ? 'ABC'[now.gene] : undefined
+    const doneCount = LEAVES.filter((at) => time >= at).length
+    const letter = 'ABC'[gene]
     const badgeText: Bilingual =
       !now
         ? { en: 'Human brain organoid', ko: '인간 뇌 오가노이드' }
@@ -427,10 +213,9 @@ export function create(random: Random): Scene {
         // Perturbation status pill
         rbox(LEFT.x + 26, 53, LEFT.w - 52, 17, 8.5, now ? COLOR.pink : COLOR.faint, `fill-opacity="${now ? '0.16' : '0.32'}" stroke="${now ? COLOR.pink : COLOR.dim}" stroke-opacity="0.55" stroke-width="0.85"`) +
         label(ORGANOID.x, 65, badgeText, { anchor: 'middle', color: now ? COLOR.ink : COLOR.soft, extra: 'style="font-size:9.8px;font-weight:500"' }) +
-        placeMotif('m-organoid-3d', ORGANOID.x, ORGANOID.y, 0.125, { opacity: 0.28 }) +
-        dotsMarkup +
+        placeMotif('m-organoid-3d', ORGANOID.x, ORGANOID.y, 0.125, { opacity: 0.2 }) +
         // Mandatory dot-to-cell legend
-        `<circle cx="${LEFT.x + 42}" cy="202.5" r="3" fill="${COLOR.ink}" fill-opacity="0.72"/>` +
+        `<circle cx="${LEFT.x + 42}" cy="202.5" r="2" fill="${COLOR.ink}" fill-opacity="0.8"/>` +
         label(LEFT.x + 50, 206, { en: 'One dot = one cell', ko: '점 하나가 세포 하나' }, { role: 'meta', color: COLOR.soft }) +
         // Measured perturbation tracker card
         rbox(LEFT.x, 224, LEFT.w, 42, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
@@ -442,12 +227,10 @@ export function create(random: Random): Scene {
   }
 
   /** Act 2 & 3 (6.2–16.4s): AI virtual cell training & 19,424-gene unseen perturbation prediction. */
-  function actVirtualCell(time: number): string {
+  function actVirtualCell(time: number, { pulse, match }: Report): string {
     const shown = phaseInOut(time, LEARN - 0.1, LEARN + 0.45) * (1 - phaseInOut(time, GROUP - 0.1, GROUP + 0.45))
     if (shown <= 0) return ''
     const isPred = phaseInOut(time, PREDICT - 0.2, PREDICT + 0.35)
-    const now = current(time)
-    const pulse = now ? mean(now.row) / (LEVELS - 1) : 0.45
 
     // Top AI virtual cell card (persists seamlessly across Act 2 and Act 3)
     const topCard =
@@ -476,20 +259,15 @@ export function create(random: Random): Scene {
     const learnCardOp = phaseOut(time, LEARN + 0.35, LEARN + 0.85) * (1 - phaseOut(time, PREDICT - 0.25, PREDICT + 0.15))
     let learnCard = ''
     if (learnCardOp > 0) {
-      const fills = blank()
-      strip(rows[measured[0]], STRIP.x, STRIP.measured, STRIP.w, STRIP.h, fills)
-      strip(learned(time), STRIP.x, STRIP.predicted, STRIP.w, STRIP.h, fills)
-      const pct = fitMatchPct(time)
       learnCard = fade(
         learnCardOp,
         rbox(LEFT.x, 178, LEFT.w, 88, 6, COLOR.faint, `fill-opacity="0.15" stroke="${COLOR.faint}" stroke-width="0.9"`) +
           label(STRIP.x, 194, { en: 'Model training', ko: '모델 학습 수렴' }, { role: 'meta', color: COLOR.ink, extra: 'style="font-weight:600"' }) +
-          label(STRIP.x + STRIP.w, 194, { en: `Match ${pct}%`, ko: `일치도 ${pct}%` }, { anchor: 'end', role: 'meta', color: COLOR.pink, extra: 'style="font-weight:600"' }) +
+          label(STRIP.x + STRIP.w, 194, { en: `Match ${match}%`, ko: `일치도 ${match}%` }, { anchor: 'end', role: 'meta', color: COLOR.pink, extra: 'style="font-weight:600"' }) +
           label(STRIP.x, STRIP.measured - 4, { en: 'Measured response', ko: '측정한 반응' }, { role: 'meta', color: COLOR.soft }) +
           rbox(STRIP.x - 1, STRIP.measured - 1, STRIP.w + 2, STRIP.h + 2, 1.5, 'none', `stroke="${COLOR.faint}" stroke-width="0.85"`) +
           label(STRIP.x, STRIP.predicted - 4, { en: 'AI predicted response', ko: 'AI 예측 반응' }, { role: 'meta', color: COLOR.soft }) +
-          rbox(STRIP.x - 1, STRIP.predicted - 1, STRIP.w + 2, STRIP.h + 2, 1.5, 'none', `stroke="${COLOR.pink}" stroke-opacity="0.55" stroke-width="0.85"`) +
-          paint(fills, COLOR.ink)
+          rbox(STRIP.x - 1, STRIP.predicted - 1, STRIP.w + 2, STRIP.h + 2, 1.5, 'none', `stroke="${COLOR.pink}" stroke-opacity="0.55" stroke-width="0.85"`)
       )
     }
 
@@ -524,15 +302,15 @@ export function create(random: Random): Scene {
   }
 
   /** Act 4a (16.4–18.8s): Grouping predicted responses by similarity (K-means transition). */
-  function actGrouping(time: number): string {
+  function actGrouping(time: number, sizes: number[]): string {
     const shown = phaseOut(time, GROUP + 0.15, GROUP + 0.6) * (1 - phaseInOut(time, AUTISM - 0.1, AUTISM + 0.35))
     if (shown <= 0) return ''
     const sortProg = phaseInOut(time, GROUP + 0.25, AUTISM - 0.35)
 
-    const bars = members
-      .map((list, idx) => {
+    const bars = sizes
+      .map((size, idx) => {
         const y = 96 + idx * 28
-        const w = (list.length / 13) * 116 * sortProg
+        const w = (size / 39) * 116 * sortProg
         return (
           label(LEFT.x + 12, y + 11, { en: `Group ${idx + 1}`, ko: `그룹 ${idx + 1}` }, { role: 'meta', color: COLOR.soft }) +
           rbox(LEFT.x + 64, y + 3, 112, 9, 3, COLOR.faint, 'fill-opacity="0.35"') +
@@ -564,7 +342,7 @@ export function create(random: Random): Scene {
   }
 
   /** Act 4b (18.8–23.2s): Unseen known autism genes gather in C9 (synapses) and C10 (progenitors/ubiquitin). */
-  function actClustersDetail(time: number): string {
+  function actClustersDetail(time: number, spans: Report['spans']): string {
     const shown = phaseOut(time, AUTISM + 0.15, AUTISM + 0.65) * (1 - phaseInOut(time, VALIDATE - 0.15, VALIDATE + 0.4))
     if (shown <= 0) return ''
     const c9In = phaseOut(time, AUTISM + 0.55, AUTISM + 1.1)
@@ -615,7 +393,7 @@ export function create(random: Random): Scene {
   }
 
   /** Act 5 & 6 (23.2–34.0s & Infinity): ~90,000-person family validation + 343 candidates & scope. */
-  function actValidationAndCandidates(time: number): string {
+  function actValidationAndCandidates(time: number, spans: Report['spans']): string {
     const shown = phaseOut(time, VALIDATE + 0.1, VALIDATE + 0.6)
     if (shown <= 0) return ''
     const candPhase = phaseInOut(time, CANDIDATE, CANDIDATE + 0.65)
@@ -735,14 +513,18 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw: (time, includeDefs = true) =>
-      (includeDefs ? `<defs>${DEFS}</defs>` : '') +
-      matrix(time) +
-      actOrganoid(time) +
-      actVirtualCell(time) +
-      actGrouping(time) +
-      actClustersDetail(time) +
-      actValidationAndCandidates(time),
+    draw: (time, includeDefs = true, at = []) => {
+      const now = report(at)
+      return (
+        (includeDefs ? `<defs>${DEFS}</defs>` : '') +
+        matrix(time, now.spans) +
+        actOrganoid(time) +
+        actVirtualCell(time, now) +
+        actGrouping(time, now.sizes) +
+        actClustersDetail(time, now.spans) +
+        actValidationAndCandidates(time, now.spans)
+      )
+    },
     caption(time) {
       if (time < LEARN) {
         return {
