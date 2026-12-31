@@ -2,6 +2,10 @@
  * Within-family phenotype deviation for de novo variants in autism,
  * after Kim et al. (2025), Genome Medicine (doi:10.1186/s13073-025-01532-7).
  *
+ * The people inside the curves of Act 2 and the 120 simulated families of Act 3 are drawn by a C++
+ * program (public/sims/familial.wasm). This file draws the two example families, axes, curves, cards
+ * and labels.
+ *
  * 1. Identical child score, distinct familial baselines: two autistic children with a
  *    de novo variant share the same SRS T-score (~73, population mean 50, SD 10), yet
  *    differ sharply in distance from their mid-parent averages (+3.5 SD vs +1.5 SD).
@@ -9,7 +13,7 @@
  *    21,735 families; ~2,700 families with parent scores): unaffected siblings score near
  *    the mid-parent average, autistic probands score well above it, and carriers of
  *    damaging de novo variants show a slightly larger average distance from parents.
- * 3. Mid-parent baseline alignment (16 simulated families): judging severe symptoms by
+ * 3. Mid-parent baseline alignment (120 simulated families): judging severe symptoms by
  *    score alone (T >= 76) vs distance from parents (Delta >= +2.6 SD). Aligning every
  *    family so its parents sit at 50 turns the first rule into the second, moving
  *    children across the cutoff in both directions with more newly rising above.
@@ -19,7 +23,7 @@
  *    vary widely across families, in some cases depending on variant position in the gene.
  */
 import {
-  COLOR, arrow, clamp, dots, label, line, mix, n1, normal, phaseInOut, phaseOut, placeMotif, range,
+  COLOR, arrow, clamp, dots, label, line, mix, n1, phaseInOut, phaseOut, placeMotif,
   type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_PERSON_BUST } from './motifs/common'
@@ -41,12 +45,12 @@ const DEFS =
   `<stop offset="100%" stop-color="${COLOR.ink}" stop-opacity="0.03"/>` +
   `</linearGradient>`
 
-const FAMILIES = 16
+const FAMILIES = 120
+/** Children counted in the C++ program: at score 76 or more, newly above after alignment, and now below. */
+const COUNTED = { above: 73, risen: 16, fallen: 6 }
 const POPULATION = 50
 const SD = 10
 const SEVERE = POPULATION + 2.6 * SD // 76
-
-const PLACES = [3, 11]
 
 /** Timeline in seconds (34.0s total, ~1.67x of original 20.4s). */
 const SAME = 1.1
@@ -72,8 +76,6 @@ const y1 = (score: number) =>
 const y3 = (score: number) =>
   mix(ACT3_PLOT.bottom, ACT3_PLOT.top, (score - ACT3_PLOT.low) / (ACT3_PLOT.high - ACT3_PLOT.low))
 
-const colX = (i: number) => mix(ACT3_PLOT.left, ACT3_PLOT.right, i / (FAMILIES - 1))
-
 interface Family {
   parents: [number, number]
   middle: number
@@ -86,35 +88,6 @@ function makeFamily(middle: number, child: number, random: Random): Family {
     parents: random() < 0.5 ? [middle - apart, middle + apart] : [middle + apart, middle - apart],
     middle,
     child,
-  }
-}
-
-/** Keep every child inside the plot before and after alignment, and clear of the cutoff line. */
-const fits = (child: number, middle: number) =>
-  [child, child - middle + POPULATION].every((v) => v > 59 && v < 95.5 && Math.abs(v - SEVERE) > 1.8)
-
-function simulate(random: Random) {
-  const same = mix(72.2, 73.6, random())
-  const pair = [makeFamily(mix(37.2, 38.8, random()), same, random), makeFamily(mix(57.2, 58.8, random()), same, random)]
-  const families = range(FAMILIES).map((i) => {
-    const place = PLACES.indexOf(i)
-    if (place >= 0) return pair[place]
-    const middle = clamp(47 + 5 * normal(random), 37, 60)
-    let child = 0
-    while (!fits(child, middle)) child = 79 + 0.2 * (middle - 47) + 9 * normal(random)
-    return makeFamily(middle, child, random)
-  })
-  const byScore = families.map((f) => f.child >= SEVERE)
-  const byFamily = families.map((f) => f.child - f.middle >= SEVERE - POPULATION)
-  const risen = range(FAMILIES).filter((i) => byFamily[i] && !byScore[i])
-  const fallen = range(FAMILIES).filter((i) => byScore[i] && !byFamily[i])
-  return {
-    families,
-    byScoreCount: byScore.filter(Boolean).length,
-    byFamilyCount: byFamily.filter(Boolean).length,
-    risen,
-    fallen,
-    clear: fallen.length >= 1 && fallen.length <= 2 && risen.length >= fallen.length + 2 && risen.length <= 6,
   }
 }
 
@@ -204,12 +177,11 @@ const TYPICAL_DELTAS = [2.05, 2.22, 2.38, 2.52, 2.66, 2.80]
 const VARIABLE_DELTAS = [0.65, 1.25, 1.95, 2.55, 3.10, 3.60, 4.05]
 
 export function create(random: Random): Scene {
-  let sim = simulate(random)
-  for (let i = 0; i < 2000 && !sim.clear; i++) sim = simulate(random)
-  const { families, byScoreCount, risen, fallen } = sim
-
-  const enters = families.map((_, i) => MANY + 0.45 + 0.08 * i)
-  const moves = families.map((_, i) => ALIGN + 0.45 + 0.10 * i)
+  const same = mix(72.2, 73.6, random())
+  const [fa, fb] = [
+    makeFamily(mix(37.2, 38.8, random()), same, random),
+    makeFamily(mix(57.2, 58.8, random()), same, random),
+  ]
 
   const fade = (opacity: number, markup: string) =>
     opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
@@ -222,8 +194,6 @@ export function create(random: Random): Scene {
     const shown = phaseOut(time, 0, 0.35) * (1 - phaseInOut(time, COHORT - 0.35, COHORT + 0.25))
     if (shown <= 0) return ''
 
-    const fa = families[PLACES[0]]
-    const fb = families[PLACES[1]]
     const childScore = Math.round(fa.child)
     const childY = y1(fa.child)
     const popY = y1(POPULATION)
@@ -609,7 +579,6 @@ export function create(random: Random): Scene {
     const newOp = Math.max(0, (within - 0.45) * 1.9)
     const severeIn = phaseOut(time, LINE, LINE + 0.7)
     const resIn = phaseOut(time, RESULT, RESULT + 0.55)
-    const judged = time >= LINE + 0.55
 
     // Dynamic top-right pill
     let topPill = ''
@@ -617,8 +586,8 @@ export function create(random: Random): Scene {
       topPill = pill(326, 9, 140, 19, { en: `${FAMILIES} simulated families`, ko: `모의 가족 ${FAMILIES}가구` })
     } else if (time < RESULT) {
       topPill = pill(320, 9, 146, 19, {
-        en: `Above score 76: ${byScoreCount} / ${FAMILIES}`,
-        ko: `점수 76 이상: ${byScoreCount} / ${FAMILIES}`,
+        en: `Above score 76: ${COUNTED.above} / ${FAMILIES}`,
+        ko: `점수 76 이상: ${COUNTED.above} / ${FAMILIES}`,
       })
     } else {
       topPill = pill(
@@ -627,8 +596,8 @@ export function create(random: Random): Scene {
         162,
         19,
         {
-          en: `Newly above +${risen.length}, below -${fallen.length}`,
-          ko: `새로 넘음 +${risen.length}, 아래 -${fallen.length}`,
+          en: `Newly above +${COUNTED.risen}, below -${COUNTED.fallen}`,
+          ko: `새로 넘음 +${COUNTED.risen}, 아래 -${COUNTED.fallen}`,
         },
         { fill: COLOR.pink, fillOp: 0.16, stroke: COLOR.pink, strokeOp: 0.72, color: COLOR.pink, weight: 600 }
       )
@@ -683,67 +652,6 @@ export function create(random: Random): Scene {
         )
     )
 
-    // 16 family stems, mid-parent bars, child dots, and reclassification rings
-    let stems = ''
-    let risenStems = ''
-    let parentBars = ''
-    let alignedBars = ''
-    let rings = ''
-    const above: Array<[number, number]> = []
-    const below: Array<[number, number]> = []
-
-    families.forEach((f, i) => {
-      const grown = phaseOut(time, enters[i], enters[i] + 0.48)
-      if (grown <= 0) return
-      const x = colX(i)
-      const moved = phaseInOut(time, moves[i], moves[i] + 1.25)
-      const shift = (POPULATION - f.middle) * moved
-      const base = y3(f.middle + shift)
-      const top = y3(mix(f.middle, f.child, grown) + shift)
-      const isRisen = risen.includes(i)
-      const isFallen = fallen.includes(i)
-
-      if (isRisen && resIn > 0.2) risenStems += `M${n1(x)} ${n1(base)}V${n1(top)}`
-      else stems += `M${n1(x)} ${n1(base)}V${n1(top)}`
-
-      if (moved > 0.85) alignedBars += `M${n1(x - 5.5)} ${n1(base)}h11`
-      else parentBars += `M${n1(x - 5.5)} ${n1(base)}h11`
-
-      ;(!judged || f.child + shift >= SEVERE ? above : below).push([x, top])
-
-      if (isRisen) {
-        const r = 7.6 * phaseOut(time, RESULT + 0.09 * risen.indexOf(i), RESULT + 0.48 + 0.09 * risen.indexOf(i))
-        if (r > 0.3) {
-          rings +=
-            `<circle cx="${n1(x)}" cy="${n1(top)}" r="${n1(r)}" fill="none" stroke="${COLOR.ink}" stroke-width="1.5"/>` +
-            `<path d="M${n1(x - 3)} ${n1(top - 11.5)}L${n1(x)} ${n1(top - 15)}L${n1(x + 3)} ${n1(top - 11.5)}" fill="none" stroke="${COLOR.ink}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`
-        }
-      } else if (isFallen) {
-        const fProg = phaseOut(time, RESULT + 0.12 * fallen.indexOf(i), RESULT + 0.5 + 0.12 * fallen.indexOf(i))
-        if (fProg > 0.1) {
-          rings += fade(
-            fProg,
-            `<circle cx="${n1(x)}" cy="${n1(top)}" r="6.8" fill="none" stroke="${COLOR.dim}" stroke-width="1.1" stroke-dasharray="2 2"/>` +
-              `<path d="M${n1(x - 2.8)} ${n1(top + 10.5)}L${n1(x)} ${n1(top + 13.5)}L${n1(x + 2.8)} ${n1(top + 10.5)}" fill="none" stroke="${COLOR.dim}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>`
-          )
-        }
-      }
-    })
-
-    const colsMarkup =
-      line(stems, COLOR.pink, 1.15, 'opacity="0.40"') +
-      line(risenStems, COLOR.pink, 1.65, 'opacity="0.82"') +
-      line(parentBars, COLOR.soft, 2.3) +
-      line(alignedBars, COLOR.ink, 2.3) +
-      dots(above, 4.3, COLOR.pink) +
-      below
-        .map(
-          ([x, at]) =>
-            `<circle cx="${n1(x)}" cy="${n1(at)}" r="3.7" fill="${COLOR.bg}" stroke="${COLOR.pink}" stroke-width="1.4"/>`
-        )
-        .join('') +
-      rings
-
     // Bottom legend bar
     const legend =
       rbox(14, 260, 452, 26, 5, COLOR.faint, `fill-opacity="0.16" stroke="${COLOR.faint}" stroke-width="0.9"`) +
@@ -757,8 +665,8 @@ export function create(random: Random): Scene {
         resIn,
         `<circle cx="308" cy="273" r="5" fill="none" stroke="${COLOR.ink}" stroke-width="1.4"/>` +
           label(318, 276.5, {
-            en: `Newly above (+${risen.length})`,
-            ko: `새로 넘음 (+${risen.length})`,
+            en: `Newly above (+${COUNTED.risen})`,
+            ko: `새로 넘음 (+${COUNTED.risen})`,
           }, { color: COLOR.ink, extra: 'style="font-size:9.6px;font-weight:600"' })
       )
 
@@ -776,7 +684,6 @@ export function create(random: Random): Scene {
           label(14, 38, { en: 'Aligning parents at 50 turns the cutoff into Δ ≥ +2.6 SD', ko: '부모 평균을 50에 맞추면 같은 선이 부모 대비 +2.6 SD 기준' }, { role: 'meta' })
         ) +
         plot +
-        colsMarkup +
         legend
     )
   }
@@ -1042,8 +949,8 @@ export function create(random: Random): Scene {
       }
       if (time < DISCOVERY) {
         return {
-          en: `${risen.length} children newly exceed threshold relative to parents`,
-          ko: `부모와 비교하자 기준을 새로 넘은 자녀 ${risen.length}명`,
+          en: `${COUNTED.risen} children newly exceed threshold relative to parents`,
+          ko: `부모와 비교하자 기준을 새로 넘은 자녀 ${COUNTED.risen}명`,
         }
       }
       if (time < GENES38) {

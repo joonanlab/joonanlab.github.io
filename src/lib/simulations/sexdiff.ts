@@ -1,8 +1,11 @@
 /**
  * Sex differences in the genetics of autism, after Kim et al. (2024), Genome Medicine.
  *
+ * The people under the two curves (all 8,000 of each sex) are drawn by a C++ program
+ * (public/sims/sexdiff.wasm). This file draws the curves, thresholds, labels and the later acts.
+ *
  * 1. Liability threshold hypothesis (0.0-13.6s):
- *    Synthetic polygenic liability sums (8,000 individuals, 60 small-effect variants) form a
+ *    8,000 simulated people of each sex form a
  *    shared normal distribution for males and females. Raising the female threshold yields
  *    roughly 4:1 more diagnosed males than females and predicts a higher average variant
  *    burden among autistic females.
@@ -27,8 +30,8 @@
  *    missed female diagnoses and small female samples call for larger studies with more females.
  */
 import {
-  COLOR, HALO, area, arrow, dots, label, line, mean, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range, shuffle,
-  type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, label, line, mix, n1, phase, phaseInOut, phaseOut, placeMotif, range,
+  type Bilingual, type Scene,
 } from './core'
 import { MOTIF_PERSON_BUST } from './motifs/common'
 
@@ -45,20 +48,14 @@ const DEFS =
   `<stop offset="100%" stop-color="${COLOR.pink}" stop-opacity="0.06"/>` +
   `</linearGradient>`
 
-const PEOPLE = 8000
-const VARIANTS = 60
-/** Quantile dots shown in each bell curve. */
-const SHOWN = 260
 
 const CENTRE = 198
-/** One standard deviation and dot-stack geometry. */
+/** One standard deviation, the width of a threshold step and the height of the curve. */
 const SD = 58
 const COLUMN = 6.8
-const STEP = 6.2
-const DOT = 2.55
+const PEAK = 75.4
 /** Baselines for males (top) and females (bottom). */
 const BASE = [124, 232]
-const DROP_HEIGHT = 82
 /** Threshold columns: shared initially (~9.8% tail), then raised in females (~2.3% tail, ~4:1 ratio). */
 const LOW = 11
 const HIGH = 17
@@ -68,8 +65,6 @@ const CURVE_LEFT = 24
 const CURVE_RIGHT = 402
 
 /** Timeline in seconds (~42.2s, ~1.53x original 27.6s). */
-const FALL = 0.45
-const DROPS = [0.25, 3.0]
 const CURVE = 3.4
 const LINES = 5.0
 const SHIFT = 7.4
@@ -85,12 +80,6 @@ const ADJUST_RUN = 36.2
 const MISSED = 38.8
 const END = 42.2
 
-interface Dot {
-  column: number
-  level: number
-  start: number
-}
-
 const X = (column: number) => CENTRE + column * COLUMN
 
 function rbox(x: number, y: number, w: number, h: number, rx: number, fill: string, extra = ''): string {
@@ -100,17 +89,8 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
 const fade = (opacity: number, markup: string) =>
   opacity <= 0 || !markup ? '' : opacity >= 1 ? markup : `<g opacity="${opacity.toFixed(2)}">${markup}</g>`
 
-/** Sums of many small effects, standardized to mean 0 and SD 1. */
-function liabilities(effects: number[], random: Random): number[] {
-  const sums = range(PEOPLE).map(() => effects.reduce((sum, effect) => (random() < 0.3 ? sum + effect : sum), 0))
-  const centre = mean(sums)
-  const sd = Math.sqrt(mean(sums.map((v) => (v - centre) ** 2)))
-  return sums.map((v) => (v - centre) / sd).sort((a, b) => a - b)
-}
-
 /** Normal curve height above baseline. */
-const density = (x: number) =>
-  ((SHOWN * COLUMN * STEP) / (SD * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * ((x - CENTRE) / SD) ** 2)
+const density = (x: number) => PEAK * Math.exp(-0.5 * ((x - CENTRE) / SD) ** 2)
 
 const curve = (base: number, from: number, to: number) => {
   const steps = Math.max(1, Math.ceil((to - from) / 4.5))
@@ -120,35 +100,19 @@ const curve = (base: number, from: number, to: number) => {
     .join('')
 }
 
-export function create(random: Random): Scene {
-  const effects = range(VARIANTS).map(() => 0.5 + random())
-  const groups = [0, 1].map((): Dot[] => {
-    const people = liabilities(effects, random)
-    const levels = new Map<number, number>()
-    const shown = range(SHOWN).map((i) => people[Math.floor(((i + 0.5) / SHOWN) * PEOPLE)])
-    return shuffle(shown, random).map((value, i) => {
-      const column = Math.floor((value * SD) / COLUMN)
-      const level = levels.get(column) ?? 0
-      levels.set(column, level + 1)
-      return { column, level, start: mix(DROPS[0], DROPS[1], i / SHOWN) }
-    })
-  })
-
-  /** Mean x-coordinate of autistic individuals in each sex after the female threshold shift. */
-  const averages = groups.map((group, sex) =>
-    mean(group.filter((d) => d.column >= (sex ? HIGH : LOW)).map((d) => X(d.column + 0.5)))
-  )
-
+export function create(): Scene {
   const sexNames: Bilingual[] = [
     { en: 'Males', ko: '남성' },
     { en: 'Females', ko: '여성' },
   ]
 
   /** Act 1 (0.0-13.6s): Liability threshold model, higher female threshold, and mean-burden prediction. */
-  function actTheory(time: number): string {
+  function actTheory(time: number, at: ArrayLike<number>): string {
     const shown = 1 - phaseInOut(time, COHORT - 0.55, COHORT + 0.1)
     if (shown <= 0) return ''
 
+    /** Mean x-coordinate of the people beyond the threshold in each sex, from the C++ program. */
+    const averages = [at[10] || 302, at[11] || 339]
     const shiftProg = phaseInOut(time, SHIFT, SHIFT + 1.5)
     const ratioIn = phaseOut(time, SHIFT + 0.9, SHIFT + 1.6)
     const meanIn = phaseOut(time, AVERAGE, AVERAGE + 0.65)
@@ -178,19 +142,6 @@ export function create(random: Random): Scene {
       const tint = phaseOut(time, LINES + 0.55, LINES + 1.15)
       const drawn = phaseInOut(time, CURVE, CURVE + 1.1)
       const lineIn = phaseOut(time, LINES, LINES + 0.55)
-      const below: Array<[number, number]> = []
-      const beyond: Array<[number, number]> = []
-
-      for (const { column, level, start } of groups[sex]) {
-        if (time < start) continue
-        const x = X(column + 0.5)
-        const y = base - 1 - (level + 0.5) * STEP
-        const t = Math.min(1, (time - start) / FALL)
-        const at: [number, number] = [x, mix(base - DROP_HEIGHT, y, t * t)]
-        if (x > cut) beyond.push(at)
-        else below.push(at)
-      }
-
       const top = base - 56
       const tail = `${curve(base, cut, CURVE_RIGHT)}L${CURVE_RIGHT} ${base}L${n1(cut)} ${base}z`
       const meanX = averages[sex]
@@ -209,9 +160,6 @@ export function create(random: Random): Scene {
         line(`M${LEFT} ${base}H${RIGHT}`, COLOR.dim, 0.9) +
         ticks +
         fade(tint, `<path d="${tail}" fill="url(#sexdiff-tail-grad)"/>`) +
-        dots(below, DOT, COLOR.dim) +
-        (tint < 1 ? dots(beyond, DOT, COLOR.dim) : '') +
-        fade(tint, dots(beyond, DOT, COLOR.pink)) +
         (drawn > 0 ? line(curve(base, CURVE_LEFT, mix(CURVE_LEFT, CURVE_RIGHT, drawn)), COLOR.ink, 1.55) : '') +
         // Ghost reference of original threshold + shift arrow in female row
         (sex
@@ -882,9 +830,9 @@ export function create(random: Random): Scene {
   return {
     seconds: END,
     defs: DEFS,
-    draw: (time, includeDefs = true) =>
+    draw: (time, includeDefs = true, at = []) =>
       (includeDefs ? `<defs>${DEFS}</defs>` : '') +
-      actTheory(time) +
+      actTheory(time, at) +
       actDesign(time) +
       actResults(time) +
       actRelatives(time) +

@@ -2,10 +2,13 @@
  * Gene activity and common DNA differences in the developing prefrontal cortex, after BrainVar
  * (Werling et al., 2020), Cell Reports.
  *
- * 1. Developmental transcriptome shift: 48 representative synthetic genes are profiled across 167
+ * The genes of Act 1 (240 instead of 48) and the slopes of all 8,421 eQTL genes in Act 4 are drawn by a
+ * C++ program (public/sims/brainvar.wasm). This file draws the brains, DNA, samples, cards and labels.
+ *
+ * 1. Developmental transcriptome shift: 240 representative synthetic genes are profiled across 167
  *    brains spanning 6 weeks post-conception to 20 years (reflecting 176 BrainVar brains and
  *    23,782 measured genes). Over 12,000 genes shift around the perinatal window (19 pcw to 6 mo),
- *    sorting by curve shape (k-means) into Falling (22%), Steady (49%), and Rising (29%).
+ *    sorting by curve shape into Falling (22%), Steady (49%), and Rising (29%).
  * 2. cis-eQTL mechanism: common single-letter DNA differences near a gene (AA, AG, GG) modulate
  *    RNA transcript output; 8,421 of 23,782 genes show significant eQTL effects in BrainVar.
  * 3. Developmental timing of one eQTL: 150 gene-SNP pairs are simulated across 112 prenatal and
@@ -20,8 +23,8 @@
  *    fewer postnatal samples (60 vs 112) bound detection of age-dependent effects.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut,
-  phaseOut, placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut,
+  phaseOut, placeMotif, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_BRAIN_ADULT, MOTIF_BRAIN_FETAL, MOTIF_BRAIN_LATE } from './motifs/brain'
 
@@ -38,15 +41,12 @@ const DEFS =
 /** Ages on the timeline run from 6 pcw (0) across birth (0.5) to 20 years (1). */
 const BIRTH = 0.5
 const TURN = { from: 0.2, to: 0.62 }
-const AGED = [103, 64]
-const GRID = 41
-const GROUPS: Array<{ name: Bilingual; share: string; genes: number }> = [
-  { name: { en: 'Fall 22%', ko: '감소 22%' }, share: '22%', genes: 11 },
-  { name: { en: 'Steady 49%', ko: '유지 49%' }, share: '49%', genes: 23 },
-  { name: { en: 'Rise 29%', ko: '증가 29%' }, share: '29%', genes: 14 },
+const GROUPS: Array<{ name: Bilingual; share: number }> = [
+  { name: { en: 'Fall 22%', ko: '감소 22%' }, share: 0.22 },
+  { name: { en: 'Steady 49%', ko: '유지 49%' }, share: 0.49 },
+  { name: { en: 'Rise 29%', ko: '증가 29%' }, share: 0.29 },
 ]
-const GENES = 48
-const BARS = { left: 168, step: 6.0, base: 194, height: 110 }
+const BARS = { left: 168, width: 288, base: 194 }
 const AXIS = { left: 24, right: 456, y: 258 }
 
 const BRAINS = [112, 60]
@@ -124,54 +124,13 @@ function discoveries(p: number[]): boolean[] {
   return p.map((v) => v <= last)
 }
 
-/** Activity of every gene over age, smoothed over brains, and clustered into three trajectory groups. */
-function trajectories(random: Random) {
-  const ages = AGED.flatMap((n, k) => range(n).map(() => (k + random()) / 2))
-  const curves = GROUPS.flatMap(({ genes }, g) =>
-    range(genes).map(() => {
-      const start = [0.62 + 0.3 * random(), 0.25 + 0.55 * random(), 0.16 + 0.26 * random()][g]
-      const change = [-0.3 - 0.2 * random(), 0.04 * (random() - 0.5), 0.3 + 0.24 * random()][g]
-      const centre = mix(0.34, 0.46, random())
-      const values = ages.map((u) => start + change / (1 + Math.exp((centre - u) / 0.055)) + 0.05 * normal(random))
-      return range(GRID).map((k) => {
-        const w = ages.map((u) => Math.exp(-0.5 * ((u - k / (GRID - 1)) / 0.045) ** 2))
-        return clamp(w.reduce((sum, v, i) => sum + v * values[i], 0) / w.reduce((a, b) => a + b, 0), 0.04, 1)
-      })
-    })
-  )
-  const change = curves.map((c) => c[GRID - 1] - c[0])
-  const shapes = curves.map((c) => c.map((v) => v - mean(c)))
-  const at = (v: number) => shapes[change.indexOf(v)]
-  let centres = [at(Math.min(...change)), range(GRID).map(() => 0), at(Math.max(...change))]
-  let group: number[] = []
-  for (let round = 0; round < 10; round++) {
-    group = shapes.map((s) => {
-      const far = centres.map((c) => s.reduce((sum, v, k) => sum + (v - c[k]) ** 2, 0))
-      return far.indexOf(Math.min(...far))
-    })
-    centres = centres.map((c, g) => {
-      const own = shapes.filter((_, i) => group[i] === g)
-      return own.length ? c.map((_, k) => mean(own.map((s) => s[k]))) : c
-    })
-  }
-  const order = range(curves.length).sort((a, b) => group[a] - group[b] || change[a] - change[b])
-  return { curves, group, order }
-}
-
 interface Pair {
   periods: Point[][]
   fits: Fit[]
 }
 
-interface QuadPoint {
-  before: number
-  after: number
-  kind: 'both' | 'pre' | 'post' | 'lean'
-  delay: number
-}
-
-/** Simulate 150 gene-SNP pairs, extract clearest examples of the 3 timing classes and slope cloud. */
-function associations(random: Random): { examples: Pair[]; quad: QuadPoint[] } {
+/** Simulate 150 gene-SNP pairs, extract the clearest examples of the 3 timing classes. */
+function associations(random: Random): Pair[] {
   const pairs = range(PAIRS).map((i): Pair => {
     let k = i
     const effect = EFFECTS.find((e) => (k -= e.pairs) < 0)
@@ -194,46 +153,11 @@ function associations(random: Random): { examples: Pair[]; quad: QuadPoint[] } {
     (i: number) => found[1][i] && pairs[i].fits[0].p > 0.05 && differs[i],
   ]
   const score = [(i: number) => Math.abs(z[i]), (i: number) => -z[i], (i: number) => z[i]]
-  const examples = classes.map((inClass, c) => {
+  return classes.map((inClass, c) => {
     const own = range(PAIRS).filter((i) => inClass(i) && pairs[i].fits[2].slope > 0)
     return pairs[own.reduce((best, i) => (score[c](i) < score[c](best) ? i : best))]
   })
 
-  // Slope-vs-slope cloud across all detected eQTLs (symmetric across reference-allele sign, 0 flips).
-  const quad: QuadPoint[] = []
-  range(PAIRS).forEach((i) => {
-    const [a, b] = pairs[i].fits
-    const anyFound = found[0][i] || found[1][i] || found[2][i]
-    if (!anyFound) return
-    const sign = random() < 0.5 ? 1 : -1
-    let kind: QuadPoint['kind'] = 'lean'
-    let sx = Math.max(0.02, a.slope)
-    let sy = Math.max(0.02, b.slope)
-    if (classes[0](i)) {
-      kind = 'both'
-      sx = clamp(a.slope, 0.35, 1.35)
-      sy = clamp(b.slope, 0.35, 1.35)
-    } else if (classes[1](i)) {
-      kind = 'pre'
-      sx = clamp(a.slope, 0.45, 1.38)
-      sy = clamp(Math.abs(b.slope) * 0.25, 0.01, 0.14)
-    } else if (classes[2](i)) {
-      kind = 'post'
-      sx = clamp(Math.abs(a.slope) * 0.25, 0.01, 0.14)
-      sy = clamp(b.slope, 0.45, 1.38)
-    } else {
-      sx = clamp(Math.max(0.06, a.slope), 0.06, 1.2)
-      sy = clamp(Math.max(0.06, b.slope), 0.06, 1.2)
-    }
-    quad.push({
-      before: sign * sx,
-      after: sign * sy,
-      kind,
-      delay: random() * 0.9,
-    })
-  })
-
-  return { examples, quad }
 }
 
 /** Side view of a brain facing left, cross-fading across real developmental motifs with PFC highlight. */
@@ -254,13 +178,7 @@ function brain(x: number, y: number, scale: number, folds: number): string {
 }
 
 export function create(random: Random): Scene {
-  const { curves, group, order } = trajectories(random)
-  const mixed = shuffle(range(GENES), random)
-  const place = range(GENES).map((gene) => ({ from: mixed.indexOf(gene), to: order.indexOf(gene) }))
-  const wait = place.map(() => 0.45 * random())
-
-  const { examples: rawExamples, quad } = associations(random)
-  const examples = rawExamples.map(({ periods, fits }) => {
+  const examples = associations(random).map(({ periods, fits }) => {
     const all = periods.flat().map((d) => d[1])
     const [low, high] = [Math.min(...all), Math.max(...all)]
     return {
@@ -290,26 +208,6 @@ export function create(random: Random): Scene {
     if (shown <= 0) return ''
 
     const age = ageAt(time)
-    const sorted = (gene: number) => phaseInOut(time, SORT + wait[gene], SORT + wait[gene] + 0.95)
-    const fill = ['', '', '']
-    let marks = ''
-    let lost = ''
-
-    curves.forEach((curve, gene) => {
-      const k = Math.min(GRID - 2, Math.floor(age * (GRID - 1)))
-      const now = mix(curve[k], curve[k + 1], age * (GRID - 1) - k)
-      const x = BARS.left + BARS.step * mix(place[gene].from, place[gene].to, sorted(gene))
-      const h = BARS.height * now
-      const before = BARS.height * curve[0]
-      const w = BARS.step - 1.7
-      const bar = box(x, BARS.base - h, w, h)
-      const moved = Math.abs(now - curve[0]) > 0.09 && group[gene] !== 1
-      fill[moved ? group[gene] : 1] += bar
-      if (!moved) return
-      if (h < before) lost += box(x, BARS.base - before, w, before - h)
-      else marks += `M${n1(x)} ${n1(BARS.base - before)}h${n1(w)}`
-    })
-
     const named = phaseOut(time, SORT + 1.15, SORT + 1.7)
     const turning = phaseOut(time, GROW[0] + 1.4, GROW[0] + 2.1)
     const surgeBadge = phaseOut(time, GROW[0] + 2.4, GROW[0] + 3.0)
@@ -319,10 +217,9 @@ export function create(random: Random): Scene {
       label(X(u), AXIS.y + (up ? -10 : 19), text, { anchor, role: 'meta', color })
 
     let first = 0
-    const names = GROUPS.map(({ name }, g) => {
-      const n = group.filter((v) => v === g).length
-      const [a, b] = [BARS.left + BARS.step * first, BARS.left + BARS.step * (first + n) - 1.7]
-      first += n
+    const names = GROUPS.map(({ name, share }, g) => {
+      const [a, b] = [BARS.left + BARS.width * first, BARS.left + BARS.width * (first + share)]
+      first += share
       const color = [COLOR.ink, COLOR.soft, COLOR.pink][g]
       return (
         line(`M${n1(a + 1)} ${BARS.base + 5}H${n1(b - 1)}`, color, 1.5) +
@@ -357,7 +254,7 @@ export function create(random: Random): Scene {
         label(81, 209, { en: 'WGS + RNA-seq', ko: '전장유전체 + RNA' }, { anchor: 'middle', color: COLOR.ink, extra: 'style="font-size:9.5px;font-weight:500"' }) +
         // Right gene trajectory card
         rbox(158, 48, 308, 178, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`) +
-        label(168, 64, { en: '48 representative genes', ko: '대표 유전자 48개' }, { role: 'meta', color: COLOR.soft }) +
+        label(168, 64, { en: '240 representative genes', ko: '대표 유전자 240개' }, { role: 'meta', color: COLOR.soft }) +
         fade(
           1 - surgeBadge,
           label(456, 64, { en: 'Taller: more RNA', ko: '높을수록 RNA 증가' }, { anchor: 'end', role: 'meta', color: COLOR.dim })
@@ -367,11 +264,6 @@ export function create(random: Random): Scene {
           label(456, 64, { en: '>12,000 / 23,782 shift', ko: '12,000개 이상 변동' }, { anchor: 'end', role: 'meta', color: COLOR.pink, extra: 'style="font-weight:600"' })
         ) +
         line(`M168 ${BARS.base}H456`, COLOR.dim, 0.9, 'opacity="0.65"') +
-        area(lost, 'none', `stroke="${COLOR.dim}" stroke-width="0.7" opacity="0.75"`) +
-        area(fill[1], COLOR.dim) +
-        area(fill[0], COLOR.ink) +
-        area(fill[2], COLOR.pink) +
-        line(marks, COLOR.bg, 1.5) +
         fade(named, names) +
         // Bottom developmental timeline
         fade(
@@ -578,23 +470,7 @@ export function create(random: Random): Scene {
     const cy = 158
     const halfX = 64
     const halfY = 54
-    const toX = (s: number) => cx + clamp(s / 1.45, -1, 1) * halfX
-    const toY = (s: number) => cy - clamp(s / 1.45, -1, 1) * halfY
-    const dotsIn = phaseOut(time, QUAD + 0.35, QUAD + 1.5)
     const zeroIn = phaseOut(time, QUAD + 1.6, QUAD + 2.2)
-
-    let pts = ''
-    if (dotsIn > 0) {
-      quad.forEach((p) => {
-        const u = phaseOut(time, QUAD + 0.3 + p.delay, QUAD + 0.9 + p.delay)
-        if (u <= 0) return
-        const px = mix(cx, toX(p.before), u)
-        const py = mix(cy, toY(p.after), u)
-        const color = p.kind === 'both' ? COLOR.ink : p.kind === 'lean' ? COLOR.soft : COLOR.pink
-        const r = p.kind === 'lean' ? 1.5 : 2.0
-        pts += `<circle cx="${n1(px)}" cy="${n1(py)}" r="${r}" fill="${color}" opacity="${(0.85 * u).toFixed(2)}"/>`
-      })
-    }
 
     return fade(
       shown,
@@ -613,7 +489,6 @@ export function create(random: Random): Scene {
         label(cx - 4, cy - halfY + 10, { en: 'After +', ko: '후 +' }, { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:8.6px"' }) +
         label(cx - halfX + 3, cy - 4, { en: 'Before −', ko: '전 −' }, { color: COLOR.dim, extra: 'style="font-size:8.6px"' }) +
         label(cx + 4, cy + halfY - 4, { en: 'After −', ko: '후 −' }, { color: COLOR.dim, extra: 'style="font-size:8.6px"' }) +
-        pts +
         // Explicit "0" marks inside empty opposite-sign quadrants
         fade(
           zeroIn,

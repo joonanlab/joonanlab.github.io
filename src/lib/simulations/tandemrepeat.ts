@@ -2,6 +2,9 @@
  * Rare tandem repeat expansions in autism, after Kim et al. (2024), Psychiatry and Clinical
  * Neurosciences (doi:10.1111/pcn.13676).
  *
+ * The people at each locus (2,000 instead of 80) and the scores of 555 autistic children are drawn by a
+ * C++ program (public/sims/tandemrepeat.wasm). This file draws the DNA, bars, cortex, cards and labels.
+ *
  * 1. Repeat instability and expansion: at one locus, short 1-6 letter units (illustrated by CAG)
  *    are repeated across both strands of DNA. Extra units drop into one person's strand, then the
  *    view pulls back to compare unit counts across representative individuals.
@@ -20,8 +23,8 @@
  *    data showed only a weak signal in a different cortical layer. Every person here is simulated.
  */
 import {
-  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, normal, phase, phaseInOut, phaseOut,
-  placeMotif, range, shuffle, type Bilingual, type Random, type Scene,
+  COLOR, HALO, area, arrow, box, clamp, dots, label, line, mean, mix, n1, phase, phaseInOut, phaseOut,
+  placeMotif, range, type Bilingual, type Random, type Scene,
 } from './core'
 import { MOTIF_PERSON_BUST, MOTIF_PYRAMIDAL_MINI } from './motifs/common'
 
@@ -29,10 +32,11 @@ const MONO = 'font-family:var(--font-mono, ui-monospace, SFMono-Regular, Menlo, 
 
 const DEFS = MOTIF_PERSON_BUST + MOTIF_PYRAMIDAL_MINI
 
-const PEOPLE = 80
 const PLACES = 8
 /** People drawn one by one at the first locus. */
 const SHOWN = 8
+/** Repeat units of these people; the C++ program starts from the same counts. */
+const FIRST = [5, 3, 6, 5, 4, 31, 4, 6]
 /** Carrier with a long repeat at the first locus, and a neighbour with a typical count. */
 const CARRIER = 5
 const NEIGHBOUR = 4
@@ -72,7 +76,6 @@ const SCORES = [
   {
     means: [71.9, 76.5],
     delta: '+4.6',
-    sd: 10,
     from: 40,
     to: 108,
     cardX: 14,
@@ -84,7 +87,6 @@ const SCORES = [
   {
     means: [68.0, 62.7],
     delta: '−5.3',
-    sd: 15,
     from: 17,
     to: 119,
     cardX: 246,
@@ -94,10 +96,7 @@ const SCORES = [
     dir: { en: 'Higher: stronger →', ko: '높을수록 높음 →' },
   },
 ]
-const GROUPS = [90, 50]
 const BASE = [171, 238]
-const BIN = 4.8
-const SHARE = 20
 
 /** Timeline in seconds (46.0s = ~1.5x original 31s, 5 substantive scientific acts). */
 const SECOND = 2.4
@@ -124,15 +123,6 @@ function rbox(x: number, y: number, w: number, h: number, rx: number, fill: stri
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(rx)}" fill="${fill}"${extra ? ` ${extra}` : ''}/>`
 }
 
-/** DBSCAN on one locus: true for values that belong to no core cluster. */
-function outliers(values: number[]): boolean[] {
-  const center = mean(values)
-  const eps = 4 * Math.sqrt(mean(values.map((v) => (v - center) ** 2)))
-  const near = values.map((v) => values.filter((w) => Math.abs(v - w) <= eps).length)
-  const cores = values.filter((_, i) => near[i] >= Math.log2(values.length))
-  return values.map((v) => cores.every((c) => Math.abs(c - v) > eps))
-}
-
 /** Number of rare events in one child (Knuth). */
 function poisson(rate: number, random: Random): number {
   const limit = Math.exp(-rate)
@@ -141,46 +131,14 @@ function poisson(rate: number, random: Random): number {
   return count
 }
 
-/** Stratified standard normal draws keeping the published mean and spread. */
-function spread(n: number, random: Random): number[] {
-  const many = range(n * SHARE).map(() => normal(random)).sort((a, b) => a - b)
-  return range(n).map((i) => clamp(many[i * SHARE + Math.floor(random() * SHARE)], -2.3, 2.3))
-}
-
-/** Dots stacked over a horizontal axis by discrete bin. */
-function stack(values: number[], x: (v: number) => number): Array<[number, number]> {
-  const used = new Map<number, number>()
-  return values.map((v) => {
-    const bin = Math.round(x(v) / BIN)
-    const level = used.get(bin) ?? 0
-    used.set(bin, level + 1)
-    return [bin * BIN, level]
-  })
-}
-
 export function create(random: Random): Scene {
-  const carriers = [1, ...shuffle([0, 1, 1, 1, 2, 2, 1], random)]
-  const places = range(PLACES).map((place) => {
-    const usual = place ? 6 + 6 * random() : USUAL + 0.6
-    const width = 0.7 + 0.5 * random()
-    const counts = range(PEOPLE).map((i) => {
-      if (place === 0 && i === NEIGHBOUR) return USUAL
-      const carrier = place === 0 ? i === CARRIER : i < carriers[place]
-      return Math.max(2, Math.round(usual + (carrier ? 23 + 10 * random() : width * clamp(normal(random), -2.4, 2.4))))
-    })
-    return { counts, rare: outliers(counts), lift: counts.map(() => random() - 0.5) }
-  })
-
   const burden = GENES.map(({ rate, ratio }) =>
     [rate, rate * ratio].map((r) => Math.round(DRAWN * mean(range(CHILDREN).map(() => poisson(r, random)))))
   )
 
   const scores = SCORES.map((cfg) => {
     const x = (v: number) => mix(cfg.left, cfg.right, (v - cfg.from) / (cfg.to - cfg.from))
-    const groups = GROUPS.map((n, g) => {
-      const values = spread(n, random).map((z) => cfg.means[g] + cfg.sd * z)
-      return { points: stack(shuffle(values, random), x), mean: x(mean(values)), labelMean: cfg.means[g] }
-    })
+    const groups = cfg.means.map((value) => ({ mean: x(value), labelMean: value }))
     return { ...cfg, groups }
   })
 
@@ -201,8 +159,6 @@ export function create(random: Random): Scene {
 
   const person = (x: number, y: number, color: string = COLOR.soft, scale = 0.07) =>
     placeMotif('m-person-bust', x, y, scale, { color })
-
-  const [first] = places
 
   /** Act 1 close-up and smooth zoom-out of two DNA strands into unit-count bars. */
   function strands(time: number): string {
@@ -241,7 +197,7 @@ export function create(random: Random): Scene {
 
     const strand = (row: number) => {
       const y = mix(STRAND.top[row], rowY(row ? CARRIER : NEIGHBOUR), far)
-      const more = row ? Math.min(first.counts[CARRIER] - USUAL - ADDED, 26 * Math.max(0, time - FAR + 0.15)) : 0
+      const more = row ? Math.min(FIRST[CARRIER] - USUAL - ADDED, 26 * Math.max(0, time - FAR + 0.15)) : 0
       let tiles = ''
       let text = ''
       let x = left
@@ -311,7 +267,7 @@ export function create(random: Random): Scene {
     range(SHOWN).forEach((i) => {
       if (i === CARRIER || i === NEIGHBOUR) return
       const y = rowY(i)
-      bars += boxes(COUNT.left, y, step, PERSON.h, Math.min(first.counts[i], 20 * Math.max(0, time - FAR - 0.07 * i)))
+      bars += boxes(COUNT.left, y, step, PERSON.h, Math.min(FIRST[i], 20 * Math.max(0, time - FAR - 0.07 * i)))
       icons += person(68, y + PERSON.h / 2, COLOR.soft, 0.068)
     })
 
@@ -364,31 +320,17 @@ export function create(random: Random): Scene {
     const shown = phaseInOut(time, GATHER - 0.1, GATHER + 0.35) * (1 - phaseInOut(time, COMPARE - 0.45, COMPARE + 0.15))
     if (time < GATHER - 0.1 || shown <= 0) return ''
 
-    const usual: Array<[number, number]> = []
-    const rare: Array<[number, number]> = []
     let rows = ''
 
-    places.forEach(({ counts, rare: noise, lift }, p) => {
+    range(PLACES).forEach((p) => {
       const start = p ? GATHER + 0.75 + 0.14 * p : GATHER
       const seen = phaseOut(time, start, start + 0.45)
       if (seen <= 0) return
       const y = placeY(p)
       rows += fade(
         seen,
-        line(`M${SCAN_TRACK.left} ${n1(y)}H${SCAN_TRACK.right}`, COLOR.faint, 0.9) +
           label(60, y + 3.5, { en: `Locus ${p + 1}`, ko: `자리 ${p + 1}` }, { anchor: 'end', role: 'meta', color: COLOR.soft })
       )
-      const scanned = time >= SCAN + 0.3 * p + 0.22
-      counts.forEach((count, i) => {
-        const fromX = p === 0 && i < SHOWN ? X_BAR(count) : X_SCAN(count + 0.65 * lift[i])
-        const fromY = p === 0 && i < SHOWN ? rowY(i) + PERSON.h / 2 : y
-        const tMove = phaseInOut(time, start, start + 0.85)
-        const at: [number, number] = [
-          mix(fromX, X_SCAN(count + 0.65 * lift[i]), tMove),
-          mix(fromY, y + 7.5 * lift[(i + 7) % PEOPLE], tMove),
-        ]
-        if (seen >= 0.4 || (p === 0 && i < SHOWN)) (scanned && noise[i] ? rare : usual).push(at)
-      })
       const looking = clamp((time - SCAN - 0.3 * p) / 0.36)
       if (looking > 0 && looking < 1) {
         const sweepW = (SCAN_TRACK.right - SCAN_TRACK.left) * looking
@@ -437,8 +379,6 @@ export function create(random: Random): Scene {
           label(rx + rw, 243.5, '~14', { anchor: 'end', role: 'meta', color: COLOR.pink })
       )
 
-    const rareHalos = rare.map(([x, y]) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="6.4" fill="${COLOR.pink}" fill-opacity="0.16"/>`).join('')
-
     return fade(
       shown,
       label(14, 24, { en: '634 Korean families: 12,929 repeat loci', ko: '한국인 634가족: 길어진 자리 12,929곳' }, { color: COLOR.ink, role: 'head' }) +
@@ -451,9 +391,6 @@ export function create(random: Random): Scene {
         label(SCAN_TRACK.right, 66, { en: 'More repeats →', ko: '반복 횟수 증가 →' }, { anchor: 'end', role: 'meta', color: COLOR.soft }) +
         rows +
         ticks +
-        dots(usual, 1.8, COLOR.soft, 'opacity="0.72"') +
-        rareHalos +
-        dots(rare, 3.4, COLOR.pink) +
         statPanel +
         label(14, 276, {
           en: 'Simulated repeat distributions across 8 example loci',
@@ -641,23 +578,16 @@ export function create(random: Random): Scene {
         label(cardX + 10, 97, title, { color: COLOR.ink, extra: 'style="font-size:11px;font-weight:600"' }) +
         label(cardX + 210, 263, dir, { anchor: 'end', color: COLOR.dim, extra: 'style="font-size:9.2px"' })
 
-      GROUPS.forEach((n, g) => {
-        const y = BASE[g]
-        const color = g ? COLOR.pink : COLOR.soft
-        const { points, mean: center, labelMean } = groups[g]
+      BASE.forEach((y, g) => {
+        const { mean: center, labelMean } = groups[g]
         const start = SCORES_IN + 1.8 * g
-        const at = points
-          .filter((_, i) => time >= start + (1.3 * i) / n)
-          .map(([x, level]): [number, number] => [x, y - 4 - level * BIN])
-
         const rowLabel: Bilingual = g
           ? { en: 'With expansion', ko: '확장 있음' }
           : { en: 'No expansion', ko: '확장 없음' }
 
         panels +=
           label(left, y - 56, rowLabel, { color: g ? COLOR.pink : COLOR.soft, extra: 'style="font-size:9.5px"' }) +
-          line(`M${left} ${y}H${right}`, COLOR.dim, 0.95) +
-          dots(at, 2.0, color, g ? '' : 'opacity="0.78"')
+          line(`M${left} ${y}H${right}`, COLOR.dim, 0.95)
 
         const marked = phaseOut(time, start + 1.35, start + 1.8)
         const meanLineTop = y - 44
