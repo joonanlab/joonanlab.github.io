@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPublications, getResearchAreas } from '@/lib/data'
 import { getAreaPapers, getAreaSource } from '@/lib/research-figures'
 import { createScene } from '@/lib/simulations'
+import { getSolid } from '@/lib/solid-files'
 import { SimulationFigure } from '@/components/research/SimulationFigure'
 import { firstAuthorSurname } from '@/lib/format'
 import { L } from '@/components/site/L'
@@ -43,6 +44,7 @@ export default function ResearchPage() {
       {areas.map((a) => {
         const source = getAreaSource(a.id, publications)
         const still = createScene(a.id, STILL_SEED)
+        const solid = getSolid(a.id)
         const papers = getAreaPapers(a.id, publications)
         return (
           <section key={a.id} className="section" aria-labelledby={`${a.id}-title`}>
@@ -78,7 +80,8 @@ export default function ResearchPage() {
 
                 <SimulationFigure
                   id={a.id}
-                  still={still.draw(Infinity)}
+                  still={still.draw(Infinity, true, solid?.at)}
+                  solid={solid?.files}
                   stillCaption={still.caption(Infinity)}
                   alt={`Animated simulation: ${still.caption(Infinity).en}`}
                 >
