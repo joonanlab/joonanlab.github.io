@@ -611,7 +611,7 @@ export function create(random: Random): Scene {
             rbox(innerL, 206, innerR - innerL, 9, 3, COLOR.faint, 'fill-opacity="0.55"') +
             rbox(innerL, 206, 5, 9, 2.5, COLOR.pink) +
             label(innerL, 229, { en: 'SOD1 or TBK1: 1.5% (17)', ko: 'SOD1, TBK1 보유: 1.5%' }, { role: 'meta', color: COLOR.pink }) +
-            label(innerL, 242, { en: '98.5% have no such variant', ko: '98.5%는 둘 다 없음' }, { role: 'meta', color: COLOR.dim })
+            label(innerL, 242, { en: '98.5% have neither', ko: '98.5%는 둘 다 없음' }, { role: 'meta', color: COLOR.dim })
         )
     )
 
