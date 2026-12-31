@@ -860,6 +860,23 @@ html[lang="ko"] .area-name {
   height: auto;
 }
 
+.sim-layers {
+  position: relative;
+}
+
+/* A C++ picture lies under the text: first the finished picture, then the running one. */
+.sim-layers img,
+.sim-layers canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sim-layers svg {
+  position: relative;
+}
+
 .sim-head {
   font-family: var(--font-sans);
   font-size: 13px;

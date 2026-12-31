@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { SceneId } from '@/lib/simulations'
 import { HEIGHT, WIDTH, type Bilingual, type Scene } from '@/lib/simulations/core'
+import type { SolidFiles, SolidPicture } from '@/lib/simulations/solid'
 import { L } from '@/components/site/L'
 
 const FADE = 0.4 // seconds
@@ -33,12 +34,17 @@ interface Props {
   still: string
   stillCaption: Bilingual
   alt: string
+  /** Set when a C++ program draws the picture and the scene file only the text on top of it. */
+  solid?: SolidFiles
   /** Source line under the caption. */
   children: React.ReactNode
 }
 
-export function SimulationFigure({ id, still, stillCaption, alt, children }: Props) {
+export function SimulationFigure({ id, still, stillCaption, alt, solid, children }: Props) {
   const svg = useRef<SVGSVGElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const layers = useRef<HTMLDivElement>(null)
+  const wasm = solid?.wasm
   const caption = useRef<HTMLSpanElement>(null)
   const progress = useRef<HTMLSpanElement>(null)
   const paused = useSyncExternalStore(subscribe, isPaused, () => false)
@@ -55,9 +61,10 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
 
   useEffect(() => {
     const stage = svg.current
+    const sheet = layers.current
     const text = caption.current
     const bar = progress.current
-    if (!stage || !text) return
+    if (!stage || !sheet || !text) return
 
     let make: ((id: SceneId, seed: number) => Scene) | null = null
     let scene: Scene | null = null
@@ -69,6 +76,8 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
     let frame = 0
     let last = 0
     let gone = false
+    let picture: SolidPicture | null = null
+    let shown = 0
 
     const setBar = (ratio: number) => {
       if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio)).toFixed(4)})`
@@ -86,10 +95,12 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
 
     const show = (time: number) => {
       if (!scene) return
+      shown = Math.min(time, scene.seconds)
+      picture?.show(shown, time === Infinity)
       if (bodyLayer && scene.defs) {
-        bodyLayer.innerHTML = scene.draw(time, false)
+        bodyLayer.innerHTML = scene.draw(time, false, picture?.at)
       } else {
-        stage.innerHTML = scene.draw(time)
+        stage.innerHTML = scene.draw(time, true, picture?.at)
       }
       setBar(time === Infinity || scene.seconds <= 0 ? 1 : time / scene.seconds)
       const { en, ko } = scene.caption(time)
@@ -104,7 +115,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       clock = FADE
       wait = 0
       finished = false
-      stage.style.opacity = '1'
+      sheet.style.opacity = '1'
       show(0)
     }
 
@@ -115,7 +126,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       if (!make) return
       if (wait > 0) {
         wait -= step
-        stage.style.opacity = String(Math.max(0, Math.min(1, wait / FADE)))
+        sheet.style.opacity = String(Math.max(0, Math.min(1, wait / FADE)))
         if (wait > 0) return
         mountScene(make(id, Math.floor(Math.random() * 2 ** 31)))
         clock = 0
@@ -125,7 +136,7 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       }
       if (!scene) return
       clock += step
-      stage.style.opacity = String(Math.min(1, clock / FADE))
+      sheet.style.opacity = String(Math.min(1, clock / FADE))
       if (finished) return
       const time = clock - FADE
       finished = time >= scene.seconds
@@ -138,9 +149,14 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
         onReady?.()
         return
       }
-      import('@/lib/simulations').then(
-        (module) => {
+      const program =
+        wasm && canvas.current
+          ? import('@/lib/simulations/solid').then((module) => module.loadSolid(wasm, canvas.current!))
+          : null
+      Promise.all([import('@/lib/simulations'), program]).then(
+        ([module, loaded]) => {
           make = module.createScene
+          picture = loaded
           if (!gone) onReady?.()
         },
         () => {} // the finished picture stays
@@ -156,7 +172,8 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       } else if (!run && frame) {
         cancelAnimationFrame(frame)
         frame = 0
-        stage.style.opacity = '1' // never stop on a half-faded picture
+        sheet.style.opacity = '1' // never stop on a half-faded picture
+        if (scene) picture?.show(shown, true)
       }
     }
     wake.current = update
@@ -186,19 +203,28 @@ export function SimulationFigure({ id, still, stillCaption, alt, children }: Pro
       wake.current = () => {}
       restart.current = () => {}
     }
-  }, [id])
+  }, [id, wasm])
 
   return (
     <figure>
       <div className="sim-frame">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          role="img"
-          aria-label={alt}
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={html}
-        />
+        <div ref={layers} className="sim-layers">
+          {solid && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={solid.still} alt="" width={WIDTH} height={HEIGHT} />
+              <canvas ref={canvas} aria-hidden="true" />
+            </>
+          )}
+          <svg
+            ref={svg}
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            role="img"
+            aria-label={alt}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={html}
+          />
+        </div>
         <div className="sim-progress" aria-hidden="true">
           <span ref={progress} className="sim-progress-bar" />
         </div>

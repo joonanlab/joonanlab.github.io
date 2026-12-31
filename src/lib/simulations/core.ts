@@ -15,8 +15,12 @@ export interface Scene {
   seconds: number
   /** Optional reusable SVG <defs> markup mounted once per scene in the browser. */
   defs?: string
-  /** SVG markup at `time` seconds. `Infinity` gives the finished picture. */
-  draw(time: number, includeDefs?: boolean): string
+  /**
+   * SVG markup at `time` seconds. `Infinity` gives the finished picture. In a scene with a C++ picture
+   * (public/sims/<id>.wasm), the markup is only the text on top of it, and `at` is the table that the
+   * C++ program fills with places in the drawing (x, y pairs) for that moment.
+   */
+  draw(time: number, includeDefs?: boolean, at?: ArrayLike<number>): string
   /** What the picture shows at that moment. */
   caption(time: number): Bilingual
 }

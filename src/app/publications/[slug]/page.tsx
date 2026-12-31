@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getPaperPages, getPublications } from '@/lib/data'
 import { createScene } from '@/lib/simulations'
+import { getSolid } from '@/lib/solid-files'
 import { Authors } from '@/components/home/PubRow'
 import { SimulationFigure } from '@/components/research/SimulationFigure'
 import { L } from '@/components/site/L'
@@ -41,6 +42,7 @@ export default async function PaperPage({ params }: Props) {
   if (!found) notFound()
   const { page, paper } = found
   const still = createScene(page.scene, STILL_SEED)
+  const solid = getSolid(page.scene)
 
   return (
     <div className="doc-page">
@@ -61,7 +63,8 @@ export default async function PaperPage({ params }: Props) {
 
         <SimulationFigure
           id={page.scene}
-          still={still.draw(Infinity)}
+          still={still.draw(Infinity, true, solid?.at)}
+          solid={solid?.files}
           stillCaption={still.caption(Infinity)}
           alt={`Animated simulation: ${still.caption(Infinity).en}`}
         >
