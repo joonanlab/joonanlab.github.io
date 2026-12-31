@@ -1,13 +1,17 @@
 /**
  * Rare damaging variants in sporadic ALS, after Kwon et al. (2026), Genome Medicine.
  *
+ * A C++ program (public/sims/als.wasm) draws the variants that run through the filters of act 1 and one dot
+ * for each of the 15,401 unnamed genes of act 2; this file draws everything else, so the times and places
+ * below are also those of that program.
+ *
  * 1. Exome filtering & burden accumulation: rare protein-damaging variants from 1,141 Korean
  *    sporadic ALS patients and 19,850 East Asian controls (scaled per 1,000) accumulate across
  *    protein-coding genes (SOD1, TBK1, suggestive CDK15, and simulated background genes).
  * 2. Exome-wide gene burden test: 15,404 genes tested by two-sided Fisher's exact test with
  *    Bonferroni correction (p = 3.25e-6). SOD1 (9 cases, OR 22.19) and TBK1 (8 cases, OR 22.89)
- *    pass the exome-wide threshold; CDK15 rises above background as a suggestive candidate below
- *    the strict cutoff. Carriers of SOD1/TBK1 represent 1.5% (17 of 1,141) of patients.
+ *    pass the exome-wide threshold; CDK15 (7 cases, OR 13.81, P = 1.0e-5) is a suggestive
+ *    candidate below the strict cutoff. The other genes are simulated without any true difference. Carriers of SOD1/TBK1 represent 1.5% (17 of 1,141) of patients.
  * 3. Three-tier variant novelty: the 16 distinct patient variants in SOD1 (8) and TBK1 (8) are
  *    checked against the largest European ALS exome study (5 shared, 11 absent) and then against
  *    disease variant databases (6 cataloged, 5 novel and predicted damaging in silico).
@@ -46,6 +50,8 @@ const FOUND = [
   { name: 'TBK1', slot: 2, cases: 8, controls: 6, or: 22.89, variants: 8, shared: 2, novel: 2 },
   { name: 'SOD1', slot: 6, cases: 9, controls: 7, or: 22.19, variants: 8, shared: 3, novel: 3 },
 ]
+/** Carriers of CDK15: 7 patients; 9 controls follow from the published odds ratio and P value. */
+const CDK15 = { cases: 7, controls: 9, or: 13.81 }
 const CDK15_SLOT = 4
 const SLOTS = 9
 
@@ -59,7 +65,7 @@ const COMMON = [
 
 const READER = { y: 45, middle: 240, step: 18, count: 25, speed: 4.2 }
 const STREET = { left: 78, step: 43, up: 170, down: 196, tile: 13, pitch: 14.5 }
-const PLOT = { x0: 52, x1: 290, y0: 72, y1: 222, minLogOR: Math.log10(0.5), maxLogOR: Math.log10(42), maxLogP: 9.5 }
+const PLOT = { x0: 52, x1: 290, y0: 72, y1: 222, minLogOR: Math.log10(0.2), maxLogOR: Math.log10(42), maxLogP: 9.5 }
 const LEFT = { x: 14, right: 184, trackX: 68, trackW: 78, barH: 7.5 }
 const CATALOG = {
   x: 200,
@@ -143,9 +149,9 @@ export function create(random: Random): Scene {
       return {
         name: 'CDK15',
         kind: 'suggestive' as const,
-        people: [4.2, 0.7],
-        logP: 4.99,
-        or: 7.2,
+        people: [(CDK15.cases / PATIENTS) * OUT_OF, (CDK15.controls / CONTROLS) * OUT_OF],
+        logP: -Math.log10(fisher(CDK15.cases, CDK15.controls)),
+        or: CDK15.or,
       }
     }
     let cases = 0
@@ -163,20 +169,6 @@ export function create(random: Random): Scene {
       people: [(cases / PATIENTS) * OUT_OF, (controls / CONTROLS) * OUT_OF],
       logP: -Math.log10(fisher(cases, controls)),
       or: 1,
-    }
-  })
-
-  // Simulated background cloud for the 15,404-gene exome-wide burden plot
-  const bgCloud = range(155).map(() => {
-    const u = random()
-    const logP = -Math.log10(Math.max(0.0008, Math.pow(random(), 1.15)))
-    const sign = random() < 0.52 ? 1 : -1
-    const spread = 0.08 + 0.14 * Math.min(2.6, logP)
-    const orVal = clamp(Math.pow(10, sign * Math.pow(u, 1.35) * spread), 0.54, 4.6)
-    return {
-      x: plotX(orVal),
-      y: plotY(Math.min(3.15, logP)),
-      delay: random() * 0.85,
     }
   })
 
@@ -401,6 +393,7 @@ export function create(random: Random): Scene {
     // 3-step exome variant filtering pipeline centered cleanly under the reader
     const filterY = 67
     const filterPill = (cx: number, w: number, text: Bilingual, active: boolean) =>
+      rbox(cx - w / 2, filterY, w, 16, 8, COLOR.bg) +
       rbox(
         cx - w / 2,
         filterY,
@@ -519,7 +512,6 @@ export function create(random: Random): Scene {
 
     const bonfY = plotY(BONF_LOGP)
     const orOneX = plotX(1)
-    const cloudIn = phaseOut(time, BURDEN + 0.35, BURDEN + 1.55)
     const threshIn = phaseOut(time, BURDEN + 1.0, BURDEN + 1.6)
     const cdkIn = phaseOut(time, BURDEN + 1.6, BURDEN + 2.35)
     const sigIn = phaseOut(time, BURDEN + 2.3, BURDEN + 3.1)
@@ -527,8 +519,8 @@ export function create(random: Random): Scene {
     const shareIn = phaseOut(time, BURDEN + 4.3, BURDEN + 5.1)
 
     let out =
-      label(14, 25, { en: 'Exome-wide gene burden test', ko: '유전자 15,404개 전체 통계 검정' }, { color: COLOR.ink, role: 'head' }) +
-      label(14, 42, { en: '15,404 genes, two-sided Fisher test with Bonferroni cutoff', ko: '양측 Fisher 정확 검정, 다중검정 보정(Bonferroni) 적용' }, { role: 'meta' })
+      label(14, 25, { en: 'Burden test of 15,404 genes', ko: '유전자 15,404개 전체 통계 검정' }, { color: COLOR.ink, role: 'head' }) +
+      label(14, 42, { en: 'One dot = one gene; two-sided Fisher test, Bonferroni cutoff', ko: '점 하나가 유전자 하나, 양측 Fisher 정확 검정과 Bonferroni 보정' }, { role: 'meta' })
 
     // Left scatter card
     out += rbox(14, 54, 290, 198, 6, COLOR.faint, `fill-opacity="0.14" stroke="${COLOR.faint}" stroke-width="0.9"`)
@@ -552,19 +544,7 @@ export function create(random: Random): Scene {
     out +=
       line(`M${PLOT.x0} ${PLOT.y0}V${PLOT.y1}H${PLOT.x1}`, COLOR.dim, 0.9, 'opacity="0.7"') +
       line(`M${n1(orOneX)} ${PLOT.y0}V${PLOT.y1}`, COLOR.dim, 0.8, 'stroke-dasharray="2 3" opacity="0.45"') +
-      label((PLOT.x0 + PLOT.x1) / 2, 246, { en: 'Odds ratio (enrichment in ALS)', ko: '오즈비 (환자군 위험 배수)' }, { anchor: 'middle', color: COLOR.soft, role: 'meta' })
-
-    // Background 15,404-gene null cloud
-    if (cloudIn > 0) {
-      let dotsMarkup = ''
-      bgCloud.forEach((pt) => {
-        const u = phaseOut(time, BURDEN + 0.3 + pt.delay, BURDEN + 1.0 + pt.delay)
-        if (u <= 0) return
-        const cy = mix(PLOT.y1, pt.y, u)
-        dotsMarkup += `<circle cx="${n1(pt.x)}" cy="${n1(cy)}" r="1.5" fill="${COLOR.dim}" opacity="${(0.58 * u).toFixed(2)}"/>`
-      })
-      out += dotsMarkup
-    }
+      label((PLOT.x0 + PLOT.x1) / 2, 246, { en: 'Odds ratio (enrichment in ALS)', ko: '오즈비 (환자군에서 더 흔한 정도)' }, { anchor: 'middle', color: COLOR.soft, role: 'meta' })
 
     // Bonferroni threshold line
     out += fade(
@@ -580,8 +560,8 @@ export function create(random: Random): Scene {
     out += fade(
       cdkIn,
       `<circle cx="${n1(cdkX)}" cy="${n1(cdkY)}" r="4.2" fill="${COLOR.bg}" stroke="${COLOR.ink}" stroke-width="1.5"/>` +
-        label(cdkX + 8, cdkY + 7, 'CDK15', { color: COLOR.ink, extra: 'style="font-size:10.5px;font-weight:600"' }) +
-        label(cdkX + 8, cdkY + 18, { en: 'Suggestive', ko: '후보 신호' }, { color: COLOR.soft, extra: 'style="font-size:9.5px"' })
+        label(cdkX - 8, cdkY + 7, 'CDK15', { anchor: 'end', color: COLOR.ink, extra: 'style="font-size:10.5px;font-weight:600"' }) +
+        label(cdkX - 8, cdkY + 18, { en: 'Suggestive', ko: '후보 신호' }, { anchor: 'end', color: COLOR.soft, extra: `style="font-size:9.5px" ${HALO}` })
     )
 
     // Exome-wide significant hits: TBK1 and SOD1
@@ -631,7 +611,7 @@ export function create(random: Random): Scene {
             rbox(innerL, 206, innerR - innerL, 9, 3, COLOR.faint, 'fill-opacity="0.55"') +
             rbox(innerL, 206, 5, 9, 2.5, COLOR.pink) +
             label(innerL, 229, { en: 'SOD1 or TBK1: 1.5% (17)', ko: 'SOD1, TBK1 보유: 1.5%' }, { role: 'meta', color: COLOR.pink }) +
-            label(innerL, 242, { en: '98.5% carry neither gene', ko: '98.5%는 다른 유전 요인' }, { role: 'meta', color: COLOR.dim })
+            label(innerL, 242, { en: '98.5% have no such variant', ko: '98.5%는 둘 다 없음' }, { role: 'meta', color: COLOR.dim })
         )
     )
 
@@ -639,6 +619,7 @@ export function create(random: Random): Scene {
       en: 'Cohort: 1,141 Korean sporadic ALS patients vs 19,850 East Asian controls',
       ko: '비교 대상: 한국인 산발성 ALS 1,141명, 동아시아 대조군 19,850명',
     }, { role: 'meta', color: COLOR.dim })
+    out += label(14, 291, { en: 'Genes without a name are simulated.', ko: '이름이 없는 유전자는 모의 값' }, { role: 'meta', color: COLOR.dim })
 
     return fade(shown, out)
   }
@@ -937,7 +918,7 @@ export function create(random: Random): Scene {
       if (time < READ[1] - 0.35) return { en: 'Rare damaging variants in 1,141 Korean ALS exomes', ko: '한국인 ALS 환자 1,141명 엑솜의 희귀 손상 변이 선별' }
       if (time < BURDEN) return { en: 'Comparing carrier rates with 19,850 East Asian controls', ko: '동아시아 대조군 19,850명과 유전자별 보유율 비교' }
       if (time < BURDEN + 4.3) return { en: 'SOD1 and TBK1 pass Bonferroni (OR > 22); CDK15 suggestive', ko: '15,404개 유전자 검정: SOD1, TBK1 통과, CDK15 후보' }
-      if (time < TURN) return { en: 'SOD1 and TBK1 explain 1.5% of sporadic ALS patients', ko: '두 유전자 보유자는 환자의 1.5%, 대부분은 다른 요인' }
+      if (time < TURN) return { en: 'SOD1 and TBK1 explain 1.5% of sporadic ALS patients', ko: '두 유전자의 변이 보유자는 환자의 1.5%, 98.5%는 둘 다 없음' }
       if (time < CHECK + 2.3) return { en: 'Checking 16 Korean variants in European ALS exome data', ko: '한국인 환자의 SOD1, TBK1 변이 16개를 유럽 연구와 대조' }
       if (time < NOVEL) return { en: 'Same two genes, yet 11 of 16 absent from European study', ko: '같은 두 유전자지만 16개 중 11개는 유럽 연구에 없음' }
       if (time < DIFFER + 0.3) return { en: '5 of 11 are also absent from disease variant databases', ko: '11개 중 5개는 질환 변이 DB에도 없는 신규 변이' }
