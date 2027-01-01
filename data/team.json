@@ -26,24 +26,6 @@
     "tags": ["AI"]
   },
   {
-    "name": "Wooheon Kim",
-    "name_ko": "김우헌",
-    "photo": "alexkim.jpg",
-    "info": "Masters Student",
-    "url": "alexkim",
-    "group": 1,
-    "tags": ["WGS"]
-  },
-  {
-    "name": "Gaeun Byeon",
-    "name_ko": "변가은",
-    "photo": "gaeunb.jpg",
-    "info": "Masters Student",
-    "url": "gaeunb",
-    "group": 1,
-    "tags": ["AI"]
-  },
-  {
     "name": "Chae-Won Min",
     "name_ko": "민채원",
     "photo": "chaewon.jpg",

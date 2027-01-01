@@ -1,5 +1,31 @@
 [
   {
+    "name": "Wooheon Kim",
+    "name_ko": "김우헌",
+    "photo": "alexkim.jpg",
+    "info": "M.Sc. Graduate",
+    "info_ko": "석사 졸업",
+    "url": "alexkim",
+    "group": 1,
+    "year": 2027,
+    "thesis": "Genomic Analysis Pipelines Using Cloud Computing and AI Agent Systems",
+    "current": null,
+    "current_ko": null
+  },
+  {
+    "name": "Gaeun Byeon",
+    "name_ko": "변가은",
+    "photo": "gaeunb.jpg",
+    "info": "M.Sc. Graduate",
+    "info_ko": "석사 졸업",
+    "url": "gaeunb",
+    "group": 1,
+    "year": 2027,
+    "thesis": "Geometric Inference and Deep Generative Modeling of Cellular States from Single-Cell Transcriptomics",
+    "current": null,
+    "current_ko": null
+  },
+  {
     "name": "Yujin Kim",
     "name_ko": "김유진",
     "photo": "yujinkim.png",
