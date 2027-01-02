@@ -177,5 +177,37 @@
     "info": "Undergraduate Intern",
     "url": "hyejeonglee",
     "group": 3
+  },
+  {
+    "name": "Euihyun Bhae",
+    "name_ko": "배의현",
+    "photo": "blank.png",
+    "info": "Bioinformatician",
+    "url": "euihyunbhae",
+    "group": 2
+  },
+  {
+    "name": "Beomsu Park",
+    "name_ko": "박범수",
+    "photo": "blank.png",
+    "info": "Research Intern",
+    "url": "beomsupark",
+    "group": 3
+  },
+  {
+    "name": "Yungi Kim",
+    "name_ko": "김윤기",
+    "photo": "blank.png",
+    "info": "Undergraduate Intern",
+    "url": "yungikim",
+    "group": 3
+  },
+  {
+    "name": "Minsung Kim",
+    "name_ko": "김민성",
+    "photo": "blank.png",
+    "info": "Undergraduate Intern",
+    "url": "minsungkim",
+    "group": 3
   }
 ]

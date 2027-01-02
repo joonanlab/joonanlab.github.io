@@ -32,6 +32,7 @@ const ROLE_GROUPS: RoleGroup[] = [
     match: (i) => i.startsWith('Masters') || i.includes('Integrated Program'),
   },
   { id: 'research-staff', en: 'Research staff', ko: '연구원', match: (i) => i === 'Bioinformatician' },
+  { id: 'research-interns', en: 'Research interns', ko: '연구 인턴', match: (i) => i === 'Research Intern' },
   { id: 'undergrad', en: 'Undergraduate interns', ko: '학부 인턴', match: (i) => i.startsWith('Undergraduate') },
   {
     id: 'admin',
